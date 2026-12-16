@@ -7,8 +7,8 @@ Update this file after every completed feature. Any AI agent reading this should
 ## Current Status
 
 **Phase:** Phase 2 — Core Features
-**Last completed:** deck analysis (mana curve + type/supertype balance)
-**Next:** deck persistence + shareable URLs
+**Last completed:** deck persistence + shareable URLs (`/decks/[id]`, server action, trust-boundary validation)
+**Next:** Phase 3 — combo suggestions (or error/loading states + mobile pass)
 
 ---
 
@@ -31,7 +31,7 @@ Update this file after every completed feature. Any AI agent reading this should
 - [x] Deck builder UI (two-pane / stacked mobile) — `/decks/new`, `/api/cards`
 - [x] Standard-format deck validation (MTG + Pokémon) — `lib/validation/`, live feedback in deck pane
 - [x] Deck analysis (type balance, mana/energy curve) — `lib/analysis/`, bars in deck pane
-- [ ] Deck persistence + shareable URLs
+- [x] Deck persistence + shareable URLs — `/decks/[id]`, `saveDeckAction`, `lib/decks.ts`
 
 ### Phase 3 — Polish
 

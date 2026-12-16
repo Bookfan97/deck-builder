@@ -1,0 +1,72 @@
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getDeck } from "@/lib/decks";
+import { DeckStats } from "@/components/deck-stats";
+
+type Params = Promise<{ id: string }>;
+
+// Saved decks are read from the database per request.
+export const instant = false;
+
+export default async function DeckPage({ params }: { params: Params }) {
+  const { id } = await params;
+  const deck = await getDeck(id).catch(() => null);
+  if (!deck) notFound();
+
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 py-8">
+      <div className="mb-6 flex items-baseline justify-between gap-4">
+        <h1 className="truncate text-2xl font-semibold" title={deck.name}>
+          {deck.name}
+        </h1>
+        <span className="shrink-0 text-sm text-muted-foreground">
+          {deck.cardCount} card{deck.cardCount === 1 ? "" : "s"} ·{" "}
+          {deck.game === "mtg" ? "Magic" : "Pokémon"} · Standard
+        </span>
+      </div>
+
+      <div className="rounded-lg border">
+        <DeckStats game={deck.game} cards={deck.cards} />
+
+        <ul className="divide-y">
+          {deck.cards.map((card) => (
+            <li key={card.id} className="flex items-center gap-3 px-4 py-2">
+              {card.image ? (
+                <div className="relative aspect-[5/7] w-8 shrink-0 overflow-hidden rounded">
+                  <Image
+                    src={card.image}
+                    alt=""
+                    fill
+                    sizes="32px"
+                    className="object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="aspect-[5/7] w-8 shrink-0 rounded bg-muted" />
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm">{card.name}</span>
+                {card.subtitle && (
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {card.subtitle}
+                  </span>
+                )}
+              </span>
+              <span className="text-sm tabular-nums">×{card.count}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="mt-6">
+        <Link
+          href="/decks/new"
+          className="text-sm text-primary underline-offset-4 hover:underline"
+        >
+          Build another deck
+        </Link>
+      </div>
+    </div>
+  );
+}

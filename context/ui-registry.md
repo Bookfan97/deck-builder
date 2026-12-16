@@ -36,6 +36,17 @@ Living document. Updated after every component is built. Read before building an
 - Curve: `flex h-20 items-end gap-1` columns, bar `w-full rounded-t-sm bg-primary` with % height, counts `text-[10px] tabular-nums`
 - Balance rows: `flex items-center gap-2 text-xs`, label `w-24 shrink-0 truncate`, track `h-2 flex-1 overflow-hidden rounded-full bg-muted`, fill `bg-muted-foreground`, count `w-6 shrink-0 text-right tabular-nums`
 
+### Deck stats block (`components/deck-stats.tsx`)
+
+- Shared by the builder pane and the saved-deck view; expects a bordered container
+- Owns validation issues (`text-destructive` list), success line (`text-success`), mana curve, and balance bars — see the pattern notes above for exact classes
+- Returns `null` for an empty deck
+
+### Deck save controls (in `components/deck-builder.tsx`)
+
+- Row under the deck header: `flex gap-2 border-b px-4 py-3`; name input `min-w-0 flex-1 rounded-md border px-3 py-1.5 text-sm`; Save button `shrink-0 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50`
+- Server action returns `{ id } | { error }` (never throws) — errors render inline as `text-destructive`
+
 ### Search form (inline in `app/cards/page.tsx`)
 
 - Plain HTML `<form method="get">` — no client JS required

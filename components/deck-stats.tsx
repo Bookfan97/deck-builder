@@ -1,0 +1,110 @@
+import { validateDeck, type DeckCardInput } from "@/lib/validation";
+import { analyzeDeck } from "@/lib/analysis";
+
+export interface StatsCard extends DeckCardInput {
+  subtitle?: string;
+  cmc?: number;
+  image?: string;
+}
+
+/**
+ * Validation issues + deck analysis, shared by the builder pane and the
+ * saved-deck view. Expects to sit inside a bordered container.
+ */
+export function DeckStats({
+  game,
+  cards,
+}: {
+  game: "mtg" | "pokemon";
+  cards: StatsCard[];
+}) {
+  if (cards.length === 0) return null;
+
+  const issues = validateDeck(game, cards);
+  const analysis = analyzeDeck(
+    game,
+    cards.map((c) => ({
+      name: c.name,
+      count: c.count,
+      typeLine: game === "mtg" ? c.subtitle : undefined,
+      cmc: c.cmc,
+      supertype: game === "pokemon" ? c.subtitle?.split(" — ")[0] : undefined,
+    })),
+  );
+  const maxCurve = Math.max(...(analysis.curve ?? []).map((b) => b.count), 1);
+  const maxBalance = Math.max(...analysis.balance.map((b) => b.count), 1);
+
+  return (
+    <>
+      {issues.length > 0 ? (
+        <ul className="space-y-1 border-b px-4 py-3">
+          {issues.map((issue, i) => (
+            <li key={`${issue.rule}-${i}`} className="text-sm text-destructive">
+              {issue.message}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="border-b px-4 py-3 text-sm text-success">
+          ✓ Standard-legal
+        </p>
+      )}
+
+      <div className="space-y-3 border-b px-4 py-3">
+        {analysis.curve && (
+          <div>
+            <h3 className="mb-1 text-xs font-medium text-muted-foreground">
+              Mana curve
+            </h3>
+            <div className="flex h-20 items-end gap-1">
+              {analysis.curve.map((bar) => (
+                <div
+                  key={bar.label}
+                  className="flex h-full flex-1 flex-col items-center justify-end gap-0.5"
+                >
+                  {bar.count > 0 && (
+                    <span className="text-[10px] tabular-nums">
+                      {bar.count}
+                    </span>
+                  )}
+                  <span
+                    className="w-full rounded-t-sm bg-primary"
+                    style={{
+                      height: `${Math.max((bar.count / maxCurve) * 100, bar.count > 0 ? 4 : 0)}%`,
+                    }}
+                  />
+                  <span className="text-[10px] text-muted-foreground">
+                    {bar.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        <div>
+          <h3 className="mb-1 text-xs font-medium text-muted-foreground">
+            Balance
+          </h3>
+          <ul className="space-y-1">
+            {analysis.balance.map((bar) => (
+              <li key={bar.label} className="flex items-center gap-2 text-xs">
+                <span className="w-24 shrink-0 truncate text-muted-foreground">
+                  {bar.label}
+                </span>
+                <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                  <span
+                    className="block h-full rounded-full bg-muted-foreground"
+                    style={{ width: `${(bar.count / maxBalance) * 100}%` }}
+                  />
+                </span>
+                <span className="w-6 shrink-0 text-right tabular-nums">
+                  {bar.count}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </>
+  );
+}

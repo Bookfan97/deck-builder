@@ -1,0 +1,134 @@
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { decks } from "@/db/schema";
+
+export interface StoredCard {
+  id: string;
+  name: string;
+  count: number;
+  subtitle?: string;
+  image?: string;
+  cmc?: number;
+  basicLand?: boolean;
+  standardLegal?: boolean;
+  basicEnergy?: boolean;
+}
+
+export interface SaveDeckInput {
+  name: string;
+  game: "mtg" | "pokemon";
+  cards: StoredCard[];
+}
+
+export type ValidationResult =
+  | { ok: true; data: SaveDeckInput }
+  | { ok: false; error: string };
+
+const MAX_ENTRIES = 200;
+const MAX_COUNT = 999;
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function fail(error: string): ValidationResult {
+  return { ok: false, error };
+}
+
+// Server-action trust boundary: every field from the client is checked here.
+export function validateDeckInput(input: unknown): ValidationResult {
+  if (typeof input !== "object" || input === null) {
+    return fail("Invalid deck payload.");
+  }
+  const { name, game, cards } = input as Record<string, unknown>;
+
+  if (typeof name !== "string" || !name.trim() || name.length > 100) {
+    return fail("Deck name must be 1–100 characters.");
+  }
+  if (game !== "mtg" && game !== "pokemon") {
+    return fail("Unknown game.");
+  }
+  if (!Array.isArray(cards) || cards.length === 0 || cards.length > MAX_ENTRIES) {
+    return fail(`Deck must contain 1–${MAX_ENTRIES} distinct cards.`);
+  }
+
+  for (const raw of cards) {
+    if (typeof raw !== "object" || raw === null) {
+      return fail("Invalid card entry.");
+    }
+    const c = raw as Record<string, unknown>;
+    if (typeof c.id !== "string" || c.id.length === 0 || c.id.length > 200) {
+      return fail("Invalid card id.");
+    }
+    if (typeof c.name !== "string" || c.name.length === 0 || c.name.length > 200) {
+      return fail("Invalid card name.");
+    }
+    if (!Number.isInteger(c.count) || (c.count as number) < 1 || (c.count as number) > MAX_COUNT) {
+      return fail("Card count must be a whole number between 1 and 999.");
+    }
+    if (c.subtitle !== undefined && (typeof c.subtitle !== "string" || c.subtitle.length > 500)) {
+      return fail("Invalid card subtitle.");
+    }
+    if (c.image !== undefined && (typeof c.image !== "string" || c.image.length > 2000)) {
+      return fail("Invalid card image.");
+    }
+    if (c.cmc !== undefined && (typeof c.cmc !== "number" || c.cmc < 0 || c.cmc > 100)) {
+      return fail("Invalid mana cost.");
+    }
+    for (const flag of ["basicLand", "standardLegal", "basicEnergy"] as const) {
+      if (c[flag] !== undefined && typeof c[flag] !== "boolean") {
+        return fail("Invalid card flag.");
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    data: {
+      name: name.trim(),
+      game,
+      cards: cards as StoredCard[],
+    },
+  };
+}
+
+export async function saveDeck(input: SaveDeckInput): Promise<string> {
+  const cardCount = input.cards.reduce((sum, c) => sum + c.count, 0);
+  const [row] = await getDb()
+    .insert(decks)
+    .values({
+      name: input.name,
+      game: input.game,
+      cards: input.cards,
+      cardCount,
+    })
+    .returning({ id: decks.id });
+  return row.id;
+}
+
+export async function getDeck(id: string): Promise<
+  | {
+      id: string;
+      name: string;
+      game: "mtg" | "pokemon";
+      cards: StoredCard[];
+      cardCount: number;
+      createdAt: Date;
+    }
+  | null
+> {
+  if (!UUID_RE.test(id)) return null;
+  const row = await getDb()
+    .select()
+    .from(decks)
+    .where(eq(decks.id, id))
+    .limit(1)
+    .then((rows) => rows[0]);
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    game: row.game as "mtg" | "pokemon",
+    cards: (row.cards ?? []) as StoredCard[],
+    cardCount: row.cardCount,
+    createdAt: row.createdAt,
+  };
+}

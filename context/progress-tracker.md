@@ -6,9 +6,9 @@ Update this file after every completed feature. Any AI agent reading this should
 
 ## Current Status
 
-**Phase:** Phase 1 — Foundation
-**Last completed:** Playwright E2E, GitHub Actions CI, API response caching (revalidate)
-**Next:** Neon database provisioning (needs DATABASE_URL) → then Phase 2 deck builder UI
+**Phase:** Phase 1 — Foundation — COMPLETE
+**Last completed:** Neon project provisioned, decks table migrated and verified
+**Next:** Phase 2 — card catalog search UI
 
 ---
 
@@ -17,7 +17,7 @@ Update this file after every completed feature. Any AI agent reading this should
 ### Phase 1 — Foundation
 
 - [x] Scaffold Next.js (App Router) + TypeScript + Tailwind + shadcn/ui
-- [ ] Neon Postgres + Drizzle setup, decks table (schema written; needs DATABASE_URL + migration)
+- [x] Neon Postgres + Drizzle setup, decks table (project `withered-scene-66491511`, migrated; `DATABASE_URL` in `.env`)
 - [x] Vitest setup + first unit tests (5 passing)
 - [x] Playwright E2E (2 smoke tests passing)
 - [x] CI (GitHub Actions: lint, build, unit, e2e)

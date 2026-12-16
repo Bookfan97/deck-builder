@@ -1,0 +1,5 @@
+interface:
+  display_name: "feature-plan"
+  short_description: "Plan and ticket new features or bug fixes end-to-end: reads context files, runs architect-style planning, aligns on domain language, breaks work into vertical-slice tickets in dim (if available), and updates context docs as understanding evolves. Use when starting a new feature, planning a fix, or the user says "let's build X", "I want to add Y", "help me plan this feature", or "create tickets for X"."
+policy:
+  allow_implicit_invocation: false

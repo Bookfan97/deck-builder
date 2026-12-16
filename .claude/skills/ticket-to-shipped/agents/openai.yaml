@@ -1,0 +1,5 @@
+interface:
+  display_name: "ticket-to-shipped"
+  short_description: "Take a ticket (or an epic's whole reachable subtree) from a tracker to a merge-ready, closed-out change by composing develop, test, verify, code-review, and sync — clearing context at each real boundary instead of carrying the whole build transcript forward. Tracker-agnostic (dim, GitHub, GitLab, local markdown). Use whenever implementing a ticket end to end, including walking an epic's subissues and blockers, syncing an OpenSpec change, and closing out — the single entry point for driving a ticket to done."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "check"
+  short_description: "Alias/dispatcher for `verify` and `review`. Run /check verify to drive the real running app against the spec (runtime confirmation), or /check review to have a different model read the diff for correctness, security, and quality (before-merge gate). Bare /check asks which one you mean. Use when the user types /check, /check verify, or /check review, or asks to confirm a change is done, ready to merge, or actually works before merging."
+policy:
+  allow_implicit_invocation: false

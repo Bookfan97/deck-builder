@@ -1,0 +1,36 @@
+const BASE_URL = "https://api.scryfall.com";
+
+export interface ScryfallCard {
+  id: string;
+  name: string;
+  mana_cost?: string;
+  type_line: string;
+  image_uris?: { small: string; normal: string };
+  [key: string]: unknown;
+}
+
+interface ScryfallSearchResponse {
+  data: ScryfallCard[];
+  has_more: boolean;
+}
+
+export async function searchCards(query: string): Promise<ScryfallCard[]> {
+  if (!query.trim()) return [];
+  const res = await fetch(
+    `${BASE_URL}/cards/search?q=${encodeURIComponent(query)}`,
+    { headers: { Accept: "application/json" } },
+  );
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`Scryfall search failed: ${res.status}`);
+  const body = (await res.json()) as ScryfallSearchResponse;
+  return body.data;
+}
+
+export async function getCard(id: string): Promise<ScryfallCard | null> {
+  const res = await fetch(`${BASE_URL}/cards/${id}`, {
+    headers: { Accept: "application/json" },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Scryfall card fetch failed: ${res.status}`);
+  return (await res.json()) as ScryfallCard;
+}

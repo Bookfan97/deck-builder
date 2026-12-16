@@ -37,7 +37,7 @@ Update this file after every completed feature. Any AI agent reading this should
 
 - [x] Combo suggestions — `lib/suggestions/` keyword extraction + `/api/cards?mode=suggest` (MTG only)
 - [x] Error/loading/empty states — `loading.tsx`, `not-found.tsx`, inline API error states
-- [ ] Mobile pass
+- [x] Mobile pass — 375px viewport E2E (stacked panes, no horizontal overflow), touch-size controls, iOS input zoom fix
 - [x] Accessibility pass — axe (wcag2a/2aa) E2E on home/catalog/builder, aria-live on issues, ≥24px targets, AA contrast on `--success`
 
 ### Phase 4 — Launch

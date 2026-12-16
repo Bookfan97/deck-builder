@@ -60,7 +60,7 @@ export default async function CardsPage({
           defaultValue={q}
           placeholder="Search cards…"
           aria-label="Search cards"
-          className="flex-1 min-w-48 rounded-md border px-3 py-2 text-sm"
+          className="flex-1 min-w-48 rounded-md border px-3 py-2 text-base sm:text-sm"
         />
         <select
           name="game"
@@ -94,7 +94,7 @@ export default async function CardsPage({
       )}
 
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-        {results.map((card) => (
+        {results.map((card, i) => (
           <li key={card.id}>
             <Link
               href={`/cards/${game}/${card.id}`}
@@ -108,6 +108,8 @@ export default async function CardsPage({
                     fill
                     sizes="(max-width: 640px) 50vw, 25vw"
                     className="object-contain"
+                    // First row is above the fold — Next flags it as LCP
+                    loading={i < 4 ? "eager" : "lazy"}
                   />
                 </div>
               ) : (

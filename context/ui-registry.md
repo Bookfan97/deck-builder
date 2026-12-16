@@ -43,6 +43,13 @@ Living document. Updated after every component is built. Read before building an
 - Keywords come from deck oracle text + type line (top 3, whole-word, allowlisted — `buildSuggestQuery` re-filters server-side); suggest mode on `/api/cards` forces `game=mtg`
 - Cards already in the deck are filtered out at render
 
+### Loading / empty / error states
+
+- `/cards` has `loading.tsx` (pulse skeletons: title, search bar, 8-card grid)
+- Root `app/not-found.tsx` — friendly 404 with "Back home" link (used for missing decks/cards too)
+- Every external-API surface has an inline `text-destructive text-sm` error state (search, suggestions, save, card detail)
+- Inputs use `text-base sm:text-sm` so iOS Safari doesn't zoom on focus
+
 ### Deck stats block (`components/deck-stats.tsx`)
 
 - Shared by the builder pane and the saved-deck view; expects a bordered container

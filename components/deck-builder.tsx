@@ -231,7 +231,7 @@ export function DeckBuilder() {
             onChange={(e) => handleQueryChange(e.target.value)}
             placeholder="Search cards…"
             aria-label="Search cards"
-            className="flex-1 rounded-md border px-3 py-2 text-sm"
+            className="flex-1 rounded-md border px-3 py-2 text-base sm:text-sm"
           />
           <select
             value={game}
@@ -313,7 +313,7 @@ export function DeckBuilder() {
                 placeholder="Deck name"
                 aria-label="Deck name"
                 maxLength={100}
-                className="min-w-0 flex-1 rounded-md border px-3 py-1.5 text-sm"
+                className="min-w-0 flex-1 rounded-md border px-3 py-1.5 text-base sm:text-sm"
               />
               <button
                 type="button"
@@ -357,7 +357,7 @@ export function DeckBuilder() {
                     type="button"
                     onClick={() => removeCard(entry.id)}
                     aria-label={`Remove one ${entry.name}`}
-                    className="rounded border px-2 py-0.5 text-sm hover:bg-muted"
+                    className="rounded border px-3 py-1.5 text-sm hover:bg-muted"
                   >
                     −
                   </button>
@@ -365,7 +365,7 @@ export function DeckBuilder() {
                     type="button"
                     onClick={() => addCard(entry)}
                     aria-label={`Add one ${entry.name}`}
-                    className="rounded border px-2 py-0.5 text-sm hover:bg-muted"
+                    className="rounded border px-3 py-1.5 text-sm hover:bg-muted"
                   >
                     +
                   </button>

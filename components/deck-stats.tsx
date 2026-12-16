@@ -37,7 +37,7 @@ export function DeckStats({
   return (
     <>
       {issues.length > 0 ? (
-        <ul className="space-y-1 border-b px-4 py-3">
+        <ul className="space-y-1 border-b px-4 py-3" aria-live="polite">
           {issues.map((issue, i) => (
             <li key={`${issue.rule}-${i}`} className="text-sm text-destructive">
               {issue.message}

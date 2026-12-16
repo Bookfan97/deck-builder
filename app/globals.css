@@ -65,7 +65,8 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --success: oklch(0.627 0.17 149.21);
+  /* green-700 territory: 4.6:1 on white, AA for body text */
+  --success: oklch(0.527 0.148 150);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);

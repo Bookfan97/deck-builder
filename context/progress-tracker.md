@@ -42,6 +42,7 @@ Update this file after every completed feature. Any AI agent reading this should
 
 ### Phase 4 — Launch
 
-- [ ] Vercel production deploy
-- [ ] Monitoring + error tracking
-- [ ] Final E2E QA
+- [x] GitHub repo created (`Bookfan97/deck-builder`, private) and pushed; CI green on first run
+- [ ] Vercel deploy — **blocked**: account-level "fair use limits" block on the Vercel team; owner must resolve in the Vercel dashboard, then `vercel link` + `vercel env add DATABASE_URL production` + `vercel --prod`
+- [ ] Monitoring + error tracking (pending a deploy target)
+- [x] Final E2E QA — 39 unit + 10 E2E green locally and in CI

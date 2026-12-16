@@ -28,14 +28,14 @@ Project-specific usage patterns for every major dependency. Read the relevant se
 ### Scryfall API (MTG)
 
 **Purpose:** MTG card search and detail data
-**Key pattern:** <!-- TODO: fill in — search endpoint usage, caching strategy, rate limits -->
-**Constraints:** free, no key; respect rate limits via caching in Postgres
+**Key pattern:** `searchCards(query)` → `/cards/search?q=`, `getCard(id)` → `/cards/:id`; empty query → `[]`, 404 → `[]`/`null`, errors throw
+**Constraints:** **requires a custom `User-Agent`** (rejects default library UAs with 400 `generic_user_agent` — see `HEADERS` in `lib/api/scryfall.ts`); free, no key; responses cached via `next: { revalidate }` (1h search, 24h card)
 
 ### pokemontcg.io API (Pokémon)
 
 **Purpose:** Pokémon card search and detail data
-**Key pattern:** <!-- TODO: fill in — API key handling, card search endpoints -->
-**Constraints:** free tier requires API key; cache responses
+**Key pattern:** queries must be field-scoped and quoted: `q=name:"pikachu"` — bare terms and wildcards (`pikachu*`) return 500; user-supplied quotes are stripped before wrapping
+**Constraints:** **custom `User-Agent` required** (default/curl UAs get 500s); optional `POKEMONTCG_API_KEY` env var (works unauthenticated at lower limits); free tier; responses cached via `next: { revalidate }` (1h search, 24h card); service has periodic outages — surface the friendly error state, don't retry aggressively
 
 ### Vitest / Playwright
 

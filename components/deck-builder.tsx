@@ -1,0 +1,236 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+
+type Game = "mtg" | "pokemon";
+
+interface SearchResult {
+  id: string;
+  name: string;
+  subtitle: string;
+  image?: string;
+}
+
+interface DeckEntry extends SearchResult {
+  count: number;
+}
+
+function toResult(card: Record<string, unknown>, game: Game): SearchResult {
+  if (game === "mtg") {
+    const c = card as {
+      id: string;
+      name: string;
+      type_line: string;
+      image_uris?: { small?: string };
+    };
+    return { id: c.id, name: c.name, subtitle: c.type_line, image: c.image_uris?.small };
+  }
+  const c = card as {
+    id: string;
+    name: string;
+    supertype: string;
+    subtypes: string[];
+    images: { small: string };
+  };
+  return {
+    id: c.id,
+    name: c.name,
+    subtitle: [c.supertype, ...c.subtypes].join(" — "),
+    image: c.images.small,
+  };
+}
+
+export function DeckBuilder() {
+  const [game, setGame] = useState<Game>("mtg");
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [deck, setDeck] = useState<DeckEntry[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!query.trim()) return;
+    const controller = new AbortController();
+    abortRef.current?.abort();
+    abortRef.current = controller;
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      setSearchError(null);
+      try {
+        const res = await fetch(
+          `/api/cards?q=${encodeURIComponent(query)}&game=${game}`,
+          { signal: controller.signal },
+        );
+        if (!res.ok) throw new Error();
+        const body = (await res.json()) as { cards: Record<string, unknown>[] };
+        setResults(body.cards.map((c) => toResult(c, game)));
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") {
+          setSearchError("Search failed — the data service may be unavailable.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setSearching(false);
+      }
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, game]);
+
+  function handleQueryChange(value: string) {
+    setQuery(value);
+    if (!value.trim()) {
+      setResults([]);
+      setSearchError(null);
+      setSearching(false);
+    }
+  }
+
+  function addCard(card: SearchResult) {
+    setDeck((prev) => {
+      const existing = prev.find((e) => e.id === card.id);
+      if (existing) {
+        return prev.map((e) => (e.id === card.id ? { ...e, count: e.count + 1 } : e));
+      }
+      return [...prev, { ...card, count: 1 }];
+    });
+  }
+
+  function removeCard(id: string) {
+    setDeck((prev) =>
+      prev
+        .map((e) => (e.id === id ? { ...e, count: e.count - 1 } : e))
+        .filter((e) => e.count > 0),
+    );
+  }
+
+  const total = deck.reduce((sum, e) => sum + e.count, 0);
+
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {/* Card search pane */}
+      <section aria-label="Card search">
+        <div className="mb-4 flex gap-2">
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => handleQueryChange(e.target.value)}
+            placeholder="Search cards…"
+            aria-label="Search cards"
+            className="flex-1 rounded-md border px-3 py-2 text-sm"
+          />
+          <select
+            value={game}
+            onChange={(e) => setGame(e.target.value as Game)}
+            aria-label="Game"
+            className="rounded-md border px-2 py-2 text-sm"
+          >
+            <option value="mtg">Magic</option>
+            <option value="pokemon">Pokémon</option>
+          </select>
+        </div>
+
+        {searchError && <p className="text-destructive text-sm">{searchError}</p>}
+        {searching && <p className="text-muted-foreground text-sm">Searching…</p>}
+
+        <ul className="space-y-2">
+          {results.map((card) => (
+            <li key={card.id}>
+              <button
+                type="button"
+                onClick={() => addCard(card)}
+                className="flex w-full items-center gap-3 rounded-md border p-2 text-left hover:bg-muted"
+                aria-label={`Add ${card.name} to deck`}
+              >
+                {card.image ? (
+                  <div className="relative aspect-[5/7] w-10 shrink-0 overflow-hidden rounded">
+                    <Image
+                      src={card.image}
+                      alt=""
+                      fill
+                      sizes="40px"
+                      className="object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="aspect-[5/7] w-10 shrink-0 rounded bg-muted" />
+                )}
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium">
+                    {card.name}
+                  </span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {card.subtitle}
+                  </span>
+                </span>
+                <span className="ml-auto text-lg text-muted-foreground">+</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {query && !searching && !searchError && results.length === 0 && (
+          <p className="text-muted-foreground text-sm">No cards found.</p>
+        )}
+      </section>
+
+      {/* Deck pane */}
+      <section aria-label="Deck list" className="lg:sticky lg:top-4 self-start">
+        <div className="rounded-lg border">
+          <div className="flex items-center justify-between border-b px-4 py-3">
+            <h2 className="font-medium">Deck</h2>
+            <span
+              className={`text-sm ${total > 0 ? "" : "text-muted-foreground"}`}
+              aria-live="polite"
+            >
+              {total} card{total === 1 ? "" : "s"}
+            </span>
+          </div>
+
+          {deck.length === 0 ? (
+            <p className="p-4 text-sm text-muted-foreground">
+              Your deck is empty. Search for a card and click + to add it.
+            </p>
+          ) : (
+            <ul className="divide-y">
+              {deck.map((entry) => (
+                <li
+                  key={entry.id}
+                  className="flex items-center gap-3 px-4 py-2"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm">{entry.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {entry.subtitle}
+                    </span>
+                  </span>
+                  <span className="text-sm tabular-nums" aria-label={`count ${entry.count}`}>
+                    {entry.count}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeCard(entry.id)}
+                    aria-label={`Remove one ${entry.name}`}
+                    className="rounded border px-2 py-0.5 text-sm hover:bg-muted"
+                  >
+                    −
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => addCard(entry)}
+                    aria-label={`Add one ${entry.name}`}
+                    className="rounded border px-2 py-0.5 text-sm hover:bg-muted"
+                  >
+                    +
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

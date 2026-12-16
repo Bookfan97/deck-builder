@@ -7,8 +7,8 @@ Update this file after every completed feature. Any AI agent reading this should
 ## Current Status
 
 **Phase:** Phase 2 — Core Features
-**Last completed:** card catalog search + detail pages (both games)
-**Next:** deck builder UI
+**Last completed:** deck builder UI (search → add → adjust → count)
+**Next:** Standard-format deck validation engines
 
 ---
 
@@ -28,7 +28,7 @@ Update this file after every completed feature. Any AI agent reading this should
 ### Phase 2 — Core Features
 
 - [x] Card catalog search + detail (both games) — `/cards`, `/cards/[game]/[id]`
-- [ ] Deck builder UI (two-pane / stacked mobile)
+- [x] Deck builder UI (two-pane / stacked mobile) — `/decks/new`, `/api/cards`
 - [ ] Standard-format deck validation (MTG + Pokémon)
 - [ ] Deck analysis (type balance, mana/energy curve)
 - [ ] Deck persistence + shareable URLs

@@ -29,6 +29,13 @@ Living document. Updated after every component is built. Read before building an
 - Deck row controls: `rounded border px-2 py-0.5 text-sm hover:bg-muted` for −/+
 - Debounced search (300ms) with AbortController; state resets happen in the change handler, never in the effect (react-hooks/set-state-in-effect)
 
+### Deck analysis block (inside deck pane, `lib/analysis/`)
+
+- Rendered between the validation issues and the card list, `space-y-3 border-b px-4 py-3`
+- Section heading: `text-xs font-medium text-muted-foreground` ("Mana curve" / "Balance")
+- Curve: `flex h-20 items-end gap-1` columns, bar `w-full rounded-t-sm bg-primary` with % height, counts `text-[10px] tabular-nums`
+- Balance rows: `flex items-center gap-2 text-xs`, label `w-24 shrink-0 truncate`, track `h-2 flex-1 overflow-hidden rounded-full bg-muted`, fill `bg-muted-foreground`, count `w-6 shrink-0 text-right tabular-nums`
+
 ### Search form (inline in `app/cards/page.tsx`)
 
 - Plain HTML `<form method="get">` — no client JS required

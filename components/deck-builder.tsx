@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { validateDeck } from "@/lib/validation";
+import { analyzeDeck } from "@/lib/analysis";
 
 type Game = "mtg" | "pokemon";
 
@@ -15,6 +16,8 @@ interface SearchResult {
   basicLand?: boolean;
   /** MTG: Scryfall legalities.standard === "legal" */
   standardLegal?: boolean;
+  /** MTG: Scryfall cmc, drives the mana curve */
+  cmc?: number;
   /** Pokémon: basic Energy (exempt from 4-copy rule) */
   basicEnergy?: boolean;
 }
@@ -29,6 +32,7 @@ function toResult(card: Record<string, unknown>, game: Game): SearchResult {
       id: string;
       name: string;
       type_line: string;
+      cmc?: number;
       image_uris?: { small?: string };
       legalities?: Record<string, string>;
     };
@@ -42,6 +46,7 @@ function toResult(card: Record<string, unknown>, game: Game): SearchResult {
       standardLegal: c.legalities
         ? c.legalities.standard === "legal"
         : undefined,
+      cmc: typeof c.cmc === "number" ? c.cmc : 0,
     };
   }
   const c = card as {
@@ -129,6 +134,18 @@ export function DeckBuilder() {
 
   const total = deck.reduce((sum, e) => sum + e.count, 0);
   const issues = validateDeck(game, deck);
+  const analysis = analyzeDeck(
+    game,
+    deck.map((e) => ({
+      name: e.name,
+      count: e.count,
+      typeLine: game === "mtg" ? e.subtitle : undefined,
+      cmc: e.cmc,
+      supertype: game === "pokemon" ? e.subtitle.split(" — ")[0] : undefined,
+    })),
+  );
+  const maxCurve = Math.max(...(analysis.curve ?? []).map((b) => b.count), 1);
+  const maxBalance = Math.max(...analysis.balance.map((b) => b.count), 1);
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -227,6 +244,69 @@ export function DeckBuilder() {
                 ✓ Standard-legal
               </p>
             ))}
+
+          {deck.length > 0 && (
+            <div className="space-y-3 border-b px-4 py-3">
+              {analysis.curve && (
+                <div>
+                  <h3 className="mb-1 text-xs font-medium text-muted-foreground">
+                    Mana curve
+                  </h3>
+                  <div className="flex h-20 items-end gap-1">
+                    {analysis.curve.map((bar) => (
+                      <div
+                        key={bar.label}
+                        className="flex h-full flex-1 flex-col items-center justify-end gap-0.5"
+                      >
+                        {bar.count > 0 && (
+                          <span className="text-[10px] tabular-nums">
+                            {bar.count}
+                          </span>
+                        )}
+                        <span
+                          className="w-full rounded-t-sm bg-primary"
+                          style={{
+                            height: `${Math.max((bar.count / maxCurve) * 100, bar.count > 0 ? 4 : 0)}%`,
+                          }}
+                        />
+                        <span className="text-[10px] text-muted-foreground">
+                          {bar.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div>
+                <h3 className="mb-1 text-xs font-medium text-muted-foreground">
+                  Balance
+                </h3>
+                <ul className="space-y-1">
+                  {analysis.balance.map((bar) => (
+                    <li
+                      key={bar.label}
+                      className="flex items-center gap-2 text-xs"
+                    >
+                      <span className="w-24 shrink-0 truncate text-muted-foreground">
+                        {bar.label}
+                      </span>
+                      <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                        <span
+                          className="block h-full rounded-full bg-muted-foreground"
+                          style={{
+                            width: `${(bar.count / maxBalance) * 100}%`,
+                          }}
+                        />
+                      </span>
+                      <span className="w-6 shrink-0 text-right tabular-nums">
+                        {bar.count}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
 
           {deck.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">

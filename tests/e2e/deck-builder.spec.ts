@@ -13,6 +13,8 @@ test("MTG deck build happy path: search, add, adjust, count", async ({ page }) =
   await expect(
     page.getByText("Deck needs 59 more cards (minimum 60)."),
   ).toBeVisible();
+  await expect(page.getByText("Mana curve")).toBeVisible();
+  await expect(page.getByText("Balance", { exact: true })).toBeVisible();
 
   // Add a second copy via the deck pane's + button
   await page.getByRole("button", { name: "Add one Sol Ring" }).click();

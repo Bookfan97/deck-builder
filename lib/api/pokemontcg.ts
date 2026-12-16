@@ -45,3 +45,35 @@ export async function getCard(id: string): Promise<PokemonCard | null> {
   const body = (await res.json()) as { data: PokemonCard };
   return body.data;
 }
+
+interface PokemonCardWithSet extends PokemonCard {
+  set?: { ptcgoCode?: string };
+}
+
+/**
+ * Deck-import lookup: exact name match, preferring the PTCGL set code
+ * (PAL, SVI…) via the API set's ptcgoCode. Null when nothing matches.
+ */
+export async function findByName(
+  name: string,
+  setCode?: string,
+): Promise<{ card: PokemonCard; setHonored: boolean } | null> {
+  const q = `name:"${name.replace(/"/g, "")}"`;
+  const res = await fetch(`${BASE_URL}/cards?q=${encodeURIComponent(q)}`, {
+    headers: { ...HEADERS, "X-Api-Key": process.env.POKEMONTCG_API_KEY ?? "" },
+    next: { revalidate: 86400 },
+  });
+  if (!res.ok) throw new Error(`Pokémon TCG lookup failed: ${res.status}`);
+  const body = (await res.json()) as { data: PokemonCardWithSet[] };
+  const exact = body.data.filter(
+    (c) => c.name.toLowerCase() === name.toLowerCase(),
+  );
+  if (exact.length === 0) return null;
+  if (setCode) {
+    const inSet = exact.find(
+      (c) => c.set?.ptcgoCode?.toUpperCase() === setCode.toUpperCase(),
+    );
+    if (inSet) return { card: inSet, setHonored: true };
+  }
+  return { card: exact[0], setHonored: false };
+}

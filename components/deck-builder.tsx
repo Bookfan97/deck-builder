@@ -4,72 +4,15 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DeckStats } from "@/components/deck-stats";
+import { ImportDialog } from "@/components/import-dialog";
 import { saveDeckAction } from "@/app/decks/new/actions";
 import { extractKeywords } from "@/lib/suggestions";
+import { toResult, type Game, type NormalizedCard } from "@/lib/cards/normalize";
 
-type Game = "mtg" | "pokemon";
-
-interface SearchResult {
-  id: string;
-  name: string;
-  subtitle: string;
-  image?: string;
-  /** MTG: type_line has the Basic + Land supers (lands exempt from 4-copy rule) */
-  basicLand?: boolean;
-  /** MTG: Scryfall legalities.standard === "legal" */
-  standardLegal?: boolean;
-  /** MTG: Scryfall cmc, drives the mana curve */
-  cmc?: number;
-  /** Pokémon: basic Energy (exempt from 4-copy rule) */
-  basicEnergy?: boolean;
-  /** MTG: oracle text, scanned for synergy keywords */
-  oracleText?: string;
-}
+type SearchResult = NormalizedCard;
 
 interface DeckEntry extends SearchResult {
   count: number;
-}
-
-function toResult(card: Record<string, unknown>, game: Game): SearchResult {
-  if (game === "mtg") {
-    const c = card as {
-      id: string;
-      name: string;
-      type_line: string;
-      cmc?: number;
-      oracle_text?: string;
-      image_uris?: { small?: string };
-      legalities?: Record<string, string>;
-    };
-    const typeLine = c.type_line ?? "";
-    return {
-      id: c.id,
-      name: c.name,
-      subtitle: typeLine,
-      image: c.image_uris?.small,
-      basicLand: typeLine.includes("Basic") && typeLine.includes("Land"),
-      standardLegal: c.legalities
-        ? c.legalities.standard === "legal"
-        : undefined,
-      cmc: typeof c.cmc === "number" ? c.cmc : 0,
-      oracleText: typeof c.oracle_text === "string" ? c.oracle_text : "",
-    };
-  }
-  const c = card as {
-    id: string;
-    name: string;
-    supertype: string;
-    subtypes: string[];
-    images: { small: string };
-  };
-  return {
-    id: c.id,
-    name: c.name,
-    subtitle: [c.supertype, ...c.subtypes].join(" — "),
-    image: c.images.small,
-    basicEnergy:
-      c.supertype === "Energy" && c.subtypes.includes("Basic"),
-  };
 }
 
 function ResultRow({
@@ -243,6 +186,11 @@ export function DeckBuilder() {
             <option value="pokemon">Pokémon</option>
           </select>
         </div>
+
+        <ImportDialog
+          game={game}
+          onImport={(cards) => cards.forEach(addCard)}
+        />
 
         {searchError && <p className="text-destructive text-sm">{searchError}</p>}
         {searching && <p className="text-muted-foreground text-sm">Searching…</p>}

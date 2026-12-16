@@ -50,6 +50,13 @@ Living document. Updated after every component is built. Read before building an
 - Every external-API surface has an inline `text-destructive text-sm` error state (search, suggestions, save, card detail)
 - Inputs use `text-base sm:text-sm` so iOS Safari doesn't zoom on focus
 
+### Deck import (`components/import-dialog.tsx`, `lib/import/`, `app/api/resolve/route.ts`)
+
+- Self-contained toggle ("Import a deck list") under the builder's search input; panel is `mt-3 rounded-md border p-3`
+- Flow: paste → live client-side parse (format + unmatched-line review with `text-destructive` reasons) → "Find cards" POSTs `/api/resolve` (validated, concurrency 5) → review list (`✓`/`✗` rows, `max-h-64 overflow-y-auto`) → "Import N cards" commits via `toResult` + repeated `addCard`
+- Unmatched/ambiguous lines are always shown before commit — never a silent partial import
+- Exports (`lib/export/`): `exportMtgText` (`4 Name (SET) collector *F*`), `exportPokemonText` (PTCGL sections + Total Cards), `exportJson`; round-trip-tested against the parsers; copy buttons on `/decks/[id]` via `components/export-buttons.tsx` (`border px-3 py-1.5 text-sm hover:bg-muted`, 2s "Copied!" state)
+
 ### Deck stats block (`components/deck-stats.tsx`)
 
 - Shared by the builder pane and the saved-deck view; expects a bordered container

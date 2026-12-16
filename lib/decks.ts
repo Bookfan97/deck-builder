@@ -12,6 +12,10 @@ export interface StoredCard {
   basicLand?: boolean;
   standardLegal?: boolean;
   basicEnergy?: boolean;
+  /** Printing: set code + collector number, preserved for export round-trips */
+  set?: string;
+  collectorNumber?: string;
+  foil?: boolean;
 }
 
 export interface SaveDeckInput {
@@ -72,6 +76,18 @@ export function validateDeckInput(input: unknown): ValidationResult {
     }
     if (c.cmc !== undefined && (typeof c.cmc !== "number" || c.cmc < 0 || c.cmc > 100)) {
       return fail("Invalid mana cost.");
+    }
+    if (c.set !== undefined && (typeof c.set !== "string" || c.set.length > 10)) {
+      return fail("Invalid set code.");
+    }
+    if (
+      c.collectorNumber !== undefined &&
+      (typeof c.collectorNumber !== "string" || c.collectorNumber.length > 20)
+    ) {
+      return fail("Invalid collector number.");
+    }
+    if (c.foil !== undefined && typeof c.foil !== "boolean") {
+      return fail("Invalid foil flag.");
     }
     for (const flag of ["basicLand", "standardLegal", "basicEnergy"] as const) {
       if (c[flag] !== undefined && typeof c[flag] !== "boolean") {

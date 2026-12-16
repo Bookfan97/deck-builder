@@ -7,8 +7,8 @@ Update this file after every completed feature. Any AI agent reading this should
 ## Current Status
 
 **Phase:** Phase 2 — Core Features
-**Last completed:** synergy suggestions (deck-keyword → Scryfall Standard search)
-**Next:** error/loading states, mobile pass, accessibility pass
+**Last completed:** deck import (parse → resolve → review → commit) + exports (PTCGL/text/JSON round-trip)
+**Next:** finish Phase 3 leftovers or work NDA-274 (monetization model decision)
 
 ---
 

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDeck } from "@/lib/decks";
 import { DeckStats } from "@/components/deck-stats";
+import { ExportButtons } from "@/components/export-buttons";
+import { exportMtgText, exportPokemonText, exportJson } from "@/lib/export";
 
 type Params = Promise<{ id: string }>;
 
@@ -59,7 +61,16 @@ export default async function DeckPage({ params }: { params: Params }) {
         </ul>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+        <ExportButtons
+          text={
+            deck.game === "mtg"
+              ? exportMtgText(deck.cards)
+              : exportPokemonText(deck.cards)
+          }
+          textLabel={deck.game === "mtg" ? "text" : "PTCGL text"}
+          json={exportJson(deck)}
+        />
         <Link
           href="/decks/new"
           className="text-sm text-primary underline-offset-4 hover:underline"

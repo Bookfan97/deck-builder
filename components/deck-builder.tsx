@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { validateDeck } from "@/lib/validation";
 
 type Game = "mtg" | "pokemon";
 
@@ -10,6 +11,12 @@ interface SearchResult {
   name: string;
   subtitle: string;
   image?: string;
+  /** MTG: type_line has the Basic + Land supers (lands exempt from 4-copy rule) */
+  basicLand?: boolean;
+  /** MTG: Scryfall legalities.standard === "legal" */
+  standardLegal?: boolean;
+  /** Pokémon: basic Energy (exempt from 4-copy rule) */
+  basicEnergy?: boolean;
 }
 
 interface DeckEntry extends SearchResult {
@@ -23,8 +30,19 @@ function toResult(card: Record<string, unknown>, game: Game): SearchResult {
       name: string;
       type_line: string;
       image_uris?: { small?: string };
+      legalities?: Record<string, string>;
     };
-    return { id: c.id, name: c.name, subtitle: c.type_line, image: c.image_uris?.small };
+    const typeLine = c.type_line ?? "";
+    return {
+      id: c.id,
+      name: c.name,
+      subtitle: typeLine,
+      image: c.image_uris?.small,
+      basicLand: typeLine.includes("Basic") && typeLine.includes("Land"),
+      standardLegal: c.legalities
+        ? c.legalities.standard === "legal"
+        : undefined,
+    };
   }
   const c = card as {
     id: string;
@@ -38,6 +56,8 @@ function toResult(card: Record<string, unknown>, game: Game): SearchResult {
     name: c.name,
     subtitle: [c.supertype, ...c.subtypes].join(" — "),
     image: c.images.small,
+    basicEnergy:
+      c.supertype === "Energy" && c.subtypes.includes("Basic"),
   };
 }
 
@@ -108,6 +128,7 @@ export function DeckBuilder() {
   }
 
   const total = deck.reduce((sum, e) => sum + e.count, 0);
+  const issues = validateDeck(game, deck);
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -188,6 +209,24 @@ export function DeckBuilder() {
               {total} card{total === 1 ? "" : "s"}
             </span>
           </div>
+
+          {deck.length > 0 &&
+            (issues.length > 0 ? (
+              <ul className="space-y-1 border-b px-4 py-3">
+                {issues.map((issue, i) => (
+                  <li
+                    key={`${issue.rule}-${i}`}
+                    className="text-sm text-destructive"
+                  >
+                    {issue.message}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="border-b px-4 py-3 text-sm text-success">
+                ✓ Standard-legal
+              </p>
+            ))}
 
           {deck.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">

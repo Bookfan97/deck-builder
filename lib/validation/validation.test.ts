@@ -1,0 +1,108 @@
+import { describe, it, expect } from "vitest";
+import { validateDeck, type DeckCardInput } from "./index";
+
+function card(
+  name: string,
+  count: number,
+  extra: Partial<DeckCardInput> = {},
+): DeckCardInput {
+  return { id: name, name, count, ...extra };
+}
+
+describe("validateDeck — MTG Standard", () => {
+  it("accepts a legal 60-card deck with 4-ofs and basic lands", () => {
+    const deck = [
+      card("Lightning Bolt", 4),
+      card("Sol Ring", 4),
+      card("Counterspell", 4),
+      card("Island", 48, { basicLand: true }),
+    ];
+    expect(validateDeck("mtg", deck)).toEqual([]);
+  });
+
+  it("flags a deck under 60 cards with the missing count", () => {
+    const issues = validateDeck("mtg", [card("Lightning Bolt", 4)]);
+    expect(issues).toEqual([
+      { rule: "deck-size", message: "Deck needs 56 more cards (minimum 60)." },
+    ]);
+  });
+
+  it("flags more than 4 copies of the same name across printings", () => {
+    const deck = [
+      card("Lightning Bolt", 2),
+      { ...card("Lightning Bolt", 3), id: "other-print" },
+      card("Island", 55, { basicLand: true }),
+    ];
+    const issues = validateDeck("mtg", deck);
+    expect(issues).toEqual([
+      {
+        rule: "copies",
+        message: "4-copy limit exceeded: Lightning Bolt has 5 copies (maximum 4).",
+      },
+    ]);
+  });
+
+  it("exempts basic lands from the copy limit", () => {
+    const deck = [card("Island", 60, { basicLand: true })];
+    expect(validateDeck("mtg", deck)).toEqual([]);
+  });
+
+  it("flags cards that are not Standard-legal", () => {
+    const deck = [
+      card("Lightning Bolt", 4, { standardLegal: true }),
+      card("Black Lotus", 4, { standardLegal: false }),
+      card("Island", 52, { basicLand: true }),
+    ];
+    const issues = validateDeck("mtg", deck);
+    expect(issues).toEqual([
+      { rule: "format-legality", message: "Not Standard-legal: Black Lotus." },
+    ]);
+  });
+});
+
+describe("validateDeck — Pokémon Standard", () => {
+  it("accepts a legal 60-card deck with 4-ofs and basic Energy", () => {
+    const deck = [
+      card("Pikachu", 4),
+      card("Lightning Energy", 48, { basicEnergy: true }),
+      card("Rare Candy", 4),
+      card("Switch", 4),
+    ];
+    expect(validateDeck("pokemon", deck)).toEqual([]);
+  });
+
+  it("flags a deck under 60 cards", () => {
+    const issues = validateDeck("pokemon", [card("Pikachu", 4)]);
+    expect(issues).toEqual([
+      { rule: "deck-size", message: "Deck needs 56 more cards (exactly 60)." },
+    ]);
+  });
+
+  it("flags a deck over 60 cards", () => {
+    const deck = [card("Pikachu", 4), card("Fire Energy", 58, { basicEnergy: true })];
+    const issues = validateDeck("pokemon", deck);
+    expect(issues).toEqual([
+      { rule: "deck-size", message: "Deck has 2 cards over the 60-card limit." },
+    ]);
+  });
+
+  it("flags more than 4 copies by name across printings", () => {
+    const deck = [
+      card("Pikachu", 2),
+      { ...card("Pikachu", 3), id: "basep-1" },
+      card("Lightning Energy", 55, { basicEnergy: true }),
+    ];
+    const issues = validateDeck("pokemon", deck);
+    expect(issues).toEqual([
+      {
+        rule: "copies",
+        message: "4-copy limit exceeded: Pikachu has 5 copies (maximum 4).",
+      },
+    ]);
+  });
+
+  it("exempts basic Energy from the copy limit", () => {
+    const deck = [card("Fire Energy", 60, { basicEnergy: true })];
+    expect(validateDeck("pokemon", deck)).toEqual([]);
+  });
+});

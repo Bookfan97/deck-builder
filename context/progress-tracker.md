@@ -7,8 +7,8 @@ Update this file after every completed feature. Any AI agent reading this should
 ## Current Status
 
 **Phase:** Phase 2 — Core Features
-**Last completed:** deck persistence + shareable URLs (`/decks/[id]`, server action, trust-boundary validation)
-**Next:** Phase 3 — combo suggestions (or error/loading states + mobile pass)
+**Last completed:** synergy suggestions (deck-keyword → Scryfall Standard search)
+**Next:** error/loading states, mobile pass, accessibility pass
 
 ---
 
@@ -35,7 +35,7 @@ Update this file after every completed feature. Any AI agent reading this should
 
 ### Phase 3 — Polish
 
-- [ ] Combo suggestions
+- [x] Combo suggestions — `lib/suggestions/` keyword extraction + `/api/cards?mode=suggest` (MTG only)
 - [ ] Error/loading/empty states
 - [ ] Mobile pass
 - [ ] Accessibility pass

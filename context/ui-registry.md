@@ -36,6 +36,13 @@ Living document. Updated after every component is built. Read before building an
 - Curve: `flex h-20 items-end gap-1` columns, bar `w-full rounded-t-sm bg-primary` with % height, counts `text-[10px] tabular-nums`
 - Balance rows: `flex items-center gap-2 text-xs`, label `w-24 shrink-0 truncate`, track `h-2 flex-1 overflow-hidden rounded-full bg-muted`, fill `bg-muted-foreground`, count `w-6 shrink-0 text-right tabular-nums`
 
+### Synergy suggestions (in `components/deck-builder.tsx`, logic in `lib/suggestions/`)
+
+- Trigger: `Suggest synergy cards` button, MTG only, shown when the deck is non-empty; `border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50`
+- Section heading: `text-sm font-medium text-muted-foreground` ("Synergy suggestions"); rows reuse `ResultRow`
+- Keywords come from deck oracle text + type line (top 3, whole-word, allowlisted — `buildSuggestQuery` re-filters server-side); suggest mode on `/api/cards` forces `game=mtg`
+- Cards already in the deck are filtered out at render
+
 ### Deck stats block (`components/deck-stats.tsx`)
 
 - Shared by the builder pane and the saved-deck view; expects a bordered container

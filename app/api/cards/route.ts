@@ -1,10 +1,19 @@
 import { searchCards as searchMtg } from "@/lib/api/scryfall";
 import { searchCards as searchPokemon } from "@/lib/api/pokemontcg";
+import { buildSuggestQuery } from "@/lib/suggestions";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const q = searchParams.get("q") ?? "";
-  const game = searchParams.get("game") === "pokemon" ? "pokemon" : "mtg";
+  const q =
+    searchParams.get("mode") === "suggest"
+      ? buildSuggestQuery(
+          (searchParams.get("kw") ?? "").split(",").filter(Boolean),
+        )
+      : searchParams.get("q") ?? "";
+  const game =
+    searchParams.get("mode") === "suggest" || searchParams.get("game") !== "pokemon"
+      ? "mtg"
+      : "pokemon";
 
   if (!q.trim()) return Response.json({ cards: [] });
 

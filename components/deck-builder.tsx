@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DeckStats } from "@/components/deck-stats";
 import { saveDeckAction } from "@/app/decks/new/actions";
+import { extractKeywords } from "@/lib/suggestions";
 
 type Game = "mtg" | "pokemon";
 
@@ -21,6 +22,8 @@ interface SearchResult {
   cmc?: number;
   /** Pokémon: basic Energy (exempt from 4-copy rule) */
   basicEnergy?: boolean;
+  /** MTG: oracle text, scanned for synergy keywords */
+  oracleText?: string;
 }
 
 interface DeckEntry extends SearchResult {
@@ -34,6 +37,7 @@ function toResult(card: Record<string, unknown>, game: Game): SearchResult {
       name: string;
       type_line: string;
       cmc?: number;
+      oracle_text?: string;
       image_uris?: { small?: string };
       legalities?: Record<string, string>;
     };
@@ -48,6 +52,7 @@ function toResult(card: Record<string, unknown>, game: Game): SearchResult {
         ? c.legalities.standard === "legal"
         : undefined,
       cmc: typeof c.cmc === "number" ? c.cmc : 0,
+      oracleText: typeof c.oracle_text === "string" ? c.oracle_text : "",
     };
   }
   const c = card as {
@@ -67,6 +72,44 @@ function toResult(card: Record<string, unknown>, game: Game): SearchResult {
   };
 }
 
+function ResultRow({
+  card,
+  onAdd,
+}: {
+  card: SearchResult;
+  onAdd: (card: SearchResult) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onAdd(card)}
+      className="flex w-full items-center gap-3 rounded-md border p-2 text-left hover:bg-muted"
+      aria-label={`Add ${card.name} to deck`}
+    >
+      {card.image ? (
+        <div className="relative aspect-[5/7] w-10 shrink-0 overflow-hidden rounded">
+          <Image
+            src={card.image}
+            alt=""
+            fill
+            sizes="40px"
+            className="object-contain"
+          />
+        </div>
+      ) : (
+        <div className="aspect-[5/7] w-10 shrink-0 rounded bg-muted" />
+      )}
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-medium">{card.name}</span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {card.subtitle}
+        </span>
+      </span>
+      <span className="ml-auto text-lg text-muted-foreground">+</span>
+    </button>
+  );
+}
+
 export function DeckBuilder() {
   const [game, setGame] = useState<Game>("mtg");
   const [query, setQuery] = useState("");
@@ -77,6 +120,9 @@ export function DeckBuilder() {
   const [deckName, setDeckName] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<SearchResult[]>([]);
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestError, setSuggestError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const router = useRouter();
 
@@ -139,6 +185,25 @@ export function DeckBuilder() {
 
   const total = deck.reduce((sum, e) => sum + e.count, 0);
 
+  async function handleSuggest() {
+    const keywords = extractKeywords(
+      deck.flatMap((e) => [e.oracleText ?? "", e.subtitle]),
+    );
+    if (keywords.length === 0) return;
+    setSuggesting(true);
+    setSuggestError(null);
+    try {
+      const res = await fetch(`/api/cards?mode=suggest&kw=${keywords.join(",")}`);
+      if (!res.ok) throw new Error();
+      const body = (await res.json()) as { cards: Record<string, unknown>[] };
+      setSuggestions(body.cards.map((c) => toResult(c, "mtg")).slice(0, 8));
+    } catch {
+      setSuggestError("Suggestions are unavailable right now.");
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
   async function handleSave() {
     setSaving(true);
     setSaveError(null);
@@ -185,40 +250,44 @@ export function DeckBuilder() {
         <ul className="space-y-2">
           {results.map((card) => (
             <li key={card.id}>
-              <button
-                type="button"
-                onClick={() => addCard(card)}
-                className="flex w-full items-center gap-3 rounded-md border p-2 text-left hover:bg-muted"
-                aria-label={`Add ${card.name} to deck`}
-              >
-                {card.image ? (
-                  <div className="relative aspect-[5/7] w-10 shrink-0 overflow-hidden rounded">
-                    <Image
-                      src={card.image}
-                      alt=""
-                      fill
-                      sizes="40px"
-                      className="object-contain"
-                    />
-                  </div>
-                ) : (
-                  <div className="aspect-[5/7] w-10 shrink-0 rounded bg-muted" />
-                )}
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium">
-                    {card.name}
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {card.subtitle}
-                  </span>
-                </span>
-                <span className="ml-auto text-lg text-muted-foreground">+</span>
-              </button>
+              <ResultRow card={card} onAdd={addCard} />
             </li>
           ))}
         </ul>
         {query && !searching && !searchError && results.length === 0 && (
           <p className="text-muted-foreground text-sm">No cards found.</p>
+        )}
+
+        {game === "mtg" && deck.length > 0 && (
+          <div className="mt-6">
+            <button
+              type="button"
+              onClick={handleSuggest}
+              disabled={suggesting}
+              className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50"
+            >
+              {suggesting ? "Finding…" : "Suggest synergy cards"}
+            </button>
+            {suggestError && (
+              <p className="mt-2 text-sm text-destructive">{suggestError}</p>
+            )}
+            {suggestions.length > 0 && (
+              <div className="mt-4">
+                <h2 className="mb-2 text-sm font-medium text-muted-foreground">
+                  Synergy suggestions
+                </h2>
+                <ul className="space-y-2">
+                  {suggestions
+                    .filter((s) => !deck.some((d) => d.id === s.id))
+                    .map((card) => (
+                      <li key={card.id}>
+                        <ResultRow card={card} onAdd={addCard} />
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
+          </div>
         )}
       </section>
 

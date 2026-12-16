@@ -7,8 +7,8 @@ Update this file after every completed feature. Any AI agent reading this should
 ## Current Status
 
 **Phase:** Phase 1 — Foundation
-**Last completed:** scaffold + toolchain (Next.js 16, Tailwind 4, shadcn/ui, Drizzle schema, Vitest, API clients, dark mode)
-**Next:** CI setup + Neon database provisioning (needs DATABASE_URL)
+**Last completed:** Playwright E2E, GitHub Actions CI, API response caching (revalidate)
+**Next:** Neon database provisioning (needs DATABASE_URL) → then Phase 2 deck builder UI
 
 ---
 
@@ -19,10 +19,10 @@ Update this file after every completed feature. Any AI agent reading this should
 - [x] Scaffold Next.js (App Router) + TypeScript + Tailwind + shadcn/ui
 - [ ] Neon Postgres + Drizzle setup, decks table (schema written; needs DATABASE_URL + migration)
 - [x] Vitest setup + first unit tests (5 passing)
-- [ ] Playwright E2E
-- [ ] CI (GitHub Actions)
+- [x] Playwright E2E (2 smoke tests passing)
+- [x] CI (GitHub Actions: lint, build, unit, e2e)
 - [x] Conventional commits (repo initialized)
-- [x] Scryfall + pokemontcg.io API clients (with unit tests; caching pending DB)
+- [x] Scryfall + pokemontcg.io API clients (with unit tests + Next fetch caching)
 - [x] Dark mode theming foundation (next-themes + toggle)
 
 ### Phase 2 — Core Features

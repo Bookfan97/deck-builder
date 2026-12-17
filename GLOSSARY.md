@@ -27,3 +27,11 @@ _Avoid_: referral link, shop link
 **Registered user**:
 A visitor who has created an account; the metric that drives subscription revenue projections, not pageviews.
 _Avoid_: member
+
+**Community deck**:
+A published, owner controlled deck that appears in the public `/decks/community` directory; distinct from a curated gallery deck, which is static repo content. Owner can unpublish at any time.
+_Avoid_: user submission, post
+
+**Published**:
+The state of a community deck that is visible in the directory; only validation-passing decks can reach it, and only the owner (edit-link holder) can change it.
+_Avoid_: public (too broad: every deck's share link is also public)

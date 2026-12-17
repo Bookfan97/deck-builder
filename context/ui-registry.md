@@ -72,6 +72,14 @@ Living document. Updated after every component is built. Read before building an
 - Unmatched/ambiguous lines are always shown before commit — never a silent partial import
 - Exports (`lib/export/`): `exportMtgText` (`4 Name (SET) collector *F*`), `exportPokemonText` (PTCGL sections + Total Cards), `exportJson`; round-trip-tested against the parsers; copy buttons on `/decks/[id]` via `components/export-buttons.tsx` (`border px-3 py-1.5 text-sm hover:bg-muted`, 2s "Copied!" state)
 
+### Community publishing (ADR 0002, `components/publish-controls.tsx`, `app/decks/community/`)
+
+- Publish row on the deck view (owner area, next to Edit): outline "Publish to community" → success `text-success` "Published ✓" + Unpublish; validation failing → `text-muted-foreground` "Fix validation to publish" (disabled semantics, no button); signed out + edit link → "Sign in to publish" (Clerk modal). Delete uses a native `confirm()` and `text-destructive` styling
+- `?pub=` status messages render as `role="status"` paragraphs (`text-success` / `text-destructive`), same pattern as `?claim=`
+- Directory cards: Showcase shape minus blurb — name + price (`text-sm tabular-nums`, muted when "Price unavailable"), badges row including a `tabular-nums` count chip, CTA `mt-4 inline-flex w-fit rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground` → `/decks/new?copy=<id>`
+- Filters are plain Links (`aria-current="page"` on the active one, `underline underline-offset-4` active style), never buttons: they must compose with `?page=`
+- Publish UI renders only when `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is set (env-gated dormancy, same as the claim flow)
+
 ### Gallery Showcase card + filter (`components/gallery-index.tsx`, ADR 0001)
 
 - Index grid: `grid grid-cols-1 gap-4 sm:grid-cols-2`; card: `flex flex-col rounded-lg border p-4`

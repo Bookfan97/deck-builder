@@ -7,8 +7,8 @@ Update this file after every completed feature. Any AI agent reading this should
 ## Current Status
 
 **Phase:** Phase 2 — Core Features
-**Last completed:** Prebuilt gallery + deck pricing (ADR 0001): Showcase gallery with filter, slug prefill, 24h-cached pricing on deck view and gallery, header nav — built, `/check verify`ed, `/test`ed (97 unit / 31 E2E); Pokémon decks + TCGdex pricing blocked on TCGdex outage (ADR tasks 1 and 8)
-**Next:** clear an external gate (Vercel unblock, Impact application, Clerk keys, TCGdex re-probe); then resume ADR 0001 tasks 1 and 8 when TCGdex recovers
+**Last completed:** Community deck publishing (ADR 0002): published_at + directory, publish/unpublish/delete actions, deck view publish states, /decks/community with filters + copy flow, Community nav — built, `/check verify`ed, `/test`ed (105 unit / 37 E2E), feature marked done; signed-in flows dormant until Clerk keys (NDA-332)
+**Next:** clear an external gate (Vercel unblock, GitHub Actions billing, Impact application, Clerk keys, TCGdex re-probe); then Phase 3 leftovers or the monetization build sequence
 
 ---
 

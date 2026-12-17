@@ -6,7 +6,7 @@ Concise rules for building **deck-builder** UI. Follow these to keep the UI cons
 
 ## Font
 
-Use the project's `<next/font>` import; no raw `<link>` fonts. `<!-- TODO: choose font -->`
+Use the project's `<next/font>` import (Geist + Geist Mono, variables on `<html>`); no raw `<link>` fonts.
 
 ---
 

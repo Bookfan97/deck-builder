@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import { decks } from "@/db/schema";
 
@@ -121,7 +121,10 @@ export function validateDeckInput(input: unknown): ValidationResult {
   };
 }
 
-export async function saveDeck(input: SaveDeckInput): Promise<{
+export async function saveDeck(
+  input: SaveDeckInput,
+  ownerId?: string | null,
+): Promise<{
   id: string;
   editToken: string;
 }> {
@@ -134,9 +137,61 @@ export async function saveDeck(input: SaveDeckInput): Promise<{
       format: input.format ?? "standard",
       cards: input.cards,
       cardCount,
+      ownerId: ownerId ?? null,
     })
     .returning({ id: decks.id, editToken: decks.editToken });
   return { id: row.id, editToken: row.editToken };
+}
+
+// Attach a deck to the signed-in account. Only unclaimed decks (or decks
+// already yours) can be claimed — the edit token still gates the operation.
+export async function claimDeck(
+  id: string,
+  editToken: string,
+  ownerId: string,
+): Promise<{ ok: true } | { error: string }> {
+  const [row] = await getDb()
+    .update(decks)
+    .set({ ownerId })
+    .where(
+      and(
+        eq(decks.id, id),
+        eq(decks.editToken, editToken),
+        or(isNull(decks.ownerId), eq(decks.ownerId, ownerId)),
+      ),
+    )
+    .returning({ id: decks.id });
+  if (!row) {
+    return { error: "This deck can't be claimed — invalid link or owned by another account." };
+  }
+  return { ok: true };
+}
+
+export async function listDecksByOwner(ownerId: string): Promise<
+  Array<{
+    id: string;
+    editToken: string;
+    name: string;
+    game: "mtg" | "pokemon";
+    format: string;
+    cardCount: number;
+    updatedAt: Date;
+  }>
+> {
+  const rows = await getDb()
+    .select({
+      id: decks.id,
+      editToken: decks.editToken,
+      name: decks.name,
+      game: decks.game,
+      format: decks.format,
+      cardCount: decks.cardCount,
+      updatedAt: decks.updatedAt,
+    })
+    .from(decks)
+    .where(eq(decks.ownerId, ownerId))
+    .orderBy(desc(decks.updatedAt));
+  return rows.map((r) => ({ ...r, game: r.game as "mtg" | "pokemon" }));
 }
 
 export type UpdateDeckResult = { ok: true } | { error: string };
@@ -168,6 +223,7 @@ export async function getDeck(id: string): Promise<
   | {
       id: string;
       editToken: string;
+      ownerId: string | null;
       name: string;
       game: "mtg" | "pokemon";
       format: string;
@@ -188,6 +244,7 @@ export async function getDeck(id: string): Promise<
   return {
     id: row.id,
     editToken: row.editToken,
+    ownerId: row.ownerId,
     name: row.name,
     game: row.game as "mtg" | "pokemon",
     format: row.format,

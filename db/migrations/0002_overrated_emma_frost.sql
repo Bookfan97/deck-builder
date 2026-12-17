@@ -1,0 +1,1 @@
+ALTER TABLE "decks" ADD COLUMN "owner_id" text;

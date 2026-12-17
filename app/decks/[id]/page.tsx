@@ -2,9 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
+import { auth } from "@clerk/nextjs/server";
 import { getDeck } from "@/lib/decks";
 import { DeckStats } from "@/components/deck-stats";
 import { ShareButtons } from "@/components/share-buttons";
+import { claimDeckAction } from "@/app/decks/new/actions";
 import { ExportButtons } from "@/components/export-buttons";
 import { exportMtgText, exportPokemonText, exportJson } from "@/lib/export";
 import {
@@ -13,7 +15,7 @@ import {
 } from "@/lib/commerce/tcgplayer";
 
 type Params = Promise<{ id: string }>;
-type SearchParams = Promise<{ edit?: string }>;
+type SearchParams = Promise<{ edit?: string; claim?: string }>;
 
 export async function generateMetadata({
   params,
@@ -42,10 +44,22 @@ export default async function DeckPage({
   searchParams: SearchParams;
 }) {
   const { id } = await params;
-  const { edit } = await searchParams;
+  const { edit, claim } = await searchParams;
   const deck = await getDeck(id).catch(() => null);
   if (!deck) notFound();
   const canEdit = Boolean(edit && edit === deck.editToken);
+
+  // Claim affordance: signed-in creator holding the edit token, deck unclaimed
+  // or already theirs. auth() is guarded — no Clerk keys means no claim UI.
+  let canClaim = false;
+  if (canEdit && process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
+    try {
+      const a = await auth();
+      canClaim = Boolean(a.userId) && (deck.ownerId === null || deck.ownerId === a.userId);
+    } catch {
+      canClaim = false;
+    }
+  }
 
   // Absolute URL for the share link/QR (works behind Vercel's proxy headers)
   const h = await headers();
@@ -103,6 +117,32 @@ export default async function DeckPage({
         shareUrl={shareUrl}
         imageUrl={`/decks/${deck.id}/opengraph-image`}
       />
+
+      {claim && (
+        <p
+          role="status"
+          className={`mt-3 text-sm ${claim === "ok" ? "text-success" : "text-destructive"}`}
+        >
+          {claim === "ok"
+            ? "Saved to your decks ✓"
+            : claim === "signin"
+              ? "Sign in first, then claim this deck."
+              : "This deck couldn't be claimed — invalid link or owned by another account."}
+        </p>
+      )}
+
+      {canClaim && (
+        <form action={claimDeckAction} className="mt-3">
+          <input type="hidden" name="id" value={deck.id} />
+          <input type="hidden" name="editToken" value={edit} />
+          <button
+            type="submit"
+            className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+          >
+            Save to my decks
+          </button>
+        </form>
+      )}
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <ExportButtons

@@ -15,6 +15,13 @@
       "when": 1797471005153,
       "tag": "0001_huge_the_call",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797474017328,
+      "tag": "0002_overrated_emma_frost",
+      "breakpoints": true
     }
   ]
 }

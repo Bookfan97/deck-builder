@@ -72,6 +72,20 @@ Living document. Updated after every component is built. Read before building an
 - Unmatched/ambiguous lines are always shown before commit — never a silent partial import
 - Exports (`lib/export/`): `exportMtgText` (`4 Name (SET) collector *F*`), `exportPokemonText` (PTCGL sections + Total Cards), `exportJson`; round-trip-tested against the parsers; copy buttons on `/decks/[id]` via `components/export-buttons.tsx` (`border px-3 py-1.5 text-sm hover:bg-muted`, 2s "Copied!" state)
 
+### Gallery Showcase card + filter (`components/gallery-index.tsx`, ADR 0001)
+
+- Index grid: `grid grid-cols-1 gap-4 sm:grid-cols-2`; card: `flex flex-col rounded-lg border p-4`
+- Card header row: `flex items-baseline justify-between gap-3` — name (`text-base font-semibold`) + price estimate (`text-sm tabular-nums`, add `text-muted-foreground` when the text is "Price unavailable")
+- Badges: `rounded border px-1.5 py-0.5 text-xs text-muted-foreground` chips for game/format/archetype
+- Blurb: `mt-3 flex-1 text-sm text-muted-foreground`; CTA: `mt-4 inline-flex w-fit rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground` ("Open a copy in the builder" → `/decks/new?gallery=<slug>`)
+- Filter: `role="group"` button row, active = `bg-primary text-primary-foreground`, inactive = `hover:bg-muted`, always `aria-pressed`; empty state line `text-sm text-muted-foreground` with `role="status"`
+
+### Deck view price cells (`app/decks/[id]/page.tsx` + `lib/pricing/`)
+
+- Header total block: `flex shrink-0 flex-col items-end gap-0.5 text-right` — count/game/format line, total (`text-sm font-medium tabular-nums`, muted when "Price unavailable"), then `text-xs text-muted-foreground` "Prices as of ⟨date⟩"
+- Per-card cell: `w-16 shrink-0 text-right text-sm tabular-nums`; unpriced renders muted `—` plus `sr-only` "price unavailable" (never a fabricated number)
+- Totals come from `summarizeDeckPrices` (weighted by count, "(N cards unpriced)" annotation); never re-implement the partial rules inline
+
 ### Deck stats block (`components/deck-stats.tsx`)
 
 - Shared by the builder pane and the saved-deck view; expects a bordered container

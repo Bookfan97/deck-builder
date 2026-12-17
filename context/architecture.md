@@ -9,7 +9,7 @@
 | Styling | Tailwind CSS + shadcn/ui | Utility styling, component primitives |
 | Database | Neon Postgres + Drizzle ORM | Deck storage, card data cache |
 | Card data | Scryfall API (MTG), PokéApi / pokemontcg.io (Pokémon) | External card catalogs |
-| Auth | None at launch (local decks); accounts in a later phase | — |
+| Auth | Clerk (env-gated: sign-in, deck ownership, claim flow; runs fully unauthenticated until `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`CLERK_SECRET_KEY` are set) | — |
 | Testing | Vitest (unit), Playwright (E2E) | Test suite |
 | Tracking | Linear | Issue/epic tracking |
 | Deploy | Vercel | Hosting |

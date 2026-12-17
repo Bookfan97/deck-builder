@@ -7,8 +7,8 @@ Update this file after every completed feature. Any AI agent reading this should
 ## Current Status
 
 **Phase:** Phase 2 — Core Features
-**Last completed:** Clerk auth integration (env-gated): sign-in, my-decks, deck claiming, owner-scoped saves — signed-in flow verification pending Clerk keys
-**Next:** provide Clerk keys to verify NDA-318's signed-in acceptance; Pokémon migration re-probe; Vercel deploy when unblocked
+**Last completed:** Prebuilt gallery + deck pricing (ADR 0001): Showcase gallery with filter, slug prefill, 24h-cached pricing on deck view and gallery, header nav — built, `/check verify`ed, `/test`ed (97 unit / 31 E2E); Pokémon decks + TCGdex pricing blocked on TCGdex outage (ADR tasks 1 and 8)
+**Next:** clear an external gate (Vercel unblock, Impact application, Clerk keys, TCGdex re-probe); then resume ADR 0001 tasks 1 and 8 when TCGdex recovers
 
 ---
 

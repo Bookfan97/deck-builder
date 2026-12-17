@@ -37,12 +37,13 @@ export default async function DeckPage({
         </h1>
         <span className="shrink-0 text-sm text-muted-foreground">
           {deck.cardCount} card{deck.cardCount === 1 ? "" : "s"} ·{" "}
-          {deck.game === "mtg" ? "Magic" : "Pokémon"} · Standard
+          {deck.game === "mtg" ? "Magic" : "Pokémon"} ·{" "}
+          {deck.format.charAt(0).toUpperCase() + deck.format.slice(1)}
         </span>
       </div>
 
       <div className="rounded-lg border">
-        <DeckStats game={deck.game} cards={deck.cards} />
+        <DeckStats game={deck.game} cards={deck.cards} format={deck.format} />
 
         <ul className="divide-y">
           {deck.cards.map((card) => (

@@ -18,12 +18,21 @@ const valid = { name: "My Deck", game: "mtg", cards: [validCard] };
 describe("validateDeckInput (server-action trust boundary)", () => {
   it("accepts a valid payload", () => {
     const result = validateDeckInput(valid);
-    expect(result).toEqual({ ok: true, data: valid });
+    expect(result).toEqual({ ok: true, data: { ...valid, format: "standard" } });
   });
 
   it("trims the deck name", () => {
     const result = validateDeckInput({ ...valid, name: "  My Deck  " });
-    expect(result).toEqual({ ok: true, data: { ...valid, name: "My Deck" } });
+    expect(result).toEqual({
+      ok: true,
+      data: { ...valid, name: "My Deck", format: "standard" },
+    });
+  });
+
+  it("rejects an unknown format", () => {
+    expect(validateDeckInput({ ...valid, format: "vintage" }).ok).toBe(false);
+    expect(validateDeckInput({ ...valid, game: "pokemon", format: "modern" }).ok).toBe(false);
+    expect(validateDeckInput({ ...valid, format: "pioneer" }).ok).toBe(true);
   });
 
   it("rejects non-objects", () => {

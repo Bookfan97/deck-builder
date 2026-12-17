@@ -16,11 +16,15 @@ export interface StoredCard {
   set?: string;
   collectorNumber?: string;
   foil?: boolean;
+  /** MTG: full Scryfall legalities map (per-format validation source) */
+  legalities?: Record<string, string>;
 }
 
 export interface SaveDeckInput {
   name: string;
   game: "mtg" | "pokemon";
+  /** MTG: standard (default) | pioneer | modern; Pokémon is always standard */
+  format?: string;
   cards: StoredCard[];
 }
 
@@ -49,6 +53,16 @@ export function validateDeckInput(input: unknown): ValidationResult {
   }
   if (game !== "mtg" && game !== "pokemon") {
     return fail("Unknown game.");
+  }
+  const { format } = input as Record<string, unknown>;
+  if (
+    format !== undefined &&
+    (typeof format !== "string" ||
+      (game === "pokemon"
+        ? format !== "standard"
+        : !["standard", "pioneer", "modern"].includes(format)))
+  ) {
+    return fail("Unknown format.");
   }
   if (!Array.isArray(cards) || cards.length === 0 || cards.length > MAX_ENTRIES) {
     return fail(`Deck must contain 1–${MAX_ENTRIES} distinct cards.`);
@@ -101,6 +115,7 @@ export function validateDeckInput(input: unknown): ValidationResult {
     data: {
       name: name.trim(),
       game,
+      format: typeof format === "string" ? format : "standard",
       cards: cards as StoredCard[],
     },
   };
@@ -116,6 +131,7 @@ export async function saveDeck(input: SaveDeckInput): Promise<{
     .values({
       name: input.name,
       game: input.game,
+      format: input.format ?? "standard",
       cards: input.cards,
       cardCount,
     })
@@ -137,6 +153,7 @@ export async function updateDeck(
     .set({
       name: input.name,
       game: input.game,
+      format: input.format ?? "standard",
       cards: input.cards,
       cardCount,
       updatedAt: new Date(),
@@ -153,6 +170,7 @@ export async function getDeck(id: string): Promise<
       editToken: string;
       name: string;
       game: "mtg" | "pokemon";
+      format: string;
       cards: StoredCard[];
       cardCount: number;
       createdAt: Date;
@@ -172,6 +190,7 @@ export async function getDeck(id: string): Promise<
     editToken: row.editToken,
     name: row.name,
     game: row.game as "mtg" | "pokemon",
+    format: row.format,
     cards: (row.cards ?? []) as StoredCard[],
     cardCount: row.cardCount,
     createdAt: row.createdAt,

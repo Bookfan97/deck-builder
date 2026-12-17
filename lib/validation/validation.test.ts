@@ -58,6 +58,27 @@ describe("validateDeck — MTG Standard", () => {
       { rule: "format-legality", message: "Not Standard-legal: Black Lotus." },
     ]);
   });
+
+  it("checks legality against the selected format", () => {
+    const bolt = card("Lightning Bolt", 4, {
+      legalities: { standard: "not_legal", modern: "legal", pioneer: "legal" },
+    });
+    const lands = card("Island", 56, { basicLand: true });
+
+    expect(validateDeck("mtg", [bolt, lands], "modern")).toEqual([]);
+    expect(validateDeck("mtg", [bolt, lands], "pioneer")).toEqual([]);
+    expect(validateDeck("mtg", [bolt, lands], "standard")).toEqual([
+      { rule: "format-legality", message: "Not Standard-legal: Lightning Bolt." },
+    ]);
+  });
+
+  it("is permissive for cards stored without legalities (pre-format decks)", () => {
+    const deck = [
+      card("Sol Ring", 4),
+      card("Island", 56, { basicLand: true }),
+    ];
+    expect(validateDeck("mtg", deck, "modern")).toEqual([]);
+  });
 });
 
 describe("validateDeck — Pokémon Standard", () => {

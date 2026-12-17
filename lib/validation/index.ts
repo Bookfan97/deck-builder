@@ -7,8 +7,10 @@ export interface DeckCardInput {
   count: number;
   /** MTG: card with the basic supertype (captured from Scryfall type_line) */
   basicLand?: boolean;
-  /** MTG: Scryfall legalities.standard === "legal" */
+  /** MTG: Scryfall legalities.standard === "legal" (stored decks predate `legalities`) */
   standardLegal?: boolean;
+  /** MTG: full Scryfall legalities map — the per-format source of truth */
+  legalities?: Record<string, string>;
   /** Pokémon: basic Energy card (no copy limit) */
   basicEnergy?: boolean;
 }
@@ -20,12 +22,23 @@ export interface ValidationIssue {
 }
 
 export type Game = "mtg" | "pokemon";
+export type MtgFormat = "standard" | "pioneer" | "modern";
 
-export function validateDeck(game: Game, cards: DeckCardInput[]): ValidationIssue[] {
-  return game === "mtg" ? validateMtg(cards) : validatePokemon(cards);
+export const MTG_FORMATS: MtgFormat[] = ["standard", "pioneer", "modern"];
+
+export function isMtgFormat(value: string): value is MtgFormat {
+  return (MTG_FORMATS as string[]).includes(value);
 }
 
-function validateMtg(cards: DeckCardInput[]): ValidationIssue[] {
+export function validateDeck(
+  game: Game,
+  cards: DeckCardInput[],
+  format: string = "standard",
+): ValidationIssue[] {
+  return game === "mtg" ? validateMtg(cards, format) : validatePokemon(cards);
+}
+
+function validateMtg(cards: DeckCardInput[], format: string): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const total = cards.reduce((sum, c) => sum + c.count, 0);
 
@@ -47,12 +60,22 @@ function validateMtg(cards: DeckCardInput[]): ValidationIssue[] {
     }
   }
 
-  // Format legality, from Scryfall legalities.standard captured at add time.
+  // Format legality, from Scryfall legalities captured at add time.
+  // Older stored decks only carry `standardLegal`; per-format checks for
+  // those cards are permissive until the deck is re-edited (re-captured).
+  const formatLabel = format.charAt(0).toUpperCase() + format.slice(1);
   for (const card of cards) {
-    if (card.standardLegal === false) {
+    const status =
+      card.legalities?.[format] ??
+      (format === "standard" && card.standardLegal !== undefined
+        ? card.standardLegal
+          ? "legal"
+          : "not_legal"
+        : undefined);
+    if (status !== undefined && status !== "legal") {
       issues.push({
         rule: "format-legality",
-        message: `Not Standard-legal: ${card.name}.`,
+        message: `Not ${formatLabel}-legal: ${card.name}.`,
       });
     }
   }

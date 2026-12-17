@@ -14,13 +14,15 @@ export interface StatsCard extends DeckCardInput {
 export function DeckStats({
   game,
   cards,
+  format = "standard",
 }: {
   game: "mtg" | "pokemon";
   cards: StatsCard[];
+  format?: string;
 }) {
   if (cards.length === 0) return null;
 
-  const issues = validateDeck(game, cards);
+  const issues = validateDeck(game, cards, format);
   const analysis = analyzeDeck(
     game,
     cards.map((c) => ({

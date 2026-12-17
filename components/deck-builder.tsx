@@ -10,6 +10,7 @@ import { extractKeywords } from "@/lib/suggestions";
 import { toResult, type Game, type NormalizedCard } from "@/lib/cards/normalize";
 import { updateDeckAction } from "@/app/decks/new/actions";
 import type { StoredCard } from "@/lib/decks";
+import { MTG_FORMATS } from "@/lib/validation";
 
 type SearchResult = NormalizedCard;
 
@@ -61,15 +62,18 @@ export function DeckBuilder({
   initialGame,
   initialName,
   initialDeck,
+  initialFormat,
 }: {
   deckId?: string;
   editToken?: string;
   initialGame?: Game;
   initialName?: string;
   initialDeck?: StoredCard[];
+  initialFormat?: string;
 } = {}) {
   const editing = Boolean(deckId && editToken);
   const [game, setGame] = useState<Game>(initialGame ?? "mtg");
+  const [format, setFormat] = useState(initialFormat ?? "standard");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -171,6 +175,7 @@ export function DeckBuilder({
     const input = {
       name: deckName.trim() || "Untitled deck",
       game,
+      format: game === "mtg" ? format : "standard",
       cards: deck,
     };
 
@@ -204,7 +209,7 @@ export function DeckBuilder({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* Card search pane */}
       <section aria-label="Card search">
-        <div className="mb-4 flex gap-2">
+        <div className="mb-4 flex flex-wrap gap-2">
           <input
             type="search"
             value={query}
@@ -222,6 +227,20 @@ export function DeckBuilder({
             <option value="mtg">Magic</option>
             <option value="pokemon">Pokémon</option>
           </select>
+          {game === "mtg" && (
+            <select
+              value={format}
+              onChange={(e) => setFormat(e.target.value)}
+              aria-label="Format"
+              className="rounded-md border px-2 py-2 text-sm"
+            >
+              {MTG_FORMATS.map((f) => (
+                <option key={f} value={f}>
+                  {f.charAt(0).toUpperCase() + f.slice(1)}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         <ImportDialog
@@ -322,7 +341,7 @@ export function DeckBuilder({
             </p>
           )}
 
-          <DeckStats game={game} cards={deck} />
+          <DeckStats game={game} cards={deck} format={format} />
 
           {deck.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">

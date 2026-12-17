@@ -28,6 +28,7 @@ export default async function EditDeckPage({
         deckId={deck.id}
         editToken={edit}
         initialGame={deck.game}
+        initialFormat={deck.format}
         initialName={deck.name}
         initialDeck={deck.cards}
       />

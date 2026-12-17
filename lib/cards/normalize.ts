@@ -12,6 +12,8 @@ export interface NormalizedCard {
   basicLand?: boolean;
   /** MTG: Scryfall legalities.standard === "legal" */
   standardLegal?: boolean;
+  /** MTG: full Scryfall legalities map (standard/pioneer/modern/…) */
+  legalities?: Record<string, string>;
   /** MTG: Scryfall cmc, drives the mana curve */
   cmc?: number;
   /** Pokémon: basic Energy (exempt from 4-copy rule) */
@@ -49,6 +51,7 @@ export function toResult(card: Record<string, unknown>, game: Game): NormalizedC
       standardLegal: c.legalities
         ? c.legalities.standard === "legal"
         : undefined,
+      legalities: c.legalities,
       cmc: typeof c.cmc === "number" ? c.cmc : 0,
       oracleText: typeof c.oracle_text === "string" ? c.oracle_text : "",
       set: c.set,

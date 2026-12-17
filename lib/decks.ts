@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { decks } from "@/db/schema";
 
@@ -106,7 +106,10 @@ export function validateDeckInput(input: unknown): ValidationResult {
   };
 }
 
-export async function saveDeck(input: SaveDeckInput): Promise<string> {
+export async function saveDeck(input: SaveDeckInput): Promise<{
+  id: string;
+  editToken: string;
+}> {
   const cardCount = input.cards.reduce((sum, c) => sum + c.count, 0);
   const [row] = await getDb()
     .insert(decks)
@@ -116,13 +119,38 @@ export async function saveDeck(input: SaveDeckInput): Promise<string> {
       cards: input.cards,
       cardCount,
     })
+    .returning({ id: decks.id, editToken: decks.editToken });
+  return { id: row.id, editToken: row.editToken };
+}
+
+export type UpdateDeckResult = { ok: true } | { error: string };
+
+// Edit rights = possession of the edit token (share links omit it).
+export async function updateDeck(
+  id: string,
+  editToken: string,
+  input: SaveDeckInput,
+): Promise<UpdateDeckResult> {
+  const cardCount = input.cards.reduce((sum, c) => sum + c.count, 0);
+  const [row] = await getDb()
+    .update(decks)
+    .set({
+      name: input.name,
+      game: input.game,
+      cards: input.cards,
+      cardCount,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(decks.id, id), eq(decks.editToken, editToken)))
     .returning({ id: decks.id });
-  return row.id;
+  if (!row) return { error: "Edit link is invalid or the deck was removed." };
+  return { ok: true };
 }
 
 export async function getDeck(id: string): Promise<
   | {
       id: string;
+      editToken: string;
       name: string;
       game: "mtg" | "pokemon";
       cards: StoredCard[];
@@ -141,6 +169,7 @@ export async function getDeck(id: string): Promise<
   if (!row) return null;
   return {
     id: row.id,
+    editToken: row.editToken,
     name: row.name,
     game: row.game as "mtg" | "pokemon",
     cards: (row.cards ?? []) as StoredCard[],

@@ -8,6 +8,8 @@ import { ImportDialog } from "@/components/import-dialog";
 import { saveDeckAction } from "@/app/decks/new/actions";
 import { extractKeywords } from "@/lib/suggestions";
 import { toResult, type Game, type NormalizedCard } from "@/lib/cards/normalize";
+import { updateDeckAction } from "@/app/decks/new/actions";
+import type { StoredCard } from "@/lib/decks";
 
 type SearchResult = NormalizedCard;
 
@@ -53,14 +55,30 @@ function ResultRow({
   );
 }
 
-export function DeckBuilder() {
-  const [game, setGame] = useState<Game>("mtg");
+export function DeckBuilder({
+  deckId,
+  editToken,
+  initialGame,
+  initialName,
+  initialDeck,
+}: {
+  deckId?: string;
+  editToken?: string;
+  initialGame?: Game;
+  initialName?: string;
+  initialDeck?: StoredCard[];
+} = {}) {
+  const editing = Boolean(deckId && editToken);
+  const [game, setGame] = useState<Game>(initialGame ?? "mtg");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [deck, setDeck] = useState<DeckEntry[]>([]);
-  const [deckName, setDeckName] = useState("");
+  const [deckName, setDeckName] = useState(initialName ?? "");
+  const [deck, setDeck] = useState<DeckEntry[]>(
+    (initialDeck ?? []).map((c) => ({ ...c, subtitle: c.subtitle ?? "" })),
+  );
+  const [justSaved, setJustSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<SearchResult[]>([]);
@@ -150,16 +168,35 @@ export function DeckBuilder() {
   async function handleSave() {
     setSaving(true);
     setSaveError(null);
-    const result = await saveDeckAction({
+    const input = {
       name: deckName.trim() || "Untitled deck",
       game,
       cards: deck,
-    });
+    };
+
+    if (editing) {
+      const result = await updateDeckAction({
+        id: deckId,
+        editToken,
+        deck: input,
+      });
+      setSaving(false);
+      if ("error" in result) {
+        setSaveError(result.error);
+      } else {
+        setJustSaved(true);
+        setTimeout(() => setJustSaved(false), 2000);
+      }
+      return;
+    }
+
+    const result = await saveDeckAction(input);
     if ("error" in result) {
       setSaveError(result.error);
       setSaving(false);
     } else {
-      router.push(`/decks/${result.id}`);
+      // The edit token rides along so the creator can edit; share links omit it.
+      router.push(`/decks/${result.id}?edit=${result.editToken}`);
     }
   }
 
@@ -269,7 +306,13 @@ export function DeckBuilder() {
                 disabled={saving}
                 className="shrink-0 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
               >
-                {saving ? "Saving…" : "Save"}
+                {justSaved
+                  ? "Saved ✓"
+                  : saving
+                    ? "Saving…"
+                    : editing
+                      ? "Update"
+                      : "Save"}
               </button>
             </div>
           )}

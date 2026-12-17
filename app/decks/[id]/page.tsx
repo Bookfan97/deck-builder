@@ -11,14 +11,23 @@ import {
 } from "@/lib/commerce/tcgplayer";
 
 type Params = Promise<{ id: string }>;
+type SearchParams = Promise<{ edit?: string }>;
 
 // Saved decks are read from the database per request.
 export const instant = false;
 
-export default async function DeckPage({ params }: { params: Params }) {
+export default async function DeckPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
   const { id } = await params;
+  const { edit } = await searchParams;
   const deck = await getDeck(id).catch(() => null);
   if (!deck) notFound();
+  const canEdit = Boolean(edit && edit === deck.editToken);
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8">
@@ -76,6 +85,14 @@ export default async function DeckPage({ params }: { params: Params }) {
           json={exportJson(deck)}
         />
         <div className="flex items-center gap-4">
+          {canEdit && (
+            <Link
+              href={`/decks/${deck.id}/edit?edit=${edit}`}
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Edit deck
+            </Link>
+          )}
           <a
             href={tcgplayerSearchUrl(deck.game)}
             target="_blank"

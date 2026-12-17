@@ -7,7 +7,7 @@ Update this file after every completed feature. Any AI agent reading this should
 ## Current Status
 
 **Phase:** Phase 2 — Core Features
-**Last completed:** affiliate surfaces (price + Buy CTA, disclosure line, policy page) per monetization strategy §8.2
+**Last completed:** deck editing with edit-token boundary (save → edit → update → read-only share link)
 **Next:** Pokémon data-source migration (pokemontcg.io dead now + Mar 2027; TCGdex TLS currently broken — retry when healthy); Vercel deploy when unblocked
 
 ---

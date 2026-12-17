@@ -1,0 +1,1 @@
+ALTER TABLE "decks" ADD COLUMN "edit_token" uuid DEFAULT gen_random_uuid() NOT NULL;

@@ -50,6 +50,13 @@ Living document. Updated after every component is built. Read before building an
 - Every external-API surface has an inline `text-destructive text-sm` error state (search, suggestions, save, card detail)
 - Inputs use `text-base sm:text-sm` so iOS Safari doesn't zoom on focus
 
+### Deck editing (`app/decks/[id]/edit/`, edit-token boundary)
+
+- Save redirect carries `?edit=<editToken>`; the view page shows an **Edit deck** link only when the token matches (checked server-side) — plain share URLs stay read-only
+- Edit route is `instant = false` (token + DB read are request-bound); wrong/missing token → 404
+- `DeckBuilder` accepts `deckId`, `editToken`, `initialGame/Name/Deck` — Save becomes **Update**, which stays in place with a 2s "Saved ✓" state instead of redirecting
+- Tokens are uuid columns (`decks.edit_token`, migration `0001`); update matches `WHERE id AND edit_token` — a wrong token updates nothing
+
 ### Affiliate surfaces (`lib/commerce/tcgplayer.ts`)
 
 - Card detail: price + `Buy on TCGplayer` box — `mt-4 rounded-md border p-3`, CTA uses primary button classes, `target="_blank" rel="noopener noreferrer"`

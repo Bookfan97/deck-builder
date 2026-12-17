@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { getDeck } from "@/lib/decks";
 import { DeckStats } from "@/components/deck-stats";
+import { ShareButtons } from "@/components/share-buttons";
 import { ExportButtons } from "@/components/export-buttons";
 import { exportMtgText, exportPokemonText, exportJson } from "@/lib/export";
 import {
@@ -12,6 +14,22 @@ import {
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<{ edit?: string }>;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Params;
+}): Promise<{ title: string; description: string }> {
+  const { id } = await params;
+  const deck = await getDeck(id).catch(() => null);
+  if (!deck) return { title: "Deck not found", description: "This deck does not exist." };
+  const format = deck.format.charAt(0).toUpperCase() + deck.format.slice(1);
+  const game = deck.game === "mtg" ? "Magic" : "Pokémon";
+  return {
+    title: `${deck.name} — ${game} ${format} deck`,
+    description: `${deck.cardCount}-card ${game} ${format} deck on deck-builder: validation, analysis, and a shareable link.`,
+  };
+}
 
 // Saved decks are read from the database per request.
 export const instant = false;
@@ -28,6 +46,12 @@ export default async function DeckPage({
   const deck = await getDeck(id).catch(() => null);
   if (!deck) notFound();
   const canEdit = Boolean(edit && edit === deck.editToken);
+
+  // Absolute URL for the share link/QR (works behind Vercel's proxy headers)
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? "http";
+  const shareUrl = `${proto}://${host}/decks/${deck.id}`;
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8">
@@ -74,6 +98,11 @@ export default async function DeckPage({
           ))}
         </ul>
       </div>
+
+      <ShareButtons
+        shareUrl={shareUrl}
+        imageUrl={`/decks/${deck.id}/opengraph-image`}
+      />
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <ExportButtons

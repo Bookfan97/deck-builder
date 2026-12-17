@@ -86,3 +86,34 @@ export async function getNamed(
   if (fuzzy) return { card: fuzzy, approximate: true, setHonored: false };
   return null;
 }
+
+/**
+ * Batch USD price lookup via Scryfall's POST /collections (≤100 ids per
+ * call). Throws on any upstream failure (the pricing layer decides how to
+ * degrade); ids absent from the response map to null.
+ */
+export async function getPrices(
+  ids: string[],
+): Promise<Record<string, number | null>> {
+  const unique = [...new Set(ids)];
+  const prices: Record<string, number | null> = {};
+  for (const id of unique) prices[id] = null;
+
+  for (let i = 0; i < unique.length; i += 100) {
+    const chunk = unique.slice(i, i + 100);
+    const res = await fetch(`${BASE_URL}/cards/collection`, {
+      method: "POST",
+      headers: { ...HEADERS, "Content-Type": "application/json" },
+      body: JSON.stringify({ identifiers: chunk.map((id) => ({ id })) }),
+    });
+    if (!res.ok) throw new Error(`Scryfall collection failed: ${res.status}`);
+    const body = (await res.json()) as {
+      data?: Array<{ id: string; prices?: { usd?: string | null } }>;
+    };
+    for (const card of body.data ?? []) {
+      const usd = card.prices?.usd;
+      prices[card.id] = usd != null ? Number(usd) : null;
+    }
+  }
+  return prices;
+}

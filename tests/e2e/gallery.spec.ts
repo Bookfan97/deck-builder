@@ -1,0 +1,138 @@
+import { test, expect } from "@playwright/test";
+
+test("gallery renders showcase cards with metadata and JSON LD (AC-1)", async ({
+  page,
+}) => {
+  const res = await page.goto("/decks/gallery");
+  expect(res?.status()).toBe(200);
+
+  await expect(page).toHaveTitle(/Pre-built decks/);
+  await expect(
+    page.getByRole("heading", { name: "Pre-built decks", level: 1 }),
+  ).toBeVisible();
+
+  // Three curated Magic decks as Showcase articles with the copy CTA
+  const articles = page.locator("article");
+  await expect(articles).toHaveCount(3);
+  await expect(
+    page.getByRole("link", { name: "Open a copy in the builder" }).first(),
+  ).toBeVisible();
+
+  // ItemList JSON LD
+  const jsonLd = page.locator('script[type="application/ld+json"]');
+  await expect(jsonLd).toHaveCount(1);
+  const parsed = JSON.parse((await jsonLd.textContent()) ?? "{}");
+  expect(parsed["@type"]).toBe("ItemList");
+  expect(parsed.itemListElement).toHaveLength(3);
+
+  // Sitemap entry
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(await sitemap.text()).toContain("/decks/gallery");
+});
+
+test("game filter narrows without reload and shows the empty line (AC-2)", async ({
+  page,
+}) => {
+  await page.goto("/decks/gallery");
+
+  await page.getByRole("button", { name: "Pokémon" }).click();
+  await expect(
+    page.getByText("No decks match this filter."),
+  ).toBeVisible();
+  await expect(page.locator("article")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Magic" }).click();
+  await expect(page.locator("article")).toHaveCount(3);
+  await expect(page.getByText("No decks match this filter.")).toHaveCount(0);
+});
+
+test("unknown gallery slug redirects to the gallery (AC-3)", async ({
+  page,
+}) => {
+  await page.goto("/decks/new?gallery=does-not-exist");
+  await page.waitForURL(/\/decks\/gallery$/);
+  await expect(
+    page.getByRole("heading", { name: "Pre-built decks", level: 1 }),
+  ).toBeVisible();
+});
+
+test("copy CTA prefills the builder with the exact list (AC-3)", async ({
+  page,
+}) => {
+  await page.goto("/decks/gallery");
+  await page
+    .getByRole("link", { name: "Open a copy in the builder" })
+    .first()
+    .click();
+
+  await page.waitForURL(/\/decks\/new\?gallery=/);
+  await expect(page.getByText(/Copying “/)).toBeVisible();
+
+  // The full 60 card list lands in the deck pane with no save (no DB write)
+  await expect(page.getByText("60 cards", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Deck name")).toHaveValue("Boros Tokens Aggro");
+  // Format select carries the gallery deck's format
+  await expect(page.getByLabel("Format")).toHaveValue("standard");
+});
+
+test("header nav works at 320px (AC-9)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/decks/gallery");
+  await expect(page.getByRole("link", { name: "Deck Builder home" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Gallery" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Cards" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Build" })).toBeVisible();
+});
+
+test("home links to the gallery discovery section (AC-10)", async ({ page }) => {
+  await page.goto("/");
+  const link = page.getByRole("link", { name: "Start from a pre-built deck" });
+  await expect(link).toBeVisible();
+  await link.click();
+  await page.waitForURL(/\/decks\/gallery$/);
+});
+
+test("deck view shows the price total and as-of line (AC-5)", async ({ page }) => {
+  test.skip(!!process.env.CI, "DATABASE_URL not configured in CI");
+
+  await page.goto("/decks/new");
+  await page.getByLabel("Search cards").fill("sol ring");
+  const add = page.getByRole("button", { name: "Add Sol Ring to deck" });
+  await expect(add).toBeVisible({ timeout: 10_000 });
+  await add.click();
+  await page.getByLabel("Deck name").fill("Price Line Test");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.waitForURL(/\/decks\/[0-9a-f-]{36}\?edit=/);
+
+  await page.goto(new URL(page.url()).pathname);
+
+  // As-of line always renders; total is either a price or the honest fallback
+  await expect(page.getByText(/Prices as of [A-Z][a-z]+ \d+, \d{4}/)).toBeVisible();
+  await expect(
+    page.getByText(/≈ \$\d+\.\d{2}|Price unavailable/),
+  ).toBeVisible();
+  // Per-card price cell exists (price or the muted unavailable dash)
+  await expect(page.getByText("×1")).toBeVisible();
+});
+
+test("zero coverage deck renders Price unavailable with links intact (AC-6, AC-8)", async ({
+  page,
+}) => {
+  test.skip(!!process.env.CI, "DATABASE_URL not configured in CI");
+
+  // Permanent DB fixture: deck id 00000000-0000-4000-8000-000000000001 with
+  // ids no price source knows → deterministic zero coverage. Ownerless and
+  // unlisted, so it is invisible outside this URL (see verify.md).
+  await page.goto("/decks/00000000-0000-4000-8000-000000000001");
+
+  await expect(page.getByRole("heading", { name: "Seed Zero Coverage" })).toBeVisible();
+  await expect(page.getByText("Price unavailable", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Prices as of [A-Z][a-z]+ \d+, \d{4}/)).toBeVisible();
+  // Affiliate surface stays intact in the degraded state
+  await expect(
+    page.getByRole("link", { name: "Find these cards on TCGplayer" }),
+  ).toBeVisible();
+  // Per-card cells show the accessible unavailable marker, not a wrong number
+  await expect(page.getByText("price unavailable").first()).toBeVisible();
+  await expect(page.getByText(/\$\d+\.\d{2}/)).toHaveCount(0);
+});

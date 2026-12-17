@@ -27,9 +27,40 @@ const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const app = (
     <ThemeProvider>
-      <header className="flex items-center justify-end gap-3 p-4">
-        <AuthButton />
-        <ThemeToggle />
+      <header className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <Link
+            href="/"
+            className="text-sm font-semibold tracking-tight"
+            aria-label="Deck Builder home"
+          >
+            Deck Builder
+          </Link>
+          <nav aria-label="Main" className="flex gap-3 text-sm">
+            <Link
+              href="/decks/gallery"
+              className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Gallery
+            </Link>
+            <Link
+              href="/cards"
+              className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Cards
+            </Link>
+            <Link
+              href="/decks/new"
+              className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Build
+            </Link>
+          </nav>
+        </div>
+        <div className="flex items-center gap-3">
+          <AuthButton />
+          <ThemeToggle />
+        </div>
       </header>
       <main className="flex-1">{children}</main>
       <footer className="border-t px-4 py-4 text-center">

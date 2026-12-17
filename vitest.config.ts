@@ -8,6 +8,6 @@ export default defineConfig({
     alias: { "@": root },
   },
   test: {
-    include: ["lib/**/*.test.ts", "tests/**/*.test.ts"],
+    include: ["lib/**/*.test.ts", "tests/**/*.test.ts", "content/**/*.test.ts"],
   },
 });

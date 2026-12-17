@@ -13,6 +13,11 @@ import {
   tcgplayerSearchUrl,
   AFFILIATE_DISCLOSURE_LINE,
 } from "@/lib/commerce/tcgplayer";
+import {
+  getDeckPrices,
+  summarizeDeckPrices,
+  formatPricesAsOf,
+} from "@/lib/pricing";
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<{ edit?: string; claim?: string }>;
@@ -67,17 +72,38 @@ export default async function DeckPage({
   const proto = h.get("x-forwarded-proto") ?? "http";
   const shareUrl = `${proto}://${host}/decks/${deck.id}`;
 
+  // Runtime prices (ADR 0001): never stored, 24h cache, degrade to AC-6.
+  const { prices, fetchedAt } = await getDeckPrices(
+    deck.game,
+    deck.cards.map((c) => c.id),
+  );
+  const summary = summarizeDeckPrices(
+    deck.cards.map((c) => ({ price: prices.get(c.id) ?? null, count: c.count })),
+  );
+
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8">
       <div className="mb-6 flex items-baseline justify-between gap-4">
         <h1 className="truncate text-2xl font-semibold" title={deck.name}>
           {deck.name}
         </h1>
-        <span className="shrink-0 text-sm text-muted-foreground">
-          {deck.cardCount} card{deck.cardCount === 1 ? "" : "s"} ·{" "}
-          {deck.game === "mtg" ? "Magic" : "Pokémon"} ·{" "}
-          {deck.format.charAt(0).toUpperCase() + deck.format.slice(1)}
-        </span>
+        <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
+          <span className="text-sm text-muted-foreground">
+            {deck.cardCount} card{deck.cardCount === 1 ? "" : "s"} ·{" "}
+            {deck.game === "mtg" ? "Magic" : "Pokémon"} ·{" "}
+            {deck.format.charAt(0).toUpperCase() + deck.format.slice(1)}
+          </span>
+          <span
+            className={`text-sm font-medium tabular-nums ${
+              summary.pricedCount === 0 ? "text-muted-foreground" : ""
+            }`}
+          >
+            {summary.text}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {formatPricesAsOf(fetchedAt)}
+          </span>
+        </div>
       </div>
 
       <div className="rounded-lg border">
@@ -107,6 +133,7 @@ export default async function DeckPage({
                   </span>
                 )}
               </span>
+              <PriceCell price={prices.get(card.id) ?? null} />
               <span className="text-sm tabular-nums">×{card.count}</span>
             </li>
           ))}
@@ -183,5 +210,22 @@ export default async function DeckPage({
         {AFFILIATE_DISCLOSURE_LINE}
       </p>
     </div>
+  );
+}
+
+// Per-card market price (unit price) with the ADR AC-6 missing state.
+function PriceCell({ price }: { price: number | null }) {
+  if (price == null) {
+    return (
+      <span className="w-16 shrink-0 text-right text-sm text-muted-foreground">
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">price unavailable</span>
+      </span>
+    );
+  }
+  return (
+    <span className="w-16 shrink-0 text-right text-sm tabular-nums">
+      ${price.toFixed(2)}
+    </span>
   );
 }

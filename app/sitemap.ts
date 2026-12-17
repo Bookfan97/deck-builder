@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: base, lastModified: now, priority: 1 },
     { url: `${base}/cards`, lastModified: now, priority: 0.9 },
+    { url: `${base}/decks/gallery`, lastModified: now, priority: 0.9 },
     { url: `${base}/decks/new`, lastModified: now, priority: 0.8 },
     { url: `${base}/affiliate-disclosure`, lastModified: now, priority: 0.2 },
   ];

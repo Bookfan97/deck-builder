@@ -28,6 +28,19 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="mt-8 rounded-lg border p-4">
+        <p className="text-sm">
+          Not sure where to start?{" "}
+          <Link
+            href="/decks/gallery"
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            Start from a pre-built deck
+          </Link>{" "}
+          and open a copy straight in the builder.
+        </p>
+      </section>
+
       <section className="mt-16 grid gap-8 sm:grid-cols-3">
         <Feature
           title="Instant validation"

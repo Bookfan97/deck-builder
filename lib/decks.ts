@@ -18,6 +18,8 @@ export interface StoredCard {
   foil?: boolean;
   /** MTG: full Scryfall legalities map (per-format validation source) */
   legalities?: Record<string, string>;
+  /** MTG: oracle text — persisted so synergy suggestions survive a save */
+  oracleText?: string;
 }
 
 export interface SaveDeckInput {

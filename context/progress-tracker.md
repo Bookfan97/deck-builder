@@ -7,8 +7,8 @@ Update this file after every completed feature. Any AI agent reading this should
 ## Current Status
 
 **Phase:** Phase 2 — Core Features
-**Last completed:** deck editing with edit-token boundary (save → edit → update → read-only share link)
-**Next:** Pokémon data-source migration (pokemontcg.io dead now + Mar 2027; TCGdex TLS currently broken — retry when healthy); Vercel deploy when unblocked
+**Last completed:** Clerk auth integration (env-gated): sign-in, my-decks, deck claiming, owner-scoped saves — signed-in flow verification pending Clerk keys
+**Next:** provide Clerk keys to verify NDA-318's signed-in acceptance; Pokémon migration re-probe; Vercel deploy when unblocked
 
 ---
 

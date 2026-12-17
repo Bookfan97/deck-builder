@@ -1,9 +1,16 @@
 import Link from "next/link";
 import Image from "next/image";
+import type { Metadata } from "next";
 import { searchCards as searchMtg } from "@/lib/api/scryfall";
 import { searchCards as searchPokemon } from "@/lib/api/pokemontcg";
 
 type SearchParams = Promise<{ q?: string; game?: string }>;
+
+export const metadata: Metadata = {
+  title: "Card Catalog — Deck Builder",
+  description:
+    "Search Magic: The Gathering and Pokémon cards — prices, card details, and instant deck validation.",
+};
 
 // Search results are fully request-bound: the query decides the whole render,
 // so there is no useful static shell to ship.

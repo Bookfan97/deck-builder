@@ -13,6 +13,42 @@ type Params = Promise<{ game: string; id: string }>;
 // The card id decides the whole render — request-bound, no static shell.
 export const instant = false;
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Params;
+}): Promise<import("next").Metadata> {
+  const { game, id } = await params;
+  if (game !== "mtg" && game !== "pokemon") return { title: "Card not found" };
+
+  let card: ScryfallCard | PokemonCard | null = null;
+  try {
+    card = game === "mtg" ? await getMtgCard(id) : await getPokemonCard(id);
+  } catch {
+    return { title: "Card", description: "Card details unavailable." };
+  }
+  if (!card) return { title: "Card not found" };
+
+  const image =
+    game === "mtg"
+      ? (card as ScryfallCard).image_uris?.normal
+      : (card as PokemonCard).images.large;
+  const subtitle =
+    game === "mtg"
+      ? (card as ScryfallCard).type_line
+      : [(card as PokemonCard).supertype, ...(card as PokemonCard).subtypes].join(" — ");
+
+  return {
+    title: `${card.name} — Deck Builder`,
+    description: `${subtitle} — view prices, validation, and deck synergy for ${card.name}.`,
+    openGraph: {
+      title: `${card.name} — Deck Builder`,
+      description: subtitle,
+      ...(image ? { images: [image] } : {}),
+    },
+  };
+}
+
 export default async function CardDetailPage({ params }: { params: Params }) {
   const { game, id } = await params;
 

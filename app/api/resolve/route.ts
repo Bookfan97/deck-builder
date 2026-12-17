@@ -1,6 +1,7 @@
 import { getNamed } from "@/lib/api/scryfall";
 import { findByName } from "@/lib/api/pokemontcg";
 import type { Game } from "@/lib/cards/normalize";
+import { rateLimit, clientIp } from "@/lib/api/rate-limit";
 
 interface ResolveRequest {
   game: Game;
@@ -90,6 +91,9 @@ async function resolveOne(
 }
 
 export async function POST(request: Request) {
+  if (!rateLimit(clientIp(request))) {
+    return Response.json({ error: "Too many requests — slow down." }, { status: 429 });
+  }
   let body: unknown;
   try {
     body = await request.json();

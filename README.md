@@ -6,16 +6,17 @@ A deck builder for trading cards — think PCPartPicker, but for TCG decks. Sear
 
 ## Features
 
-- **Card catalog** — search both games (Scryfall for MTG, community APIs for Pokémon), card detail pages with market prices
-- **Deck builder** — two-pane builder with debounced search, add/remove, live card count
-- **Standard-format validation** — deck size, 4-copy limits (grouped by name, basic lands/Energy exempt), MTG format legality; instant feedback while building
+- **Card catalog** — search both games (Scryfall for MTG, community APIs for Pokémon), card detail pages with market prices, TCGplayer buy links
+- **Deck builder** — two-pane builder with debounced search, add/remove, live card count, **Standard/Pioneer/Modern** format selection
+- **Format validation** — deck size, 4-copy limits (grouped by name, basic lands/Energy exempt), per-format legality from Scryfall's `legalities`; instant feedback while building
 - **Deck analysis** — mana curve and type/supertype balance bars
 - **Synergy suggestions** — surfaces Standard-legal cards matching your deck's card-text keywords
 - **Deck import** — paste any common deck list (MTGO/Arena/PTCGL/Limitless dialects), format auto-sniffed, per-line review before commit, no silent partial imports
 - **Exports** — plain text, PTCGL, JSON; round-trip-tested against the parsers
-- **Deck editing & sharing** — edit-token links for creators; share URLs are read-only
-- **Affiliate CTAs** — TCGplayer price + Buy on card pages (launch-adjacent per the monetization strategy), with required disclosure
-- Dark mode, mobile-friendly, WCAG 2.2 AA (axe-tested)
+- **Editing & sharing** — edit-token links for creators (share URLs are read-only); share image (OG/1200×630), QR code, copy link
+- **Accounts (env-gated)** — Clerk sign-in, "My decks", claim a shared deck to your profile; runs fully unauthenticated without keys
+- **Affiliate CTAs** — TCGplayer price + Buy on card pages with the required proximity disclosure
+- **Site hygiene** — sitemap/robots/OG metadata, friendly error boundary, API rate limiting, dark mode, mobile-friendly, WCAG 2.2 AA (axe-tested)
 
 ## Stack
 
@@ -67,6 +68,7 @@ AGENTS.md             # read this first — AI agent entry point
 
 ## Known gaps
 
-- Pokémon card APIs are degraded: pokemontcg.io is deprecated (dies 2027-03-01) and TCGdex's TLS was broken at time of writing — migration pending
-- Accounts/auth not yet built (decks are URL-based: view links read-only, `?edit=` links editable)
+- Pokémon card APIs are degraded: pokemontcg.io is deprecated (dies 2027-03-01) and intermittently 500s/502s; TCGdex (the intended replacement) had broken TLS — migration pending (Linear NDA-285)
+- Clerk keys not configured yet — sign-in UI and ownership features are built but dormant until `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`CLERK_SECRET_KEY` are set
 - Pokémon Standard *format legality* isn't checked (the APIs don't expose regulation marks)
+- Not deployed — Vercel team account blocked pending billing review

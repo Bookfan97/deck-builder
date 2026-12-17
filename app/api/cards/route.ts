@@ -1,8 +1,12 @@
 import { searchCards as searchMtg } from "@/lib/api/scryfall";
 import { searchCards as searchPokemon } from "@/lib/api/pokemontcg";
 import { buildSuggestQuery } from "@/lib/suggestions";
+import { rateLimit, clientIp } from "@/lib/api/rate-limit";
 
 export async function GET(request: Request) {
+  if (!rateLimit(clientIp(request))) {
+    return Response.json({ error: "Too many requests — slow down." }, { status: 429 });
+  }
   const { searchParams } = new URL(request.url);
   const q =
     searchParams.get("mode") === "suggest"

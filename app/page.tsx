@@ -2,26 +2,68 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <div className="mx-auto flex max-w-3xl flex-col items-start gap-6 px-4 py-16">
-      <h1 className="text-3xl font-semibold">Deck Builder</h1>
-      <p className="text-muted-foreground">
-        Build and validate trading card decks for Magic: The Gathering and
-        Pokémon.
+    <div className="mx-auto w-full max-w-5xl px-4 py-16">
+      <section className="max-w-2xl">
+        <h1 className="text-4xl font-semibold tracking-tight">
+          Build a legal deck in minutes, not hours
+        </h1>
+        <p className="mt-4 text-lg text-muted-foreground">
+          Deck Builder searches Magic: The Gathering and Pokémon cards, keeps
+          your list Standard-legal as you go, and shows you exactly what your
+          deck is missing — then lets you share it with one link.
+        </p>
+        <div className="mt-6 flex gap-4">
+          <Link
+            href="/decks/new"
+            className="rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
+          >
+            Build a Deck
+          </Link>
+          <Link
+            href="/cards"
+            className="rounded-md border px-5 py-2.5 text-sm font-medium"
+          >
+            Browse Cards
+          </Link>
+        </div>
+      </section>
+
+      <section className="mt-16 grid gap-8 sm:grid-cols-3">
+        <Feature
+          title="Instant validation"
+          body="Deck size, the 4-copy rule, and format legality check live while you build — every violation names the card and the fix."
+        />
+        <Feature
+          title="Real analysis"
+          body="Mana curve and type balance for Magic, supertype balance for Pokémon, plus Standard/Pioneer/Modern legality per card."
+        />
+        <Feature
+          title="Paste, import, share"
+          body="Paste any deck list from your favorite site and review every unmatched line before it commits. Export as text, PTCGL, or JSON — share as a read-only link or QR."
+        />
+      </section>
+
+      <p className="mt-16 text-sm text-muted-foreground">
+        Free forever for building, searching, validating, analyzing, and
+        sharing.{" "}
+        <Link
+          href="/affiliate-disclosure"
+          className="underline-offset-4 hover:underline"
+        >
+          How the site earns
+        </Link>
       </p>
-      <div className="flex gap-4">
-        <Link
-          href="/decks/new"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-        >
-          Build a Deck
-        </Link>
-        <Link
-          href="/cards"
-          className="rounded-md border px-4 py-2 text-sm font-medium"
-        >
-          Browse Cards
-        </Link>
-      </div>
+    </div>
+  );
+}
+
+function Feature({ title, body }: { title: string; body: string }) {
+  return (
+    <div>
+      <h2 className="text-sm font-semibold">{title}</h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        {body}
+      </p>
     </div>
   );
 }

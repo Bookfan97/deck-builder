@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Deck Builder
 
-## Getting Started
+A deck builder for trading cards — think PCPartPicker, but for TCG decks. Search a card catalog, build decks, and get instant legality validation and analysis for **Magic: The Gathering** and **Pokémon**.
 
-First, run the development server:
+**Live status:** not deployed yet (Vercel account blocked pending billing review). CI is green on GitHub.
+
+## Features
+
+- **Card catalog** — search both games (Scryfall for MTG, community APIs for Pokémon), card detail pages with market prices
+- **Deck builder** — two-pane builder with debounced search, add/remove, live card count
+- **Standard-format validation** — deck size, 4-copy limits (grouped by name, basic lands/Energy exempt), MTG format legality; instant feedback while building
+- **Deck analysis** — mana curve and type/supertype balance bars
+- **Synergy suggestions** — surfaces Standard-legal cards matching your deck's card-text keywords
+- **Deck import** — paste any common deck list (MTGO/Arena/PTCGL/Limitless dialects), format auto-sniffed, per-line review before commit, no silent partial imports
+- **Exports** — plain text, PTCGL, JSON; round-trip-tested against the parsers
+- **Deck editing & sharing** — edit-token links for creators; share URLs are read-only
+- **Affiliate CTAs** — TCGplayer price + Buy on card pages (launch-adjacent per the monetization strategy), with required disclosure
+- Dark mode, mobile-friendly, WCAG 2.2 AA (axe-tested)
+
+## Stack
+
+Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind 4 + shadcn/ui · Drizzle + Neon Postgres · Vitest + Playwright (10 E2E specs) · GitHub Actions CI · Linear for issue tracking
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env          # add DATABASE_URL (Neon)
+npm install
+npm run db:migrate            # apply schema
+npm run dev                   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command | What |
+|---|---|
+| `npm run dev` / `build` / `start` | Next.js dev / production build / serve |
+| `npm test` | Unit tests (Vitest) |
+| `npm run test:e2e` | E2E tests (Playwright; needs dev server — started automatically) |
+| `npm run lint` | ESLint |
+| `npm run db:generate` / `db:migrate` | Drizzle schema migration |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project layout
 
-## Learn More
+```
+app/                  # routes: /cards, /decks/new, /decks/[id], /decks/[id]/edit, /api/*
+components/           # deck builder, stats, import dialog, exports
+lib/
+  import/             # format-sniffing deck list parsers (MTG + PTCGL)
+  validation/         # Standard-format rule engines (the correctness core)
+  analysis/           # mana curve + balance
+  suggestions/        # synergy keyword extraction
+  export/             # text/PTCGL/JSON export dialects
+  commerce/           # TCGplayer link builders + disclosure copy
+  api/                # Scryfall / Pokémon API clients
+db/                   # Drizzle schema + migrations
+context/              # project docs: architecture, build plan, monetization strategy
+research_notes/       # deep-research source notes (see reports/)
+GLOSSARY.md           # domain language
+AGENTS.md             # read this first — AI agent entry point
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Research & planning
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Monetization strategy:** [`context/monetization-strategy.md`](context/monetization-strategy.md) — decided, with its Linear map ([NDA-272](https://linear.app/ndaygamedev/issue/NDA-272)) fully closed
+- **Deck import/export research:** [`reports/Deck import export and site integrations.md`](reports/Deck%20import%20export%20and%20site%20integrations.md)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Known gaps
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Pokémon card APIs are degraded: pokemontcg.io is deprecated (dies 2027-03-01) and TCGdex's TLS was broken at time of writing — migration pending
+- Accounts/auth not yet built (decks are URL-based: view links read-only, `?edit=` links editable)
+- Pokémon Standard *format legality* isn't checked (the APIs don't expose regulation marks)

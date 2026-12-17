@@ -6,32 +6,38 @@ Design tokens for **deck-builder**. Use these values throughout the codebase —
 
 ## Design Token Source
 
-Tailwind defaults — no Figma or custom token set yet. Revisit once a brand/design direction is chosen (`<!-- TODO: fill in -->`).
+shadcn/ui **Nova preset** (neutral base) — tokens live as CSS variables in `app/globals.css` (`:root` for light, `.dark` for dark) and are mapped to Tailwind utilities via `@theme inline`. No Figma; if a brand direction arrives, swap the variables here and the utilities follow.
 
 ---
 
 ## Colors
 
-Semantic roles (currently mapped to Tailwind palette):
+Semantic roles and their current values (oklch, from `globals.css` — edit there, not here):
 
-- `--color-surface` → page background (`bg-background`)
-- `--color-text-primary` → main body text (`text-foreground`)
-- `--color-accent` → primary actions/links (`bg-primary`)
-- `--color-muted` → secondary surfaces (`bg-muted`)
-- `--color-destructive` → validation errors / illegal-deck indicators
-- `--color-success` → legal-deck / valid-state indicators
+| Token | Utility | Light | Role |
+|---|---|---|---|
+| `--background` | `bg-background` | `oklch(1 0 0)` (#fff) | page background |
+| `--foreground` | `text-foreground` | `oklch(0.145 0 0)` | main body text |
+| `--primary` | `bg-primary` / `text-primary` | `oklch(0.205 0 0)` | primary buttons, links, curve bars |
+| `--primary-foreground` | `text-primary-foreground` | `oklch(0.985 0 0)` | text on primary |
+| `--muted` | `bg-muted` | `oklch(0.97 0 0)` | secondary surfaces, hover states, bar tracks |
+| `--muted-foreground` | `text-muted-foreground` | `oklch(0.556 0 0)` | secondary text, labels |
+| `--destructive` | `text-destructive` | `oklch(0.577 0.245 27.325)` | validation errors, illegal-deck indicators |
+| `--success` | `text-success` | `oklch(0.527 0.148 150)` (green-700) | legal-deck state, claim success — AA body-text contrast |
+| `--border` | `border` | `oklch(0.922 0 0)` | hairlines, card outlines |
 
-`<!-- TODO: fill in exact values once a palette is chosen -->`
+Dark mode flips `--background`/`--foreground`/`--primary` and lightens `--success` (`oklch(0.72 0.14 149.21)`) — see `.dark` in `globals.css`.
 
 ---
 
 ## Typography
 
-- Font: Next.js default (`<next/font>` import — `<!-- TODO: choose font -->`)
+- Font: **Geist** + **Geist Mono** via `next/font/google` (variables `--font-geist-sans`, `--font-geist-mono` applied on `<html>`)
 - Scale: Tailwind defaults (14/16/18/20/24…)
+- Inputs: `text-base sm:text-sm` — never smaller than 16px on mobile (iOS focus-zoom)
 
 ---
 
 ## Spacing & Radius
 
-Tailwind defaults. No custom scale defined.
+Tailwind defaults; shadcn `--radius: 0.625rem` scale (`rounded-md` is the workhorse).

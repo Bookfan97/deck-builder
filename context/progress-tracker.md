@@ -7,8 +7,8 @@ Update this file after every completed feature. Any AI agent reading this should
 ## Current Status
 
 **Phase:** Phase 2 — Core Features
-**Last completed:** deck import (parse → resolve → review → commit) + exports (PTCGL/text/JSON round-trip)
-**Next:** finish Phase 3 leftovers or work NDA-274 (monetization model decision)
+**Last completed:** affiliate surfaces (price + Buy CTA, disclosure line, policy page) per monetization strategy §8.2
+**Next:** Pokémon data-source migration (pokemontcg.io dead now + Mar 2027; TCGdex TLS currently broken — retry when healthy); Vercel deploy when unblocked
 
 ---
 

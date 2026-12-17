@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
+import Link from "next/link";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -32,6 +33,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <ThemeToggle />
           </header>
           <main className="flex-1">{children}</main>
+          <footer className="border-t px-4 py-4 text-center">
+            <Link
+              href="/affiliate-disclosure"
+              className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+            >
+              Affiliate disclosure
+            </Link>
+          </footer>
         </ThemeProvider>
       </body>
     </html>

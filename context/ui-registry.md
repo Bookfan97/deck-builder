@@ -50,6 +50,14 @@ Living document. Updated after every component is built. Read before building an
 - Every external-API surface has an inline `text-destructive text-sm` error state (search, suggestions, save, card detail)
 - Inputs use `text-base sm:text-sm` so iOS Safari doesn't zoom on focus
 
+### Affiliate surfaces (`lib/commerce/tcgplayer.ts`)
+
+- Card detail: price + `Buy on TCGplayer` box — `mt-4 rounded-md border p-3`, CTA uses primary button classes, `target="_blank" rel="noopener noreferrer"`
+- Proximity disclosure line (`AFFILIATE_DISCLOSURE_LINE`) renders **immediately under every CTA** and on the deck view — required by FTC/ASA/EU + the Impact contract; never omit it
+- Deck view: one text link (`text-sm text-primary underline-offset-4 hover:underline`) to the game's TCGplayer search
+- Policy page at `/affiliate-disclosure`, linked from the layout footer (`border-t px-4 py-4 text-center`)
+- MTG price comes from Scryfall `prices.usd`/`usd_foil`; Pokémon has no verified price source — search link only
+
 ### Deck import (`components/import-dialog.tsx`, `lib/import/`, `app/api/resolve/route.ts`)
 
 - Self-contained toggle ("Import a deck list") under the builder's search input; panel is `mt-3 rounded-md border p-3`

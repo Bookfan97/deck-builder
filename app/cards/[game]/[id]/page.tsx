@@ -2,6 +2,11 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getCard as getMtgCard, type ScryfallCard } from "@/lib/api/scryfall";
 import { getCard as getPokemonCard, type PokemonCard } from "@/lib/api/pokemontcg";
+import {
+  tcgplayerProductUrl,
+  tcgplayerSearchUrl,
+  AFFILIATE_DISCLOSURE_LINE,
+} from "@/lib/commerce/tcgplayer";
 
 type Params = Promise<{ game: string; id: string }>;
 
@@ -55,6 +60,8 @@ export default async function CardDetailPage({ params }: { params: Params }) {
           ) : (
             <PokemonDetails card={card as PokemonCard} />
           )}
+
+          <BuyRow game={game} card={card} />
         </div>
       </div>
     </div>
@@ -90,5 +97,42 @@ function PokemonDetails({ card }: { card: PokemonCard }) {
       )}
       {hp && <p className="mt-2 text-sm">HP: {hp}</p>}
     </>
+  );
+}
+
+// Affiliate CTA (NDA-276): MTG gets Scryfall's TCGplayer USD price + product
+// link; Pokémon has no verified price source, so it gets a search link.
+// Disclosure line is mandatory under every CTA (FTC proximity + Impact contract).
+function BuyRow({ game, card }: { game: "mtg" | "pokemon"; card: ScryfallCard | PokemonCard }) {
+  const mtg = card as ScryfallCard;
+  const prices = (mtg.prices ?? {}) as { usd?: string | null; usd_foil?: string | null };
+  const tcgplayerId = (mtg as { tcgplayer_id?: number }).tcgplayer_id;
+
+  const href =
+    game === "mtg" && tcgplayerId
+      ? tcgplayerProductUrl(tcgplayerId)
+      : tcgplayerSearchUrl(game, card.name);
+
+  return (
+    <div className="mt-4 rounded-md border p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm text-muted-foreground">
+          {game === "mtg" && prices.usd
+            ? `Market price: $${prices.usd}${prices.usd_foil ? ` · foil $${prices.usd_foil}` : ""}`
+            : "Available from"}
+        </span>
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+        >
+          Buy on TCGplayer
+        </a>
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        {AFFILIATE_DISCLOSURE_LINE}
+      </p>
+    </div>
   );
 }

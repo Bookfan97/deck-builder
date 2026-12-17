@@ -5,6 +5,10 @@ import { getDeck } from "@/lib/decks";
 import { DeckStats } from "@/components/deck-stats";
 import { ExportButtons } from "@/components/export-buttons";
 import { exportMtgText, exportPokemonText, exportJson } from "@/lib/export";
+import {
+  tcgplayerSearchUrl,
+  AFFILIATE_DISCLOSURE_LINE,
+} from "@/lib/commerce/tcgplayer";
 
 type Params = Promise<{ id: string }>;
 
@@ -71,13 +75,26 @@ export default async function DeckPage({ params }: { params: Params }) {
           textLabel={deck.game === "mtg" ? "text" : "PTCGL text"}
           json={exportJson(deck)}
         />
-        <Link
-          href="/decks/new"
-          className="text-sm text-primary underline-offset-4 hover:underline"
-        >
-          Build another deck
-        </Link>
+        <div className="flex items-center gap-4">
+          <a
+            href={tcgplayerSearchUrl(deck.game)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-primary underline-offset-4 hover:underline"
+          >
+            Find these cards on TCGplayer
+          </a>
+          <Link
+            href="/decks/new"
+            className="text-sm text-primary underline-offset-4 hover:underline"
+          >
+            Build another deck
+          </Link>
+        </div>
       </div>
+      <p className="mt-3 text-xs text-muted-foreground">
+        {AFFILIATE_DISCLOSURE_LINE}
+      </p>
     </div>
   );
 }

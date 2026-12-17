@@ -1,7 +1,7 @@
 # 0002. Community deck publishing
 
 **Date**: 2026-12-17
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

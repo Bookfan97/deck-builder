@@ -5,7 +5,7 @@
 | Feature | Status |
 |---|---|
 | Prebuilt gallery and deck pricing | in-progress |
-| Community deck publishing | in-progress |
+| Community deck publishing | done |
 
 ## Prebuilt gallery and deck pricing · in-progress
 
@@ -24,7 +24,7 @@
 - [x] Verify it: /check verify prebuilt gallery and deck pricing
 - [x] Test it: /test prebuilt gallery and deck pricing
 
-## Community deck publishing · in-progress
+## Community deck publishing · done
 
 **Intent**: signed-in users publish their saved decks to a public, filtered directory at `/decks/community` where anyone can browse and copy; only validation-passing decks can post, and moderation is author controls only (charting map NDA-330). Decided in [0002](../adr/0002-community-deck-publishing/index.md); source of truth for tasks is that ADR's Build plan.
 
@@ -35,5 +35,5 @@
   - [x] Data model and mutations: `published_at` migration, publish/unpublish/delete actions with the transactional auto unpublish — covers AC-4, AC-5, AC-6
   - [x] Deck view publish controls: publish states, sign-in prompt, delete — covers AC-3, AC-4, AC-5
   - [x] Directory: `/decks/community` query, cards, filters, copy flow, nav, metadata — covers AC-1, AC-2, AC-7, AC-8
-- [ ] Verify it: /check verify community deck publishing
-- [ ] Test it: /test community deck publishing
+- [x] Verify it: /check verify community deck publishing
+- [x] Test it: /test community deck publishing

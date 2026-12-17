@@ -136,3 +136,45 @@ test("zero coverage deck renders Price unavailable with links intact (AC-6, AC-8
   await expect(page.getByText("price unavailable").first()).toBeVisible();
   await expect(page.getByText(/\$\d+\.\d{2}/)).toHaveCount(0);
 });
+
+test("gallery cards show a price estimate under the partial rules (AC-7)", async ({
+  page,
+}) => {
+  await page.goto("/decks/gallery");
+
+  // Every card carries an estimate: a price or the honest unavailable state
+  const cards = page.locator("article");
+  const count = await cards.count();
+  expect(count).toBeGreaterThan(0);
+  for (let i = 0; i < count; i++) {
+    const text = (await cards.nth(i).textContent()) ?? "";
+    expect(text).toMatch(/≈ \$[\d.]+|Price unavailable/);
+  }
+  await expect(page.getByText(/Prices as of [A-Z][a-z]+ \d+, \d{4}/)).toBeVisible();
+});
+
+test("deck view keeps the disclosure immediately after the buy link (AC-11)", async ({
+  page,
+}) => {
+  test.skip(!!process.env.CI, "DATABASE_URL not configured in CI");
+
+  await page.goto("/decks/new");
+  await page.getByLabel("Search cards").fill("sol ring");
+  const add = page.getByRole("button", { name: "Add Sol Ring to deck" });
+  await expect(add).toBeVisible({ timeout: 10_000 });
+  await add.click();
+  await page.getByLabel("Deck name").fill("Disclosure Order Test");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.waitForURL(/\/decks\/[0-9a-f-]{36}\?edit=/);
+  await page.goto(new URL(page.url()).pathname);
+
+  const link = page.getByRole("link", { name: "Find these cards on TCGplayer" });
+  await expect(link).toBeVisible();
+  // The disclosure is the first paragraph after the link (proximity rule)
+  const disclosureAfterLink = link.locator(
+    "xpath=following::p[1]",
+  );
+  await expect(disclosureAfterLink).toContainText(
+    "We may earn a commission if you buy",
+  );
+});

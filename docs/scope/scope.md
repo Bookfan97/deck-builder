@@ -20,5 +20,5 @@
   - [x] Copy flow: gallery slug prefill into the builder — covers AC-3
   - [x] Pricing: `lib/pricing`, deck view totals and partial rendering, gallery totals, disclosure placement — covers AC-5, AC-6, AC-7, AC-11
   - [x] Resilience: source failure degradation plus Playwright coverage of gallery to copy to prefilled builder — covers AC-8
-- [ ] Verify it: /check verify prebuilt gallery and deck pricing
-- [ ] Test it: /test prebuilt gallery and deck pricing
+- [x] Verify it: /check verify prebuilt gallery and deck pricing
+- [x] Test it: /test prebuilt gallery and deck pricing

@@ -24,12 +24,21 @@ Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind 4 + shadcn/u
 
 ## Getting started
 
+Secrets live in **Doppler** (project `deck-builder`, config `dev` — `.doppler.yaml` is committed).
+
 ```bash
-cp .env.example .env          # add DATABASE_URL (Neon)
+# one-time, per machine: scope the CLI to this repo (writes the doppler config)
+doppler setup                      # or: doppler setup --project deck-builder --config dev
+
+# refresh the local .env from Doppler (drizzle-kit and Next read it directly)
+doppler secrets download --no-file --format env > .env
+
 npm install
-npm run db:migrate            # apply schema
-npm run dev                   # http://localhost:3000
+doppler run -- npm run db:migrate  # apply schema
+doppler run -- npm run dev         # http://localhost:3000 — secrets injected
 ```
+
+`npm run dev` without `doppler run` still works for everything except database-backed features (deck save/edit), since `DATABASE_URL` comes from `.env` or Doppler.
 
 ## Scripts
 

@@ -22,6 +22,20 @@
       "when": 1797474017328,
       "tag": "0002_overrated_emma_frost",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797539469578,
+      "tag": "0003_sudden_king_cobra",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797540900000,
+      "tag": "0004_decks_published_index",
+      "breakpoints": true
     }
   ]
 }

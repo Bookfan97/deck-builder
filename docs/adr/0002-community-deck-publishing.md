@@ -1,7 +1,7 @@
 # 0002. Community deck publishing
 
 **Date**: 2026-12-17
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
@@ -148,12 +148,12 @@ unpublished|published --delete--> gone (hard delete)
 
 Tracer Bullet slices (assumed default: no build approach is recorded in `AGENTS.md` or a scope header; end to end vertical slices chosen and noted here). The migration leads, as usual for a data change.
 
-1. Migration: add `decks.published_at` and the partial index; generate, apply, and confirm the column is live; satisfies **AC-5**
-2. Server actions: publish, unpublish, delete (edit link + sign in rules, server side validation re-check, rate limiting, and the auto unpublish hook inside `updateDeckAction`); satisfies **AC-4**, **AC-5**, **AC-6**
-3. Deck view UI: the publish state row (outline "Publish to community" / success "Published ✓" plus "Unpublish" / disabled button with the failing rules hint), the signed out "Sign in to publish" variant, and the delete control; satisfies **AC-3**, **AC-4**, **AC-5**
-4. `/decks/community`: newest first bounded query with server side game and format query filters (client link navigation, no full reload), Showcase style cards (name, badges, price estimate with ADR 0001 partial rules, card count line) whose CTA prefills the builder through `/decks/new?copy=<id>`, the empty directory state, plus metadata, ItemList JSON LD, and the sitemap entry; satisfies **AC-1**, **AC-2**, **AC-7**
-5. Header nav: add the Community link (wraps at 320px like the existing links); satisfies **AC-8**
-6. Tests: unit for the publish rules, the fail closed path, and the transactional auto unpublish; Playwright for signed in publish to directory to copy (skipped without keys, like other DB flows), filters and empty state, the signed out affordance, directory metadata, and the empty state; satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-7**, **AC-8**
+- [x] Migration: add `decks.published_at` and the partial index; generate, apply, and confirm the column is live; satisfies **AC-5** (column + partial index verified live in Neon; index hand-written as migration 0004 because drizzle-kit cannot introspect the SQL-form index definition)
+- [x] Server actions: publish, unpublish, delete (edit link + sign in rules, server side validation re-check, rate limiting, and the auto unpublish hook inside `updateDeckAction`); satisfies **AC-4**, **AC-5**, **AC-6** (atomicity is a single UPDATE deciding publish state before the write)
+- [x] Deck view UI: the publish state row (outline "Publish to community" / success "Published ✓" plus "Unpublish" / disabled button with the failing rules hint), the signed out "Sign in to publish" variant, and the delete control; satisfies **AC-3**, **AC-4**, **AC-5**
+- [x] `/decks/community`: newest first bounded query with server side game and format query filters (client link navigation, no full reload), Showcase style cards (name, badges, price estimate with ADR 0001 partial rules, card count line) whose CTA prefills the builder through `/decks/new?copy=<id>`, the empty directory state, plus metadata, ItemList JSON LD, and the sitemap entry; satisfies **AC-1**, **AC-2**, **AC-7**
+- [x] Header nav: add the Community link (wraps at 320px like the existing links); satisfies **AC-8**
+- [x] Tests: unit for the publish rules, the fail closed path, and the transactional auto unpublish; Playwright for signed in publish to directory to copy (skipped without keys, like other DB flows), filters and empty state, the signed out affordance, directory metadata, and the empty state; satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-7**, **AC-8**
 
 ## Consequences
 

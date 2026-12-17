@@ -31,9 +31,9 @@
 **Done when**: acceptance criteria AC-1 through AC-8 of ADR 0002 hold in production and `/check verify` passes.
 
 - [x] Design it (ADR): [0002](../adr/0002-community-deck-publishing.md)
-- [ ] Build it: /develop community deck publishing
-  - [ ] Data model and mutations: `published_at` migration, publish/unpublish/delete actions with the transactional auto unpublish — covers AC-4, AC-5, AC-6
-  - [ ] Deck view publish controls: publish states, sign-in prompt, delete — covers AC-3, AC-4, AC-5
-  - [ ] Directory: `/decks/community` query, cards, filters, copy flow, nav, metadata — covers AC-1, AC-2, AC-7, AC-8
+- [x] Build it: /develop community deck publishing
+  - [x] Data model and mutations: `published_at` migration, publish/unpublish/delete actions with the transactional auto unpublish — covers AC-4, AC-5, AC-6
+  - [x] Deck view publish controls: publish states, sign-in prompt, delete — covers AC-3, AC-4, AC-5
+  - [x] Directory: `/decks/community` query, cards, filters, copy flow, nav, metadata — covers AC-1, AC-2, AC-7, AC-8
 - [ ] Verify it: /check verify community deck publishing
 - [ ] Test it: /test community deck publishing

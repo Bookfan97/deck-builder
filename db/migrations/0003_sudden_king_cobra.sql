@@ -1,0 +1,1 @@
+ALTER TABLE "decks" ADD COLUMN "published_at" timestamp;

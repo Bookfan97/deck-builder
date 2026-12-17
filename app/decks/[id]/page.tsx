@@ -13,6 +13,8 @@ import {
   tcgplayerSearchUrl,
   AFFILIATE_DISCLOSURE_LINE,
 } from "@/lib/commerce/tcgplayer";
+import { validateDeck } from "@/lib/validation";
+import { PublishControls } from "@/components/publish-controls";
 import {
   getDeckPrices,
   summarizeDeckPrices,
@@ -20,7 +22,17 @@ import {
 } from "@/lib/pricing";
 
 type Params = Promise<{ id: string }>;
-type SearchParams = Promise<{ edit?: string; claim?: string }>;
+type SearchParams = Promise<{ edit?: string; claim?: string; pub?: string }>;
+
+const PUB_MESSAGES: Record<string, { text: string; bad?: boolean }> = {
+  ok: { text: "Published to the community ✓" },
+  unpub: { text: "Unpublished. It is no longer in the directory." },
+  illegal: { text: "Couldn't publish. Fix the validation issues above first.", bad: true },
+  owned: { text: "This deck belongs to another account. Claim it before publishing.", bad: true },
+  signin: { text: "Sign in to publish.", bad: true },
+  ratelimited: { text: "Too many requests. Try again shortly.", bad: true },
+  error: { text: "Something went wrong. Try again.", bad: true },
+};
 
 export async function generateMetadata({
   params,
@@ -49,10 +61,27 @@ export default async function DeckPage({
   searchParams: SearchParams;
 }) {
   const { id } = await params;
-  const { edit, claim } = await searchParams;
+  const { edit, claim, pub } = await searchParams;
   const deck = await getDeck(id).catch(() => null);
   if (!deck) notFound();
   const canEdit = Boolean(edit && edit === deck.editToken);
+
+  // Publish state (ADR 0002), all env gated: without Clerk keys no publish
+  // UI renders at all.
+  const clerkEnabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+  let userId: string | null = null;
+  if (clerkEnabled) {
+    try {
+      const { auth } = await import("@clerk/nextjs/server");
+      userId = (await auth()).userId;
+    } catch {
+      userId = null;
+    }
+  }
+  const signedIn = Boolean(userId);
+  const ownerOk = deck.ownerId === null || deck.ownerId === userId;
+  const validationFails = validateDeck(deck.game, deck.cards, deck.format).length > 0;
+  const pubMessage = pub ? PUB_MESSAGES[pub] ?? PUB_MESSAGES.error : undefined;
 
   // Claim affordance: signed-in creator holding the edit token, deck unclaimed
   // or already theirs. auth() is guarded — no Clerk keys means no claim UI.
@@ -158,6 +187,15 @@ export default async function DeckPage({
         </p>
       )}
 
+      {pubMessage && (
+        <p
+          role="status"
+          className={`mt-3 text-sm ${pubMessage.bad ? "text-destructive" : "text-success"}`}
+        >
+          {pubMessage.text}
+        </p>
+      )}
+
       {canClaim && (
         <form action={claimDeckAction} className="mt-3">
           <input type="hidden" name="id" value={deck.id} />
@@ -181,7 +219,18 @@ export default async function DeckPage({
           textLabel={deck.game === "mtg" ? "text" : "PTCGL text"}
           json={exportJson(deck)}
         />
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
+          {clerkEnabled && (
+            <PublishControls
+              deckId={deck.id}
+              editToken={edit ?? ""}
+              signedIn={signedIn}
+              canEdit={canEdit}
+              ownerOk={ownerOk}
+              published={deck.publishedAt !== null}
+              validationFails={validationFails}
+            />
+          )}
           {canEdit && (
             <Link
               href={`/decks/${deck.id}/edit?edit=${edit}`}

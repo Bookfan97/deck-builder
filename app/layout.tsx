@@ -44,6 +44,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               Gallery
             </Link>
             <Link
+              href="/decks/community"
+              className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Community
+            </Link>
+            <Link
               href="/cards"
               className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
             >

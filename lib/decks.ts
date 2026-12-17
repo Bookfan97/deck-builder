@@ -1,6 +1,8 @@
-import { and, desc, eq, isNull, or } from "drizzle-orm";
+import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { decks } from "@/db/schema";
+import { validateDeck } from "@/lib/validation";
+import { staysPublished } from "@/lib/publish";
 
 export interface StoredCard {
   id: string;
@@ -205,6 +207,29 @@ export async function updateDeck(
   input: SaveDeckInput,
 ): Promise<UpdateDeckResult> {
   const cardCount = input.cards.reduce((sum, c) => sum + c.count, 0);
+
+  // ADR 0002: a published deck that would fail validation is unpublished, and
+  // the decision is made BEFORE the write so content and publish state change
+  // in one atomic UPDATE (no window where illegal content stays published).
+  // A validation engine error also clears publish (fail closed).
+  const [current] = await getDb()
+    .select({ publishedAt: decks.publishedAt })
+    .from(decks)
+    .where(and(eq(decks.id, id), eq(decks.editToken, editToken)))
+    .limit(1);
+  if (!current) return { error: "Edit link is invalid or the deck was removed." };
+
+  let publishedAt = current.publishedAt;
+  if (current.publishedAt) {
+    let issues: unknown[] | null;
+    try {
+      issues = validateDeck(input.game, input.cards, input.format ?? "standard");
+    } catch {
+      issues = null;
+    }
+    if (!staysPublished(true, issues)) publishedAt = null;
+  }
+
   const [row] = await getDb()
     .update(decks)
     .set({
@@ -213,6 +238,7 @@ export async function updateDeck(
       format: input.format ?? "standard",
       cards: input.cards,
       cardCount,
+      publishedAt,
       updatedAt: new Date(),
     })
     .where(and(eq(decks.id, id), eq(decks.editToken, editToken)))
@@ -226,6 +252,7 @@ export async function getDeck(id: string): Promise<
       id: string;
       editToken: string;
       ownerId: string | null;
+      publishedAt: Date | null;
       name: string;
       game: "mtg" | "pokemon";
       format: string;
@@ -247,6 +274,7 @@ export async function getDeck(id: string): Promise<
     id: row.id,
     editToken: row.editToken,
     ownerId: row.ownerId,
+    publishedAt: row.publishedAt,
     name: row.name,
     game: row.game as "mtg" | "pokemon",
     format: row.format,
@@ -254,4 +282,60 @@ export async function getDeck(id: string): Promise<
     cardCount: row.cardCount,
     createdAt: row.createdAt,
   };
+}
+
+export interface DirectoryFilters {
+  game?: "mtg" | "pokemon";
+  format?: string;
+  page?: number;
+}
+
+export const DIRECTORY_PAGE_SIZE = 24;
+
+// Community directory query (ADR 0002): published rows, newest published
+// first, bounded page. Out of range pages are handled by the caller
+// (empty page > 1 falls back to page 1).
+export async function listPublishedDecks(filters: DirectoryFilters): Promise<
+  Array<{
+    id: string;
+    name: string;
+    game: "mtg" | "pokemon";
+    format: string;
+    cardCount: number;
+    publishedAt: Date;
+    cards: StoredCard[];
+  }>
+> {
+  const page = Math.max(1, filters.page ?? 1);
+  const conds = [isNotNullColumn()];
+  if (filters.game) conds.push(eq(decks.game, filters.game));
+  if (filters.format) conds.push(eq(decks.format, filters.format));
+
+  const rows = await getDb()
+    .select({
+      id: decks.id,
+      name: decks.name,
+      game: decks.game,
+      format: decks.format,
+      cardCount: decks.cardCount,
+      publishedAt: decks.publishedAt,
+      cards: decks.cards,
+    })
+    .from(decks)
+    .where(and(...conds))
+    .orderBy(desc(decks.publishedAt))
+    .limit(DIRECTORY_PAGE_SIZE)
+    .offset((page - 1) * DIRECTORY_PAGE_SIZE);
+
+  return rows.map((r) => ({
+    ...r,
+    game: r.game as "mtg" | "pokemon",
+    publishedAt: r.publishedAt as Date,
+    cards: (r.cards ?? []) as StoredCard[],
+  }));
+}
+
+function isNotNullColumn() {
+  // published_at IS NOT NULL — the partial index backs exactly this
+  return sql`${decks.publishedAt} is not null`;
 }

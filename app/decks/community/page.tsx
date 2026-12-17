@@ -1,0 +1,236 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { listPublishedDecks } from "@/lib/decks";
+import {
+  getDeckPrices,
+  summarizeDeckPrices,
+  formatPricesAsOf,
+} from "@/lib/pricing";
+
+export const instant = false;
+
+export const metadata: Metadata = {
+  title: "Community decks — Deck Builder",
+  description:
+    "Decks published by players: Standard legal Magic and Pokémon lists you can open a copy of in the builder.",
+};
+
+type SearchParams = Promise<{ game?: string; format?: string; page?: string }>;
+
+const BADGE = "rounded border px-1.5 py-0.5 text-xs text-muted-foreground";
+
+function filterHref(
+  game: string | undefined,
+  format: string | undefined,
+  patch: { game?: string; format?: string },
+): string {
+  const params = new URLSearchParams();
+  const g = patch.game ?? game;
+  const f = patch.format ?? format;
+  if (g && g !== "all") params.set("game", g);
+  if (f && f !== "all") params.set("format", f);
+  const qs = params.toString();
+  return `/decks/community${qs ? `?${qs}` : ""}`;
+}
+
+export default async function CommunityPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const sp = await searchParams;
+  const game = sp.game === "mtg" || sp.game === "pokemon" ? sp.game : undefined;
+  const format = sp.format === "standard" ? sp.format : undefined;
+  const requestedPage = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
+
+  let decks = await listPublishedDecks({ game, format, page: requestedPage });
+  // Out of range page falls back to the first page (ADR 0002 AC-2).
+  if (decks.length === 0 && requestedPage > 1) {
+    decks = await listPublishedDecks({ game, format, page: 1 });
+  }
+  const totalPublished = (await listPublishedDecks({ page: 1 })).length;
+
+  // Price the page: one batched lookup per game over every card id shown,
+  // then a per-deck estimate with the ADR 0001 partial rules.
+  const idsFor = (g: "mtg" | "pokemon") => [
+    ...new Set(
+      decks.filter((d) => d.game === g).flatMap((d) => d.cards.map((c) => c.id)),
+    ),
+  ];
+  const mtgIds = idsFor("mtg");
+  const pokemonIds = idsFor("pokemon");
+  const [mtgPrices, pokemonPrices] = await Promise.all([
+    mtgIds.length ? getDeckPrices("mtg", mtgIds) : Promise.resolve(null),
+    pokemonIds.length
+      ? getDeckPrices("pokemon", pokemonIds)
+      : Promise.resolve(null),
+  ]);
+  const priceByDeck = new Map<string, string>();
+  const fetchedAts: string[] = [];
+  for (const deck of decks) {
+    const source = deck.game === "mtg" ? mtgPrices : pokemonPrices;
+    if (!source) continue;
+    fetchedAts.push(source.fetchedAt);
+    const summary = summarizeDeckPrices(
+      deck.cards.map((c) => ({
+        price: source.prices.get(c.id) ?? null,
+        count: c.count,
+      })),
+    );
+    priceByDeck.set(deck.id, summary.text);
+  }
+  const asOf = fetchedAts.length > 0 ? formatPricesAsOf(fetchedAts.sort()[0]) : null;
+
+  const itemListJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Community decks",
+    itemListElement: decks.map((d, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: d.name,
+      url: `/decks/new?copy=${d.id}`,
+    })),
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 py-8">
+      <header className="mb-6">
+        <h1 className="text-2xl font-semibold">Community decks</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Published by players. Every deck passes Standard validation before
+          it is posted. Open a copy and make it yours.
+        </p>
+        {asOf && (
+          <p className="mt-1 text-xs text-muted-foreground">{asOf}</p>
+        )}
+      </header>
+
+      {totalPublished === 0 ? (
+        <div className="rounded-lg border p-6">
+          <p className="text-sm text-muted-foreground">
+            No community decks yet — build one and publish it from its deck
+            page.
+          </p>
+          <Link
+            href="/decks/new"
+            className="mt-4 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          >
+            Build a Deck
+          </Link>
+        </div>
+      ) : (
+        <>
+          <div className="mb-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <span className="flex gap-2" aria-label="Filter by game">
+              {[
+                { v: "all", l: "All games" },
+                { v: "mtg", l: "Magic" },
+                { v: "pokemon", l: "Pokémon" },
+              ].map((o) => (
+                <Link
+                  key={o.v}
+                  href={filterHref(game, format, { game: o.v })}
+                  aria-current={(game ?? "all") === o.v ? "page" : undefined}
+                  className={
+                    (game ?? "all") === o.v
+                      ? "font-medium text-foreground underline underline-offset-4"
+                      : "text-muted-foreground hover:text-foreground"
+                  }
+                >
+                  {o.l}
+                </Link>
+              ))}
+            </span>
+            <span className="flex gap-2" aria-label="Filter by format">
+              {[
+                { v: "all", l: "All formats" },
+                { v: "standard", l: "Standard" },
+              ].map((o) => (
+                <Link
+                  key={o.v}
+                  href={filterHref(game, format, { format: o.v })}
+                  aria-current={(format ?? "all") === o.v ? "page" : undefined}
+                  className={
+                    (format ?? "all") === o.v
+                      ? "font-medium text-foreground underline underline-offset-4"
+                      : "text-muted-foreground hover:text-foreground"
+                  }
+                >
+                  {o.l}
+                </Link>
+              ))}
+            </span>
+          </div>
+
+          {decks.length === 0 ? (
+            <p className="text-sm text-muted-foreground" role="status">
+              No decks match these filters.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {decks.map((deck) => (
+                <CommunityCard
+                  key={deck.id}
+                  deck={deck}
+                  price={priceByDeck.get(deck.id)}
+                />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
+      />
+    </div>
+  );
+}
+
+function CommunityCard({
+  deck,
+  price,
+}: {
+  deck: {
+    id: string;
+    name: string;
+    game: "mtg" | "pokemon";
+    format: string;
+    cardCount: number;
+  };
+  price?: string;
+}) {
+  const gameLabel = deck.game === "mtg" ? "Magic" : "Pokémon";
+  const unavailable = price === "Price unavailable";
+  return (
+    <article className="flex flex-col rounded-lg border p-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-base font-semibold">{deck.name}</h2>
+        {price && (
+          <span
+            className={`shrink-0 text-sm tabular-nums ${
+              unavailable ? "text-muted-foreground" : ""
+            }`}
+          >
+            {price}
+          </span>
+        )}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        <span className={BADGE}>{gameLabel}</span>
+        <span className={BADGE}>
+          {deck.format.charAt(0).toUpperCase() + deck.format.slice(1)}
+        </span>
+        <span className={`${BADGE} tabular-nums`}>{deck.cardCount} cards</span>
+      </div>
+      <Link
+        href={`/decks/new?copy=${encodeURIComponent(deck.id)}`}
+        className="mt-4 inline-flex w-fit rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground"
+      >
+        Open a copy in the builder
+      </Link>
+    </article>
+  );
+}

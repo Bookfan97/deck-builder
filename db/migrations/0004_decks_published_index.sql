@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS "decks_published_idx" ON "decks" ("published_at") WHERE "published_at" is not null;

@@ -22,6 +22,8 @@ export interface StoredCard {
   legalities?: Record<string, string>;
   /** MTG: oracle text — persisted so synergy suggestions survive a save */
   oracleText?: string;
+  /** Pokémon: regulation mark letter (H/I/J = current Standard window) */
+  regulationMark?: string;
 }
 
 export interface SaveDeckInput {
@@ -106,6 +108,12 @@ export function validateDeckInput(input: unknown): ValidationResult {
     }
     if (c.foil !== undefined && typeof c.foil !== "boolean") {
       return fail("Invalid foil flag.");
+    }
+    if (
+      c.regulationMark !== undefined &&
+      (typeof c.regulationMark !== "string" || c.regulationMark.length > 5)
+    ) {
+      return fail("Invalid regulation mark.");
     }
     for (const flag of ["basicLand", "standardLegal", "basicEnergy"] as const) {
       if (c[flag] !== undefined && typeof c[flag] !== "boolean") {

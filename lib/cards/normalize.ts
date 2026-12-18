@@ -26,6 +26,8 @@ export interface NormalizedCard {
   collectorNumber?: string;
   /** Foil/foil-marker copy (from import; not inferable from API objects) */
   foil?: boolean;
+  /** Pokémon: regulation mark letter (H/I/J = current Standard window) */
+  regulationMark?: string;
 }
 
 export function toResult(card: Record<string, unknown>, game: Game): NormalizedCard {
@@ -65,6 +67,7 @@ export function toResult(card: Record<string, unknown>, game: Game): NormalizedC
     subtypes: string[];
     images: { small: string };
     set?: { ptcgoCode?: string };
+    regulationMark?: string;
   };
   return {
     id: c.id,
@@ -73,5 +76,7 @@ export function toResult(card: Record<string, unknown>, game: Game): NormalizedC
     image: c.images.small,
     basicEnergy: c.supertype === "Energy" && c.subtypes.includes("Basic"),
     set: c.set?.ptcgoCode,
+    regulationMark:
+      typeof c.regulationMark === "string" ? c.regulationMark : undefined,
   };
 }

@@ -126,4 +126,36 @@ describe("validateDeck — Pokémon Standard", () => {
     const deck = [card("Fire Energy", 60, { basicEnergy: true })];
     expect(validateDeck("pokemon", deck)).toEqual([]);
   });
+
+  it("flags cards whose regulation mark has rotated out (NDA-311)", () => {
+    const deck = [
+      card("Old Pikachu", 4, { regulationMark: "G" }),
+      card("Lightning Energy", 56, { basicEnergy: true }),
+    ];
+    const issues = validateDeck("pokemon", deck);
+    expect(issues).toEqual([
+      {
+        rule: "format-legality",
+        message: "Not Standard-legal: Old Pikachu (regulation mark G has rotated out).",
+      },
+    ]);
+  });
+
+  it("accepts cards carrying the current H, I, or J marks", () => {
+    const deck = [
+      card("Pikachu ex", 4, { regulationMark: "H" }),
+      card("Supporter", 4, { regulationMark: "i" }),
+      card("Item", 4, { regulationMark: "J" }),
+      card("Lightning Energy", 48, { basicEnergy: true }),
+    ];
+    expect(validateDeck("pokemon", deck)).toEqual([]);
+  });
+
+  it("stays permissive when no mark was captured (old saves, missing field)", () => {
+    const deck = [
+      card("Legacy Card", 4),
+      card("Water Energy", 56, { basicEnergy: true }),
+    ];
+    expect(validateDeck("pokemon", deck)).toEqual([]);
+  });
 });

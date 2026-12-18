@@ -13,6 +13,8 @@ export interface DeckCardInput {
   legalities?: Record<string, string>;
   /** Pokémon: basic Energy card (no copy limit) */
   basicEnergy?: boolean;
+  /** Pokémon: regulation mark letter (H/I/J = current Standard window) */
+  regulationMark?: string;
 }
 
 export interface ValidationIssue {
@@ -83,6 +85,12 @@ function validateMtg(cards: DeckCardInput[], format: string): ValidationIssue[] 
   return issues;
 }
 
+// Pokémon Standard window: cards are legal by their regulation mark (the
+// letter printed bottom-left). As of the 2026 rotation that is H, I, J.
+// Update this list when Pokémon rotates (yearly); research: TopDeck Society
+// and Turny standard-rotation pages,2026-11.
+const STANDARD_REGULATION_MARKS = new Set(["H", "I", "J"]);
+
 function validatePokemon(cards: DeckCardInput[]): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const total = cards.reduce((sum, c) => sum + c.count, 0);
@@ -110,8 +118,20 @@ function validatePokemon(cards: DeckCardInput[]): ValidationIssue[] {
     }
   }
 
-  // No reliable Standard-legality data from the Pokémon TCG API (regulation
-  // marks aren't exposed) — format legality is not checked for Pokémon yet.
+  // Format legality by regulation mark (AC: NDA-311). Basic Energy carries no
+  // mark and is always legal. Cards whose mark was never captured (older
+  // saves, sources that omit the field) stay permissive, matching the MTG
+  // pre-format back-compat rule; only a captured, rotated-out mark flags.
+  for (const card of cards) {
+    if (card.basicEnergy) continue;
+    const mark = card.regulationMark;
+    if (mark && !STANDARD_REGULATION_MARKS.has(mark.toUpperCase())) {
+      issues.push({
+        rule: "format-legality",
+        message: `Not Standard-legal: ${card.name} (regulation mark ${mark.toUpperCase()} has rotated out).`,
+      });
+    }
+  }
 
   return issues;
 }

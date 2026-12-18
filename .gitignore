@@ -44,3 +44,6 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# vite-plus toolchain auto-runs pnpm here; this repo is npm
+pnpm-lock.yaml

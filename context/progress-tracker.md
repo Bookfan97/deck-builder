@@ -48,3 +48,4 @@ Update this file after every completed feature. Any AI agent reading this should
 - [x] Final E2E QA — 39 unit + 10 E2E green locally and in CI
 - [x] Arcjet API protection — `@arcjet/next` on `/api/cards`, `/api/resolve`, and community actions (replaces in-memory limiter); Shield LIVE + sliding 30/10s per IP; DRY_RUN remote rule staged; 429s verified live + in console
 - [x] Gallery Pokémon decks — 3 entries (`dragapult-dusknoir`, `raging-bolt-ancients`, `mega-gardevoir`) authored from live pokemontcg.io data, engine + existence tests green; gallery now shows all 6 decks (ADR 0001 task 1 complete — only task 8/TCGdex Pokémon pricing remains)
+- [x] TCGdex Pokémon pricing (ADR 0001 task 8) — `lib/api/tcgdex.ts` (id mapping verified live, max 5 in flight) wired into `getDeckPrices`; all 6 gallery decks render real totals (Pokémon ≈ $20-39, energies honest-null); gallery feature now fully done — 114 unit / 37 E2E green

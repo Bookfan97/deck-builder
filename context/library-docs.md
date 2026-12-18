@@ -61,7 +61,17 @@ Project-specific usage patterns for every major dependency. Read the relevant se
 
 **Purpose:** Pokémon card search/detail — **DEGRADED, migration pending**.
 **Key pattern:** queries must be field-scoped and quoted: `q=name:"pikachu"` — bare terms and wildcards 500; custom `User-Agent` required (default/curl UAs 500 too).
-**Constraints:** **deprecated — keys die 2027-03-01; service has been returning 500s/timeouts consistently.** Target replacement: TCGdex (free, no key, MIT data) — but its TLS was serving a Traefik self-signed cert (probe first: `curl https://api.tcgdex.dev/v2/en/cards?name=pikachu&limit=1`). Tracked in Linear NDA-285. Until migration: surface the friendly error state, never retry aggressively.
+**Constraints:** **deprecated — keys die 2027-03-01; service has been returning 500s/timeouts consistently.** Target replacement: TCGdex (free, no key, MIT data) — its **search/migration** is tracked in Linear NDA-285; its **prices** are already live via `lib/api/tcgdex.ts` (see below). Until migration: surface the friendly error state, never retry aggressively.
+
+## TCGdex (Pokémon prices)
+
+**Purpose:** USD market prices for Pokémon cards — `lib/api/tcgdex.ts` (ADR 0001 task 8).
+**Key patterns:**
+- Host is **`https://api.tcgdex.net/v2/en`** — no auth, no key. The `.dev` host answers `404 page not found` for every route; that dead host is what the old "TCGdex is down / self-signed cert" block was probing
+- Lookup `GET /cards/{id}`, id derived from the pokemontcg.io id by `toTcgdexId()`: set segment zero-pads (`me1`→`me01`), `pt` becomes a decimal (`sv6pt5`→`sv06.5`), letter-only sets pass through (`sve`), localId pads to 3 digits (`sv06.5-018`, not `-18`); explicit overrides for `zsv10pt5`→`sv10.5b` and `30c`→`30th`. Unmappable shape → null price, never a throw
+- Price = `pricing.tcgplayer.normal.marketPrice`, `holofoil.marketPrice` fallback (USD). 404 and pricing-less cards (basic energies) are legitimate nulls; any other failure throws so the 24h `use cache` entry never caches an outage as "everything is free"
+- Max **5 requests in flight** (ADR task 8); the pricing layer's 24h cache is the local caching their FAQ asks for
+- Endpoint research + live-verified shapes: `research_notes/Pre-built decks and deck pricing/Pokemon price source.md` (branch `research/pokemon-price-source`)
 
 ## qrcode
 

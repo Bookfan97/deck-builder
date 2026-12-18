@@ -65,12 +65,37 @@ describe("getDeckPrices", () => {
     expect([...result.prices.values()]).toEqual([null, null]);
   });
 
-  it("returns nulls for Pokemon without fetching (TCGdex path pending)", async () => {
-    const spy = vi.spyOn(globalThis, "fetch");
+  it("prices Pokemon through TCGdex: normal first, gaps to null", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/sv06-130")) {
+        return Response.json({
+          pricing: {
+            tcgplayer: {
+              normal: { marketPrice: 1.52 },
+              holofoil: { marketPrice: 9.99 },
+            },
+          },
+        });
+      }
+      if (url.endsWith("/sve-013")) return Response.json({}); // energy: no pricing
+      if (url.endsWith("/sv06-025")) return new Response(null, { status: 404 });
+      return new Response(null, { status: 500 });
+    });
 
-    const result = await getDeckPrices("pokemon", ["x"]);
-    expect(result.prices.get("x")).toBeNull();
-    expect(spy).not.toHaveBeenCalled();
+    const result = await getDeckPrices("pokemon", ["sv6-130", "sve-13", "sv6-25"]);
+    expect(result.prices.get("sv6-130")).toBe(1.52);
+    expect(result.prices.get("sve-13")).toBeNull();
+    expect(result.prices.get("sv6-25")).toBeNull();
+    expect(spy).toHaveBeenCalledTimes(3);
+    expect(result.fetchedAt).toBeTruthy();
+  });
+
+  it("degrades Pokemon to all null on TCGdex failure and never throws", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network down"));
+
+    const result = await getDeckPrices("pokemon", ["sv6-130", "sv5-123"]);
+    expect([...result.prices.values()]).toEqual([null, null]);
   });
 
   it("returns an empty result for an empty id list without fetching", async () => {

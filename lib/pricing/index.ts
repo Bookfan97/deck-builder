@@ -1,5 +1,6 @@
 import { cacheLife } from "next/cache";
 import { getPrices as getMtgPrices } from "@/lib/api/scryfall";
+import { getUsdPrices } from "@/lib/api/tcgdex";
 
 // Deck pricing (ADR 0001): prices are runtime values only, never stored.
 // The cached inner function returns a plain record (serializable under
@@ -36,6 +37,16 @@ async function mtgPriceRecord(
   return { prices, fetchedAt: new Date().toISOString() };
 }
 
+async function pokemonPriceRecord(
+  ids: string[],
+): Promise<{ prices: Record<string, number | null>; fetchedAt: string }> {
+  "use cache";
+  // TCGdex asks consumers to cache; this entry is the cache (ADR task 8).
+  cacheLife({ stale: 300, revalidate: 86400, expire: 604800 });
+  const prices = await getUsdPrices(ids);
+  return { prices: Object.fromEntries(prices), fetchedAt: new Date().toISOString() };
+}
+
 /**
  * Prices for a deck's unique card ids, cached at most 24 hours.
  * Never throws: an upstream failure degrades to all null (ADR AC-8), and
@@ -45,9 +56,7 @@ export async function getDeckPrices(
   game: PriceGame,
   ids: string[],
 ): Promise<DeckPrices> {
-  // Pokémon prices wait on the TCGdex client (ADR task 8, NDA-325 follow-up);
-  // until then the Pokémon path degrades to the AC-6 zero coverage state.
-  if (game !== "mtg" || ids.length === 0) {
+  if (ids.length === 0) {
     const { prices, fetchedAt } = await emptyPriceRecord(ids);
     return { prices: new Map(Object.entries(prices)), fetchedAt };
   }
@@ -55,9 +64,11 @@ export async function getDeckPrices(
   // Stable cache key: same id set in any order shares one entry.
   const sorted = [...new Set(ids)].sort();
   try {
-    const { prices, fetchedAt } = await mtgPriceRecord(sorted);
+    const { prices, fetchedAt } =
+      game === "mtg" ? await mtgPriceRecord(sorted) : await pokemonPriceRecord(sorted);
     return { prices: new Map(Object.entries(prices)), fetchedAt };
   } catch {
+    // Source failure degrades to all-null and is not cached (AC-8).
     const { prices, fetchedAt } = await emptyPriceRecord(sorted);
     return { prices: new Map(Object.entries(prices)), fetchedAt };
   }

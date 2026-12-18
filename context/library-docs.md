@@ -29,7 +29,7 @@ Project-specific usage patterns for every major dependency. Read the relevant se
 **Purpose:** sign-in, deck ownership ("my decks", claiming).
 **Key patterns:**
 - **Everything is env-gated**: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` absent → no `ClerkProvider`, no auth UI in the DOM, plain middleware instead of `clerkMiddleware`, `auth()` guarded by try/catch (it throws without middleware). The app must run fully unauthenticated
-- `middleware.ts` protects **only `/decks`** (my-decks index) — building/sharing/token-editing stay public (free-tier guarantee)
+- **Auth is resource-based**: `proxy.ts` (renamed from `middleware.ts` — Next 16 deprecated that convention) only provides Clerk *context* when keys exist; `app/decks/page.tsx` does the actual check (`auth()` → `redirect("/")` when signed-out). Path matchers (`createRouteMatcher`) are gone — Clerk deprecated them in favor of this pattern. Only the my-decks index is gated; building/sharing/token-editing stay public (free-tier guarantee)
 - **Client-side Clerk code must go through `components/clerk-slots.tsx`** (`ClerkGate`, `AuthButtonSlot`, `PublishControlsSlot`): a static or server-side `dynamic()` import of `@clerk/nextjs` put ~208KB of Clerk into every page. The slots read the build-time env, render null without keys, and lazy-load the real component so keys-less builds never fetch Clerk chunks. Server-only `auth()` imports from `@clerk/nextjs/server` are fine.
 - Server actions use `auth().userId`; claim flow is a **form action + redirect with `?claim=` status** (no client JS needed)
 - E2E asserts the *degraded* state while keys are absent; sign-in flow verification needs real keys (MCP connection was Unauthorized)

@@ -107,7 +107,7 @@ Tracer Bullet slices (assumed default: no build approach is recorded in `AGENTS.
 **Neutral**:
 - `app/sitemap.ts` gains one route; the existing TCGplayer text link on the deck view stays as is.
 - `context/architecture.md` still says "Auth: None at launch" while Clerk is wired; doc drift for `/sync`, not this build.
-- Next.js `middleware` and Clerk `createRouteMatcher` deprecation warnings surfaced during this work; separate small chore, not part of this feature.
+- Next.js `middleware` and Clerk `createRouteMatcher` deprecation warnings surfaced during this work; separate small chore, not part of this feature. **Done 2026-12-18: `middleware.ts` → `proxy.ts`, and the (redundant) `createRouteMatcher`/`auth.protect()` dropped in favor of the page's own resource-based `auth()` check — both warnings gone.**
 
 ## Follow-up
 

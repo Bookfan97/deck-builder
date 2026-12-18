@@ -36,8 +36,9 @@ export default async function MyDecksPage({
     );
   }
 
-  // Middleware (clerkMiddleware) protects this route when keys exist; auth()
-  // here just resolves the user for the query.
+  // Resource-based auth (the replacement for Clerk's deprecated path
+  // matchers): proxy.ts only provides auth context when keys exist, and
+  // this page decides — signed-out users go home before any deck data loads.
   const { userId } = await auth();
   if (!userId) redirect("/");
 

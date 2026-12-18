@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { ClerkProvider } from "@clerk/nextjs";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { AuthButton } from "@/components/auth-button";
+import { ClerkGate, AuthButtonSlot } from "@/components/clerk-slots";
 import Link from "next/link";
 import "./globals.css";
+
+// Clerk code lives behind client slots (components/clerk-slots.tsx) so a
+// keys-less build never ships or references Clerk chunks.
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -21,8 +23,6 @@ export const metadata: Metadata = {
   title: "Deck Builder",
   description: "Build and validate trading card decks — MTG and Pokémon",
 };
-
-const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const app = (
@@ -64,7 +64,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </nav>
         </div>
         <div className="flex items-center gap-3">
-          <AuthButton />
+          <AuthButtonSlot />
           <ThemeToggle />
         </div>
       </header>
@@ -87,7 +87,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {clerkKey ? <ClerkProvider>{app}</ClerkProvider> : app}
+        <ClerkGate>{app}</ClerkGate>
       </body>
     </html>
   );

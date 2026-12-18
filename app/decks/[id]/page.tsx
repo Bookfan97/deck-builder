@@ -14,7 +14,7 @@ import {
   AFFILIATE_DISCLOSURE_LINE,
 } from "@/lib/commerce/tcgplayer";
 import { validateDeck } from "@/lib/validation";
-import { PublishControls } from "@/components/publish-controls";
+import { PublishControlsSlot } from "@/components/clerk-slots";
 import {
   getDeckPrices,
   summarizeDeckPrices,
@@ -220,17 +220,15 @@ export default async function DeckPage({
           json={exportJson(deck)}
         />
         <div className="flex flex-wrap items-center gap-4">
-          {clerkEnabled && (
-            <PublishControls
-              deckId={deck.id}
-              editToken={edit ?? ""}
-              signedIn={signedIn}
-              canEdit={canEdit}
-              ownerOk={ownerOk}
-              published={deck.publishedAt !== null}
-              validationFails={validationFails}
-            />
-          )}
+          <PublishControlsSlot
+            deckId={deck.id}
+            editToken={edit ?? ""}
+            signedIn={signedIn}
+            canEdit={canEdit}
+            ownerOk={ownerOk}
+            published={deck.publishedAt !== null}
+            validationFails={validationFails}
+          />
           {canEdit && (
             <Link
               href={`/decks/${deck.id}/edit?edit=${edit}`}

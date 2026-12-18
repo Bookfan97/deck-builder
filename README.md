@@ -8,8 +8,9 @@ A deck builder for trading cards — think PCPartPicker, but for TCG decks. Sear
 
 - **Card catalog** — search both games (Scryfall for MTG, community APIs for Pokémon), card detail pages with market prices, TCGplayer buy links
 - **Deck builder** — two-pane builder with debounced search, add/remove, live card count, **Standard/Pioneer/Modern** format selection
-- **Format validation** — deck size, 4-copy limits (grouped by name, basic lands/Energy exempt), per-format legality from Scryfall's `legalities`; instant feedback while building
+- **Format validation** — deck size, 4-copy limits (grouped by name, basic lands/Energy exempt), MTG per-format legality from Scryfall's `legalities`, Pokémon legality by regulation mark (H/I/J window); instant feedback while building
 - **Deck analysis** — mana curve and type/supertype balance bars
+- **Community directory** — publish a deck to `/decks/community` (validation-passing decks only) where anyone can browse, filter, and open a copy; author-only publish/unpublish/delete, no moderation queue
 - **Synergy suggestions** — surfaces Standard-legal cards matching your deck's card-text keywords
 - **Deck import** — paste any common deck list (MTGO/Arena/PTCGL/Limitless dialects), format auto-sniffed, per-line review before commit, no silent partial imports
 - **Exports** — plain text, PTCGL, JSON; round-trip-tested against the parsers
@@ -78,6 +79,6 @@ AGENTS.md             # read this first — AI agent entry point
 ## Known gaps
 
 - Pokémon card APIs are degraded: pokemontcg.io is deprecated (dies 2027-03-01) and intermittently 500s/502s; TCGdex (the intended replacement) had broken TLS — migration pending (Linear NDA-285)
-- Clerk keys not configured yet — sign-in UI and ownership features are built but dormant until `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`CLERK_SECRET_KEY` are set
-- Pokémon Standard *format legality* isn't checked (the APIs don't expose regulation marks)
-- Not deployed — Vercel team account blocked pending billing review
+- Clerk keys not configured yet — sign-in, deck claiming, and publishing are built but dormant until `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`CLERK_SECRET_KEY` are set (the Clerk MCP connection is also currently unauthorized; see Linear NDA-332 for the manual key steps)
+- Pokémon Standard legality is checked by regulation mark for newly added cards; older saved cards without a captured mark stay permissive until re-edited
+- Not deployed — Vercel team account blocked pending billing review; GitHub Actions runs are billing-blocked (jobs never start), so CI has not run since the dependency bumps

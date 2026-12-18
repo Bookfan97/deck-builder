@@ -11,9 +11,9 @@ test("gallery renders showcase cards with metadata and JSON LD (AC-1)", async ({
     page.getByRole("heading", { name: "Pre-built decks", level: 1 }),
   ).toBeVisible();
 
-  // Three curated Magic decks as Showcase articles with the copy CTA
+  // Six curated decks (3 Magic, 3 Pokémon) as Showcase articles with the copy CTA
   const articles = page.locator("article");
-  await expect(articles).toHaveCount(3);
+  await expect(articles).toHaveCount(6);
   await expect(
     page.getByRole("link", { name: "Open a copy in the builder" }).first(),
   ).toBeVisible();
@@ -23,27 +23,29 @@ test("gallery renders showcase cards with metadata and JSON LD (AC-1)", async ({
   await expect(jsonLd).toHaveCount(1);
   const parsed = JSON.parse((await jsonLd.textContent()) ?? "{}");
   expect(parsed["@type"]).toBe("ItemList");
-  expect(parsed.itemListElement).toHaveLength(3);
+  expect(parsed.itemListElement).toHaveLength(6);
 
   // Sitemap entry
   const sitemap = await page.request.get("/sitemap.xml");
   expect(await sitemap.text()).toContain("/decks/gallery");
 });
 
-test("game filter narrows without reload and shows the empty line (AC-2)", async ({
-  page,
-}) => {
+test("game filter narrows without reload (AC-2)", async ({ page }) => {
   await page.goto("/decks/gallery");
 
+  // Both games now have decks, so no filter empties the list in E2E —
+  // the empty line itself is covered by tests/gallery-index.test.ts.
+  await expect(page.locator("article")).toHaveCount(6);
+
   await page.getByRole("button", { name: "Pokémon" }).click();
-  await expect(
-    page.getByText("No decks match this filter."),
-  ).toBeVisible();
-  await expect(page.locator("article")).toHaveCount(0);
+  await expect(page.locator("article")).toHaveCount(3);
+  await expect(page.getByText("No decks match this filter.")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Magic" }).click();
   await expect(page.locator("article")).toHaveCount(3);
-  await expect(page.getByText("No decks match this filter.")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "All" }).click();
+  await expect(page.locator("article")).toHaveCount(6);
 });
 
 test("unknown gallery slug redirects to the gallery (AC-3)", async ({

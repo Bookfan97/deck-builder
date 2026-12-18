@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "cards.scryfall.io" },
       { protocol: "https", hostname: "api.scryfall.com" },
       { protocol: "https", hostname: "images.pokemontcg.io" },
+      // pokemontcg.io's own data serves some printings (Judge, POR) from
+      // this host; images.pokemontcg.io 404s those set ids.
+      { protocol: "https", hostname: "images.scrydex.com" },
     ],
   },
   turbopack: {

@@ -17,7 +17,7 @@
 
 - [x] Design it (ADR): [0001](../adr/0001-gallery-and-deck-pricing/index.md)
 - [ ] Build it: /develop prebuilt gallery and deck pricing
-  - [ ] Gallery surface: content model, CI legality gate, Showcase route, header nav, home link, game filter — covers AC-1, AC-2, AC-4, AC-9, AC-10 — **route/nav/filter/gate all built; waits on the 3 Pokémon decks (ADR task 1 partial)**
+  - [x] Gallery surface: content model, CI legality gate, Showcase route, header nav, home link, game filter — covers AC-1, AC-2, AC-4, AC-9, AC-10 — **all six decks live (3 Magic + 3 Pokémon, pokemontcg.io-verified)**
   - [x] Copy flow: gallery slug prefill into the builder — covers AC-3
   - [x] Pricing: `lib/pricing`, deck view totals and partial rendering, gallery totals, disclosure placement — covers AC-5, AC-6, AC-7, AC-11
   - [x] Resilience: source failure degradation plus Playwright coverage of gallery to copy to prefilled builder — covers AC-8

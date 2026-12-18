@@ -2,14 +2,21 @@ import type { GalleryDeck } from "./types";
 import { borosTokens } from "./boros-tokens";
 import { monoBlackMidrange } from "./mono-black-midrange";
 import { simicRamp } from "./simic-ramp";
+import { dragapultDusknoir } from "./dragapult-dusknoir";
+import { ragingBoltAncients } from "./raging-bolt-ancients";
+import { megaGardevoir } from "./mega-gardevoir";
 
 // Curated gallery content (ADR 0001). Static, typed, reviewed in the repo;
-// CI proves every deck legal via gallery.test.ts.
-// Pokémon entries (3 more) await TCGdex availability (ADR task 8 follow-up).
+// CI proves every deck legal via gallery.test.ts (6 entries: 3 Magic,
+// 3 Pokémon). Pokémon pricing stays on TCGdex (ADR task 8) and degrades
+// honestly until then.
 export const galleryDecks: GalleryDeck[] = [
   borosTokens,
   monoBlackMidrange,
   simicRamp,
+  dragapultDusknoir,
+  ragingBoltAncients,
+  megaGardevoir,
 ];
 
 export function findGalleryDeck(slug: string): GalleryDeck | undefined {

@@ -80,7 +80,7 @@ The map's forces all point the same way. Static typed files give a solo maintain
 
 Tracer Bullet slices (assumed default: no build approach is recorded in `AGENTS.md` or a scope header; end to end vertical slices chosen and noted here). No migration task exists because the confirmed data model changes no tables; the content model is the foundation task.
 
-- [ ] 1. Create the `GalleryDeck`/`GalleryCard` types and `content/gallery/` entries (six decks: 3 Magic Standard, 3 Pokémon Standard), plus a test that resolves legality live for each unique card and runs `lib/validation/` over every entry — satisfies **AC-4** — **partial: types, the live legality test, and all 3 Magic decks are done and green; the 3 Pokémon entries are blocked on TCGdex availability (see Follow-up)**
+- [x] 1. Create the `GalleryDeck`/`GalleryCard` types and `content/gallery/` entries (six decks: 3 Magic Standard, 3 Pokémon Standard), plus a test that resolves legality live for each unique card and runs `lib/validation/` over every entry — satisfies **AC-4** — **done: the Pokémon entries landed from pokemontcg.io data (ids, images, regulation marks verified live; existence checked in `gallery.test.ts`). They never needed TCGdex — only pricing (task 8) does, and the Pokémon path degrades honestly until then**
 - [x] 2. Build `/decks/gallery` rendering the Showcase layout from prototype PR #8 Variant B (no prices yet), with metadata, `ItemList` JSON LD and the sitemap entry — satisfies **AC-1**
 - [x] 3. Add the header nav (home, Gallery, Cards, Build) and the home discovery section — satisfies **AC-9**, **AC-10**
 - [x] 4. Add the client side game filter with the empty state line — satisfies **AC-2**

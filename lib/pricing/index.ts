@@ -13,9 +13,16 @@ export interface DeckPrices {
   fetchedAt: string;
 }
 
-function emptyResult(ids: string[]): DeckPrices {
-  const prices = new Map<string, number | null>();
-  for (const id of new Set(ids)) prices.set(id, null);
+async function emptyPriceRecord(
+  ids: string[],
+): Promise<{ prices: Record<string, null>; fetchedAt: string }> {
+  // Cached for the same reason as mtgPriceRecord: `new Date()` is an
+  // unstable value during prerender unless it lands inside a cache entry
+  // (the gallery page is static and hits this path for Pokémon decks).
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 86400, expire: 604800 });
+  const prices: Record<string, null> = {};
+  for (const id of new Set(ids)) prices[id] = null;
   return { prices, fetchedAt: new Date().toISOString() };
 }
 
@@ -40,7 +47,10 @@ export async function getDeckPrices(
 ): Promise<DeckPrices> {
   // Pokémon prices wait on the TCGdex client (ADR task 8, NDA-325 follow-up);
   // until then the Pokémon path degrades to the AC-6 zero coverage state.
-  if (game !== "mtg" || ids.length === 0) return emptyResult(ids);
+  if (game !== "mtg" || ids.length === 0) {
+    const { prices, fetchedAt } = await emptyPriceRecord(ids);
+    return { prices: new Map(Object.entries(prices)), fetchedAt };
+  }
 
   // Stable cache key: same id set in any order shares one entry.
   const sorted = [...new Set(ids)].sort();
@@ -48,7 +58,8 @@ export async function getDeckPrices(
     const { prices, fetchedAt } = await mtgPriceRecord(sorted);
     return { prices: new Map(Object.entries(prices)), fetchedAt };
   } catch {
-    return emptyResult(sorted);
+    const { prices, fetchedAt } = await emptyPriceRecord(sorted);
+    return { prices: new Map(Object.entries(prices)), fetchedAt };
   }
 }
 

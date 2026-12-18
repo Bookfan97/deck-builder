@@ -2,7 +2,7 @@
 
 A deck builder for trading cards — think PCPartPicker, but for TCG decks. Search a card catalog, build decks, and get instant legality validation and analysis for **Magic: The Gathering** and **Pokémon**.
 
-**Live status:** not deployed yet (Vercel account blocked pending billing review). CI is green on GitHub.
+**Live status:** not deployed yet (Vercel account blocked pending billing review). CI is billing-blocked (jobs never start — see Known gaps); the suite is verified locally instead.
 
 ## Features
 
@@ -11,17 +11,19 @@ A deck builder for trading cards — think PCPartPicker, but for TCG decks. Sear
 - **Format validation** — deck size, 4-copy limits (grouped by name, basic lands/Energy exempt), MTG per-format legality from Scryfall's `legalities`, Pokémon legality by regulation mark (H/I/J window); instant feedback while building
 - **Deck analysis** — mana curve and type/supertype balance bars
 - **Community directory** — publish a deck to `/decks/community` (validation-passing decks only) where anyone can browse, filter, and open a copy; author-only publish/unpublish/delete, no moderation queue
+- **Prebuilt gallery** — six curated Standard decks at `/decks/gallery` (3 Magic, 3 Pokémon) with game filter, ItemList JSON LD, and one-click copy into the builder
+- **Deck pricing** — deck totals and per-card prices on the deck view and gallery cards (Scryfall USD for MTG, TCGdex USD for Pokémon), 24h cached with an as-of line, honest partial and unavailable states
 - **Synergy suggestions** — surfaces Standard-legal cards matching your deck's card-text keywords
 - **Deck import** — paste any common deck list (MTGO/Arena/PTCGL/Limitless dialects), format auto-sniffed, per-line review before commit, no silent partial imports
 - **Exports** — plain text, PTCGL, JSON; round-trip-tested against the parsers
 - **Editing & sharing** — edit-token links for creators (share URLs are read-only); share image (OG/1200×630), QR code, copy link
 - **Accounts (env-gated)** — Clerk sign-in, "My decks", claim a shared deck to your profile; runs fully unauthenticated without keys
 - **Affiliate CTAs** — TCGplayer price + Buy on card pages with the required proximity disclosure
-- **Site hygiene** — sitemap/robots/OG metadata, friendly error boundary, API rate limiting, dark mode, mobile-friendly, WCAG 2.2 AA (axe-tested)
+- **Site hygiene** — sitemap/robots/OG metadata, friendly error boundary, Arcjet edge rate limiting (Shield + sliding window), dark mode, mobile-friendly, WCAG 2.2 AA (axe-tested)
 
 ## Stack
 
-Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind 4 + shadcn/ui · Drizzle + Neon Postgres · Vitest + Playwright (10 E2E specs) · GitHub Actions CI · Linear for issue tracking
+Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind 4 + shadcn/ui · Drizzle + Neon Postgres · Vitest + Playwright (14 E2E specs) · Arcjet · GitHub Actions CI · Linear for issue tracking
 
 ## Getting started
 
@@ -54,16 +56,19 @@ doppler run -- npm run dev         # http://localhost:3000 — secrets injected
 ## Project layout
 
 ```
-app/                  # routes: /cards, /decks/new, /decks/[id], /decks/[id]/edit, /api/*
-components/           # deck builder, stats, import dialog, exports
+app/                  # routes: /cards, /decks/new, /decks/[id], /decks/gallery, /decks/community, /api/*
+components/           # deck builder, stats, import dialog, exports, gallery index
+content/gallery/      # six curated deck entries (typed; CI proves legality live)
 lib/
   import/             # format-sniffing deck list parsers (MTG + PTCGL)
   validation/         # Standard-format rule engines (the correctness core)
   analysis/           # mana curve + balance
   suggestions/        # synergy keyword extraction
   export/             # text/PTCGL/JSON export dialects
+  pricing/            # 24h-cached deck price resolution (Scryfall + TCGdex)
   commerce/           # TCGplayer link builders + disclosure copy
-  api/                # Scryfall / Pokémon API clients
+  api/                # Scryfall / pokemontcg.io / TCGdex clients
+  arcjet.ts           # shared edge rate-limit + Shield client
 db/                   # Drizzle schema + migrations
 context/              # project docs: architecture, build plan, monetization strategy
 research_notes/       # deep-research source notes (see reports/)
@@ -78,7 +83,7 @@ AGENTS.md             # read this first — AI agent entry point
 
 ## Known gaps
 
-- Pokémon card APIs are degraded: pokemontcg.io is deprecated (dies 2027-03-01) and intermittently 500s/502s; TCGdex (the intended replacement) had broken TLS — migration pending (Linear NDA-285)
+- Pokémon card *search* still rides pokemontcg.io — deprecated (dies 2027-03-01) and intermittently 500s/502s. TCGdex **pricing** is already live (`lib/api/tcgdex.ts`); the remaining search/data migration is pending (Linear NDA-285)
 - Clerk keys not configured yet — sign-in, deck claiming, and publishing are built but dormant until `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`CLERK_SECRET_KEY` are set (the Clerk MCP connection is also currently unauthorized; see Linear NDA-332 for the manual key steps)
 - Pokémon Standard legality is checked by regulation mark for newly added cards; older saved cards without a captured mark stay permissive until re-edited
 - Not deployed — Vercel team account blocked pending billing review; GitHub Actions runs are billing-blocked (jobs never start), so CI has not run since the dependency bumps

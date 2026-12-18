@@ -35,6 +35,17 @@ Project-specific usage patterns for every major dependency. Read the relevant se
 - E2E asserts the *degraded* state while keys are absent; sign-in flow verification needs real keys (MCP connection was Unauthorized)
 - Modal `SignInButton` — no `/sign-in` route files needed
 
+## Arcjet (@arcjet/next v1.17)
+
+**Purpose:** edge rate limiting + attack (Shield) protection for API routes and server actions; replaces the deleted in-memory `lib/api/rate-limit.ts`.
+**Key patterns:**
+- **One shared client** in `lib/arcjet.ts` (`aj`), base rule `shield({ mode: "LIVE" })`; route rules are added with `aj.withRule(slidingWindow({ mode: "LIVE", interval: 10, max: 30 }))` so clones share the decision cache. In `@arcjet/next` 1.17 the `withRule()` result is an **object**: call `protect.protect(request)` — it is not callable directly (the older skill-doc shorthand `protect(request)` is stale)
+- **Env-gated like everything else**: `ARCJET_KEY` in `.env` (gitignored; `.env.example` has a commented stub). Without a key every decision is ERROR → fail-open, so CI and key-less builds run unprotected-but-alive; routes log `decision.reason.message` and continue
+- **Denial mapping** in routes: `reason.isRateLimit()` → 429, catch-all `isDenied()` → 403, `isErrored()` → log-and-allow (these routes send no PII)
+- **Server actions** (`app/decks/community/actions.ts`) use `protect.protect(await request())` — `request` is imported from `@arcjet/next`
+- **Remote rules**: a DRY_RUN remote rate limit (`remote_rule_01ma4znqxqettr9fnsrjm4yjr4`, sliding 30/10s, match `/api/*`) mirrors the in-code policy as a no-redeploy tuning knob — promote via MCP/console only after `get-dry-run-impact` shows traffic worth it; in-code rules already enforce LIVE
+- Verified end-to-end: hammering `/api/cards` yields 429s after the window, and `list-requests` shows `CONCLUSION_DENY / REASON_RATE_LIMIT` rows
+
 ## Tailwind CSS + shadcn/ui
 
 **Purpose:** styling and UI primitives.

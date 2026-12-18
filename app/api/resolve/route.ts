@@ -1,7 +1,11 @@
 import { getNamed } from "@/lib/api/scryfall";
 import { findByName } from "@/lib/api/pokemontcg";
 import type { Game } from "@/lib/cards/normalize";
-import { rateLimit, clientIp } from "@/lib/api/rate-limit";
+import { aj } from "@/lib/arcjet";
+import { slidingWindow } from "@arcjet/next";
+
+// Same 30 req/10s per IP budget as /api/cards (both burn upstream quota).
+const protect = aj.withRule(slidingWindow({ mode: "LIVE", interval: 10, max: 30 }));
 
 interface ResolveRequest {
   game: Game;
@@ -91,9 +95,14 @@ async function resolveOne(
 }
 
 export async function POST(request: Request) {
-  if (!rateLimit(clientIp(request))) {
-    return Response.json({ error: "Too many requests — slow down." }, { status: 429 });
+  const decision = await protect.protect(request);
+  if (decision.isDenied()) {
+    return Response.json(
+      { error: "Too many requests — slow down." },
+      { status: decision.reason.isRateLimit() ? 429 : 403 },
+    );
   }
+  if (decision.isErrored()) console.error("Arcjet:", decision.reason.message);
   let body: unknown;
   try {
     body = await request.json();

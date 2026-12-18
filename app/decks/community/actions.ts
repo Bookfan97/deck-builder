@@ -2,14 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { auth } from "@clerk/nextjs/server";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { decks } from "@/db/schema";
 import { validateDeck } from "@/lib/validation";
 import { canPublish } from "@/lib/publish";
-import { rateLimit } from "@/lib/api/rate-limit";
+import { aj } from "@/lib/arcjet";
+import { request, slidingWindow } from "@arcjet/next";
+
+// Same 30 req/10s per-IP budget as the API routes — publish/claim/withdraw
+// are form actions, so Arcjet reads the underlying request via request().
+const protect = aj.withRule(slidingWindow({ mode: "LIVE", interval: 10, max: 30 }));
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -27,12 +31,9 @@ async function currentUserId(): Promise<string | null> {
 }
 
 async function limited(): Promise<boolean> {
-  const h = await headers();
-  const ip =
-    h.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    h.get("x-real-ip") ||
-    "local";
-  return !rateLimit(ip);
+  const decision = await protect.protect(await request());
+  if (decision.isErrored()) console.error("Arcjet:", decision.reason.message);
+  return decision.isDenied();
 }
 
 // ADR 0002: publish needs edit link + sign in + owner null or self; the

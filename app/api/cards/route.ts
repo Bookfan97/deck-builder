@@ -1,12 +1,22 @@
 import { searchCards as searchMtg } from "@/lib/api/scryfall";
 import { searchCards as searchPokemon } from "@/lib/api/pokemontcg";
 import { buildSuggestQuery } from "@/lib/suggestions";
-import { rateLimit, clientIp } from "@/lib/api/rate-limit";
+import { aj } from "@/lib/arcjet";
+import { slidingWindow } from "@arcjet/next";
+
+// 30 req/10s per IP — same policy as the old in-memory limiter (3/s sustained,
+// well under Scryfall's ~10/s), now enforced at the edge across instances.
+const protect = aj.withRule(slidingWindow({ mode: "LIVE", interval: 10, max: 30 }));
 
 export async function GET(request: Request) {
-  if (!rateLimit(clientIp(request))) {
-    return Response.json({ error: "Too many requests — slow down." }, { status: 429 });
+  const decision = await protect.protect(request);
+  if (decision.isDenied()) {
+    return Response.json(
+      { error: "Too many requests — slow down." },
+      { status: decision.reason.isRateLimit() ? 429 : 403 },
+    );
   }
+  if (decision.isErrored()) console.error("Arcjet:", decision.reason.message);
   const { searchParams } = new URL(request.url);
   const q =
     searchParams.get("mode") === "suggest"

@@ -46,3 +46,4 @@ Update this file after every completed feature. Any AI agent reading this should
 - [ ] Vercel deploy — **blocked**: account-level "fair use limits" block on the Vercel team; owner must resolve in the Vercel dashboard, then `vercel link` + `vercel env add DATABASE_URL production` + `vercel --prod`
 - [ ] Monitoring + error tracking (pending a deploy target)
 - [x] Final E2E QA — 39 unit + 10 E2E green locally and in CI
+- [x] Arcjet API protection — `@arcjet/next` on `/api/cards`, `/api/resolve`, and community actions (replaces in-memory limiter); Shield LIVE + sliding 30/10s per IP; DRY_RUN remote rule staged; 429s verified live + in console

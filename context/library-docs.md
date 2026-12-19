@@ -57,20 +57,17 @@ Project-specific usage patterns for every major dependency. Read the relevant se
 **Key pattern:** `searchCards(query)` → `/cards/search?q=`, `getCard(id)`, `getNamed(name, {set, collector})` (set+collector → exact → fuzzy fallback with `approximate`/`setHonored` flags). Empty query → `[]`, 404 → `[]`/`null`, errors throw.
 **Constraints:** **custom `User-Agent` required** (default library UAs get 400 `generic_user_agent` — see `HEADERS` in `lib/api/scryfall.ts`); free, no key; responses cached via `next: { revalidate }` (1h search, 24h card). Card objects carry `legalities` (per-format, captured into deck cards), `prices.usd`, `tcgplayer_id`.
 
-## pokemontcg.io API (Pokémon)
+## TCGdex (Pokémon card source + prices)
 
-**Purpose:** Pokémon card search/detail — **DEGRADED, migration pending**.
-**Key pattern:** queries must be field-scoped and quoted: `q=name:"pikachu"` — bare terms and wildcards 500; custom `User-Agent` required (default/curl UAs 500 too).
-**Constraints:** **deprecated — keys die 2027-03-01; service has been returning 500s/timeouts consistently.** Target replacement: TCGdex (free, no key, MIT data) — its **search/migration** is tracked in Linear NDA-285; its **prices** are already live via `lib/api/tcgdex.ts` (see below). Until migration: surface the friendly error state, never retry aggressively.
-
-## TCGdex (Pokémon prices)
-
-**Purpose:** USD market prices for Pokémon cards — `lib/api/tcgdex.ts` (ADR 0001 task 8).
+**Purpose:** the single Pokémon upstream — search, card detail, import name-resolution and USD prices (`lib/api/tcgdex.ts`; ADR 0003 card source, ADR 0001 task 8 prices). pokemontcg.io was retired 2026-12-18 (client and key deleted).
 **Key patterns:**
 - Host is **`https://api.tcgdex.net/v2/en`** — no auth, no key. The `.dev` host answers `404 page not found` for every route; that dead host is what the old "TCGdex is down / self-signed cert" block was probing
-- Lookup `GET /cards/{id}`, id derived from the pokemontcg.io id by `toTcgdexId()`: set segment zero-pads (`me1`→`me01`), `pt` becomes a decimal (`sv6pt5`→`sv06.5`), letter-only sets pass through (`sve`), localId pads to 3 digits (`sv06.5-018`, not `-18`); explicit overrides for `zsv10pt5`→`sv10.5b` and `30c`→`30th`. Unmappable shape → null price, never a throw
-- Price = `pricing.tcgplayer.normal.marketPrice`, `holofoil.marketPrice` fallback (USD). 404 and pricing-less cards (basic energies) are legitimate nulls; any other failure throws so the 24h `use cache` entry never caches an outage as "everything is free"
-- Max **5 requests in flight** (ADR task 8); the pricing layer's 24h cache is the local caching their FAQ asks for
+- **Search** (`searchCards`): `GET /cards?name=<q>` is a case-insensitive substring filter with `pagination:itemsPerPage` (unknown params silently return `[]` — including `limit`). The endpoint returns **CardBrief only** (`{id, localId, name, image}`), so the client hydrates full cards per id (max 5 in flight, fetch-cached 1h/24h) and attaches PTCGL set codes — card objects and the `/sets` **list** both lack `abbreviation.official`; only `/sets/{id}` has it, so each distinct set is fetched on demand
+- **Lookup by id**: `toTcgdexId()` is **dual-shape** (ADR 0003): unpadded pokemontcg set segments map forward (`me1`→`me01`, `sv6pt5`→`sv06.5`), already-TCGdex forms pass through, localId always pads to 3 digits; overrides for `zsv10pt5`→`sv10.5b` and `30c`→`30th`. Unmappable shape → null (unpriced / notFound), never a throw
+- **Import resolve** (`findByName`): laxist name search, case-insensitive exact-name filter, requested PTCGL set-code preference with the `setHonored` flag — mirrors the retired pokemontcg semantics
+- **Detail** (`getCard`): dual-shape id → `/cards/{id}`; 404/unmappable → null; TCGdex serves **one** extension-less image URL (append `.png`) and **numeric** `hp`
+- Price = `pricing.tcgplayer.normal.marketPrice`, `holofoil.marketPrice` fallback (USD). 404 and pricing-less cards (basic energies — which also have **no images**; their rows keep stored pokemontcg URLs) are legitimate nulls; any other failure throws so the 24h `use cache` entry never caches an outage as "everything is free"
+- Max **5 requests in flight** (ADR task 8 policy, all paths); the pricing layer's 24h cache is the local caching their FAQ asks for
 - Endpoint research + live-verified shapes: `research_notes/Pre-built decks and deck pricing/Pokemon price source.md` (branch `research/pokemon-price-source`)
 
 ## qrcode

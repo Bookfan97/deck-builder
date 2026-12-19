@@ -8,7 +8,7 @@
 | Language | TypeScript (strict) | Type safety across the app |
 | Styling | Tailwind CSS + shadcn/ui | Utility styling, component primitives |
 | Database | Neon Postgres + Drizzle ORM | Deck storage |
-| Card data | Scryfall API (MTG), pokemontcg.io (Pokémon search), TCGdex (Pokémon prices) | External card catalogs |
+| Card data | Scryfall API (MTG), TCGdex (Pokémon cards + prices) | External card catalogs |
 | Security | Arcjet (env-gated `ARCJET_KEY`) | Edge rate limiting + Shield on API routes and actions |
 | Auth | Clerk (env-gated: sign-in, deck ownership, claim flow; runs fully unauthenticated until `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`CLERK_SECRET_KEY` are set) | — |
 | Testing | Vitest (unit), Playwright (E2E) | Test suite |
@@ -29,7 +29,7 @@ deck-builder/
 │   ├── validation/       # deck rule engines (MTG, Pokémon)
 │   ├── suggestions/      # synergy keyword extraction
 │   ├── pricing/          # 24h-cached deck price resolution
-│   └── api/              # external card API clients (Scryfall, pokemontcg.io, TCGdex)
+│   └── api/              # external card API clients (Scryfall, TCGdex)
 ├── db/                   # Drizzle schema + migrations
 ├── context/              # project context documents (this folder)
 ├── docs/agents/          # issue tracker config
@@ -47,8 +47,7 @@ deck-builder/
 ## External Services
 
 - **Scryfall API** — MTG card data and prices (free, no key required, rate-limited)
-- **pokemontcg.io API** — Pokémon card search (key optional; deprecated, dies 2027-03-01 — migration tracked in NDA-285)
-- **TCGdex** — Pokémon prices (free, no key, MIT data; `api.tcgdex.net`)
+- **TCGdex** — Pokémon card search, detail, import resolution and prices (free, no key, MIT data; `api.tcgdex.net`; ADR 0003 — pokemontcg.io retired)
 - **Arcjet** — edge rate limiting and attack shielding (`ARCJET_KEY`, env-gated)
 - **Neon** — Postgres database
 - **Linear** — issue tracking

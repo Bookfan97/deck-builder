@@ -67,7 +67,7 @@ lib/
   export/             # text/PTCGL/JSON export dialects
   pricing/            # 24h-cached deck price resolution (Scryfall + TCGdex)
   commerce/           # TCGplayer link builders + disclosure copy
-  api/                # Scryfall / pokemontcg.io / TCGdex clients
+  api/                # Scryfall + TCGdex clients
   arcjet.ts           # shared edge rate-limit + Shield client
 db/                   # Drizzle schema + migrations
 context/              # project docs: architecture, build plan, monetization strategy
@@ -83,7 +83,7 @@ AGENTS.md             # read this first — AI agent entry point
 
 ## Known gaps
 
-- Pokémon card *search* still rides pokemontcg.io — deprecated (dies 2027-03-01) and intermittently 500s/502s. TCGdex **pricing** is already live (`lib/api/tcgdex.ts`); the remaining search/data migration is pending (Linear NDA-285)
+- Pre-migration Pokémon decks still carry `images.pokemontcg.io` / `images.scrydex.com` image URLs (kept allowlisted per ADR 0003) — they render until those hosts die, then stored images go stale
 - Clerk keys not configured yet — sign-in, deck claiming, and publishing are built but dormant until `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`CLERK_SECRET_KEY` are set (the Clerk MCP connection is also currently unauthorized; see Linear NDA-332 for the manual key steps)
 - Pokémon Standard legality is checked by regulation mark for newly added cards; older saved cards without a captured mark stay permissive until re-edited
 - Not deployed — Vercel team account blocked pending billing review; GitHub Actions runs are billing-blocked (jobs never start), so CI has not run since the dependency bumps

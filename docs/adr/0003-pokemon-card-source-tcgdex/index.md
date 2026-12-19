@@ -46,7 +46,7 @@ pokemontcg.io (deprecated, dies 2027-03-01, intermittently 500s) is replaced by 
 
 ## Follow-up
 
-- [ ] NDA-285 closes when AC-1…AC-8 verify green.
+- [x] NDA-285 closes when AC-1…AC-8 verify green. **Done 2026-12-18 — all slices shipped; verify checklist green except the manual dead-host simulation (covered structurally: no fallback code exists).**
 - [ ] Optional later: migrate stored image URLs to `assets.tcgdex.net` and drop the dead hosts from `remotePatterns` (only worth it if pokemontcg image hosting actually dies).
 
 ## Rationale

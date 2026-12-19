@@ -12,7 +12,7 @@ External card APIs first, deck logic second: wire real card data into a working 
 - Deferred tooling (chosen at init, needs the scaffold first): TanStack Oracles setup (`oracles-setup`) and the `verify-deck-builder` skill (`create-verification-skill`) — both require a runnable app + package.json. Impeccable is already configured (`.impeccable/config.json`).
 - Set up Neon Postgres + Drizzle, initial migration (decks table)
 - Set up Vitest + Playwright, CI, conventional commits
-- API clients for Scryfall (MTG) and pokemontcg.io (Pokémon) with Postgres caching
+- API clients for Scryfall (MTG) and TCGdex (Pokémon — pokemontcg.io retired per ADR 0003) with Next fetch caching
 - Dark mode theming foundation
 
 ---
@@ -39,7 +39,7 @@ External card APIs first, deck logic second: wire real card data into a working 
 ## Phase 4 — Launch
 
 - Deploy to Vercel, production environment variables
-- Pokémon card source migration: pokemontcg.io → TCGdex (ADR 0003; Linear NDA-285 → slices NDA-333…337)
+- Pokémon card source migration: pokemontcg.io → TCGdex (ADR 0003; Linear NDA-285 → slices NDA-333…337) — **done**, pokemontcg client deleted
 - Monitoring + error tracking
 - Final QA: E2E happy paths for both games
 

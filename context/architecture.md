@@ -23,12 +23,15 @@
 deck-builder/
 ├── app/                  # Next.js App Router routes
 │   ├── cards/            # catalog search + detail
-│   └── decks/            # deck builder + deck view
+│   ├── decks/            # deck builder + deck view
+│   ├── pro/              # /pro pricing + checkout/portal server actions (ADR 0004)
+│   └── api/webhooks/paddle/  # Paddle webhook — the only writer of `subscriptions`
 ├── components/           # shared UI components
 ├── lib/                  # business logic
 │   ├── validation/       # deck rule engines (MTG, Pokémon)
 │   ├── suggestions/      # synergy keyword extraction
 │   ├── pricing/          # 24h-cached deck price resolution
+│   ├── billing/          # entitlement (isPro), Paddle webhook/checkout/portal, free deck cap
 │   └── api/              # external card API clients (Scryfall, TCGdex)
 ├── db/                   # Drizzle schema + migrations
 ├── context/              # project context documents (this folder)
@@ -48,6 +51,7 @@ deck-builder/
 
 - **Scryfall API** — MTG card data and prices (free, no key required, rate-limited)
 - **TCGdex** — Pokémon card search, detail, import resolution and prices (free, no key, MIT data; `api.tcgdex.net`; ADR 0003 — pokemontcg.io retired)
+- **Paddle** (merchant of record) — Pro subscriptions, env-gated (`PADDLE_*`); checkout transaction created server-side, **webhook is the sole source of truth** for the `subscriptions` entitlement row, Customer Portal is Paddle-hosted (ADR 0004)
 - **Arcjet** — edge rate limiting and attack shielding (`ARCJET_KEY`, env-gated)
 - **Neon** — Postgres database
 - **Linear** — issue tracking

@@ -18,12 +18,13 @@ A deck builder for trading cards — think PCPartPicker, but for TCG decks. Sear
 - **Exports** — plain text, PTCGL, JSON; round-trip-tested against the parsers
 - **Editing & sharing** — edit-token links for creators (share URLs are read-only); share image (OG/1200×630), QR code, copy link
 - **Accounts (env-gated)** — Clerk sign-in, "My decks", claim a shared deck to your profile; runs fully unauthenticated without keys
+- **Pro (env-gated, dormant until Paddle is configured)** — `/pro` checkout via Paddle, entitlement written only by a signature-verified webhook, free accounts keep 5 saved decks (Pro unlimited), Paddle-hosted Customer Portal; runs fully without `PADDLE_*` keys (ADR 0004)
 - **Affiliate CTAs** — TCGplayer price + Buy on card pages with the required proximity disclosure
 - **Site hygiene** — sitemap/robots/OG metadata, friendly error boundary, Arcjet edge rate limiting (Shield + sliding window), dark mode, mobile-friendly, WCAG 2.2 AA (axe-tested)
 
 ## Stack
 
-Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind 4 + shadcn/ui · Drizzle + Neon Postgres · Vitest + Playwright (14 E2E specs) · Arcjet · GitHub Actions CI · Linear for issue tracking
+Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind 4 + shadcn/ui · Drizzle + Neon Postgres · Vitest + Playwright (15 E2E spec files) · Arcjet · GitHub Actions CI · Linear for issue tracking
 
 ## Getting started
 
@@ -56,7 +57,7 @@ doppler run -- npm run dev         # http://localhost:3000 — secrets injected
 ## Project layout
 
 ```
-app/                  # routes: /cards, /decks/new, /decks/[id], /decks/gallery, /decks/community, /api/*
+app/                  # routes: /cards, /decks/new, /decks/[id], /decks/gallery, /decks/community, /pro, /api/*
 components/           # deck builder, stats, import dialog, exports, gallery index
 content/gallery/      # six curated deck entries (typed; CI proves legality live)
 lib/
@@ -66,6 +67,7 @@ lib/
   suggestions/        # synergy keyword extraction
   export/             # text/PTCGL/JSON export dialects
   pricing/            # 24h-cached deck price resolution (Scryfall + TCGdex)
+  billing/            # Pro entitlement, Paddle webhook/checkout/portal, free deck cap
   commerce/           # TCGplayer link builders + disclosure copy
   api/                # Scryfall + TCGdex clients
   arcjet.ts           # shared edge rate-limit + Shield client
@@ -84,6 +86,7 @@ AGENTS.md             # read this first — AI agent entry point
 ## Known gaps
 
 - Pre-migration Pokémon decks still carry `images.pokemontcg.io` / `images.scrydex.com` image URLs (kept allowlisted per ADR 0003) — they render until those hosts die, then stored images go stale
+- Pro billing is built and fixture-tested but **never run live**: it needs a Paddle sandbox account (prices, API key, client token, webhook secret), Clerk keys, and a deployed webhook URL. The free-deck cap's concurrency guard also still needs a live Neon check (see ADR 0004 `verify.md`)
 - Clerk keys not configured yet — sign-in, deck claiming, and publishing are built but dormant until `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`CLERK_SECRET_KEY` are set (the Clerk MCP connection is also currently unauthorized; see Linear NDA-332 for the manual key steps)
 - Pokémon Standard legality is checked by regulation mark for newly added cards; older saved cards without a captured mark stay permissive until re-edited
 - Not deployed — Vercel team account blocked pending billing review; GitHub Actions runs are billing-blocked (jobs never start), so CI has not run since the dependency bumps

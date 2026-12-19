@@ -4,7 +4,6 @@ import { applyEvent, isPro, type SubscriptionEvent, type SubscriptionRow } from 
 // ADR 0004 AC-2/AC-3: the merge rule is pure so idempotency and no-regression
 // are provable without a database; the webhook slice wires it to real events.
 
-const T0 = new Date("2026-12-19T10:00:00Z");
 const T1 = new Date("2026-12-19T11:00:00Z");
 const T2 = new Date("2026-12-19T12:00:00Z");
 

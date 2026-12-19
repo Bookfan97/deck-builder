@@ -70,6 +70,13 @@ Project-specific usage patterns for every major dependency. Read the relevant se
 - Max **5 requests in flight** (ADR task 8 policy, all paths); the pricing layer's 24h cache is the local caching their FAQ asks for
 - Endpoint research + live-verified shapes: `research_notes/Pre-built decks and deck pricing/Pokemon price source.md` (branch `research/pokemon-price-source`)
 
+## Paddle (@paddle/paddle-node-sdk 3.x) — billing (ADR 0004)
+- **Webhook-only use so far**: `lib/billing/paddle-webhook.ts` verifies with `new Webhooks().isSignatureValid(rawBody, secret, header)` (HMAC over `ts:body`, 5s tolerance, constant-time compare). Read the raw body with `request.text()` — never re-serialize.
+- **Gotcha**: the SDK registers its crypto provider only when a `Paddle` client is constructed. Without an API key call `NodeRuntime.initialize()` once, or `isSignatureValid` silently returns `false` for *every* payload.
+- **Gotcha**: `isSignatureValid` *throws* on a malformed header (missing `ts`/`h1`) instead of returning false — catch it. Don't use `unmarshal()`: its entity constructors throw on payload drift, which would turn a correctly signed event into a retry loop. Parse the raw snake_case JSON ourselves.
+- Respond 2xx for anything verified (unknown events included); non-2xx makes Paddle retry. Only a failed write returns 500.
+- Env: `PADDLE_WEBHOOK_SECRET` (absent → endpoint 503, billing dormant).
+
 ## qrcode
 
 **Purpose:** share-link QR codes on the deck view (`components/share-buttons.tsx`).

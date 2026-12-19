@@ -75,7 +75,10 @@ Project-specific usage patterns for every major dependency. Read the relevant se
 - **Gotcha**: the SDK registers its crypto provider only when a `Paddle` client is constructed. Without an API key call `NodeRuntime.initialize()` once, or `isSignatureValid` silently returns `false` for *every* payload.
 - **Gotcha**: `isSignatureValid` *throws* on a malformed header (missing `ts`/`h1`) instead of returning false — catch it. Don't use `unmarshal()`: its entity constructors throw on payload drift, which would turn a correctly signed event into a retry loop. Parse the raw snake_case JSON ourselves.
 - Respond 2xx for anything verified (unknown events included); non-2xx makes Paddle retry. Only a failed write returns 500.
-- Env: `PADDLE_WEBHOOK_SECRET` (absent → endpoint 503, billing dormant).
+- Env: `PADDLE_WEBHOOK_SECRET` (absent → endpoint 503, billing dormant). All env reads live in `lib/billing/checkout.ts` (`billingConfig()`, `webhookSecret()`).
+- **Checkout**: server action `startCheckoutAction` creates the transaction with `new Paddle(key, {environment}).transactions.create({items:[{priceId, quantity:1}], customData:{user_id}})`; the browser only receives the `txn_…` id and calls `Paddle.Checkout.open({transaction_id})`. `user_id` comes from `auth()`, never from client input (webhook trusts it).
+- **Paddle.js** is loaded from `https://cdn.paddle.com/paddle/v2/paddle.js` via `next/script` (no npm dep): `Paddle.Environment.set(env)` then `Paddle.Initialize({token})`. Sandbox is the default; only `NEXT_PUBLIC_PADDLE_ENV=production` charges real cards.
+- `/pro` is dormant unless API key + client token + both price ids are set; the success URL (`/pro?checkout=complete`) only shows a message.
 
 ## qrcode
 

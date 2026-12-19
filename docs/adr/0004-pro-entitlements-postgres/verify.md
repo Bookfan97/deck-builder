@@ -7,9 +7,9 @@ Run after the billing-core slices land. Maps to AC-1…AC-6 in `index.md`.
 - [ ] `npm test` green — webhook signature fixtures (valid accept / tampered reject / stale-timestamp reject), idempotent event replay, `isPro` helper, cap-count logic _(webhook + replay + `isPro` done in NDA-339/340; cap-count logic lands with NDA-342)_
 - [ ] `npx playwright test` green — **dormant-state specs**: no `/pro` checkout affordance, no cap enforcement, no portal link while `PADDLE_*` is absent (repo env-gating pattern)
 - [ ] `npm run lint && npm run build` green
-- [ ] **AC-4 grep**: no Paddle env var read outside the billing modules; no card-data handling anywhere (portal-only)
-- [ ] **Attribution**: NDA-341 must create the transaction server-side with `custom_data.user_id`; the client never supplies customData (webhook trusts it, guarded by `canReplaceByUser`)
-- [ ] **AC-5**: checkout server action unit test asserts signed-in requirement + `custom_data.user_id` present in the created transaction request
+- [x] **AC-4 grep**: no Paddle env var read outside the billing modules; no card-data handling anywhere (portal-only)
+- [x] **Attribution**: NDA-341 creates the transaction server-side with `custom_data.user_id`; the client never supplies customData (webhook trusts it, guarded by `canReplaceByUser`)
+- [x] **AC-5**: checkout server action unit test asserts signed-in requirement + `custom_data.user_id` present in the created transaction request
 
 ## Live (blocked on HITL prerequisites — Paddle sandbox, Clerk keys, deployed URL)
 

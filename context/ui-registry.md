@@ -110,3 +110,10 @@ Living document. Updated after every component is built. Read before building an
 - Plain HTML `<form method="get">` — no client JS required
 - Input: `flex-1 min-w-48 rounded-md border px-3 py-2 text-sm`
 - Select/button: `rounded-md border px-2 py-2 text-sm` / `rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground`
+
+### /pro page + checkout panel (`app/pro/page.tsx`, `components/checkout-panel.tsx`)
+
+- Page: `mx-auto max-w-3xl px-4 py-8`; `h1 mb-2 text-2xl font-semibold`; benefits `ul space-y-2 text-sm`; "coming later" line `text-muted-foreground`
+- Status messages `text-sm` with `role="status"` (`text-success`); errors `text-destructive` with `role="alert"`
+- Dormant (no Paddle env): single `text-muted-foreground text-sm` line, no checkout markup at all
+- `CheckoutPanel` (client): `Button` default for monthly, `variant="outline"` for annual, disabled until Paddle.js is ready; signed-out shows Clerk `SignInButton mode="modal"` wrapping a `Button`

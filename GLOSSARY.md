@@ -47,3 +47,23 @@ _Avoid_: set id (that term means the source-native id)
 **Card source**:
 The upstream API serving Pokémon search, card detail, and import name-resolution — TCGdex since ADR 0003. Distinct from the price source (also TCGdex, decided in ADR 0001 task 8); both are TCGdex but the roles are separate.
 _Avoid_: pokemontcg (the retired source)
+
+**Entitlement**:
+The stored fact that an account has Pro; the only thing that gates paid features (unlimited cloud decks, deck history, deep analysis, ad-free). Written exclusively by the Paddle webhook (webhook-as-truth), read via the `isPro` helper.
+_Avoid_: subscription status (Paddle's raw field — not the same until the webhook has written it)
+
+**Free cloud-deck cap**:
+The five saved-decks-at-a-time limit on free accounts. Capacity, not one of the five guaranteed free verbs — building, searching, validating, analyzing, and sharing stay unlimited.
+_Avoid_: deck limit (too broad — share links and gallery copies are unlimited)
+
+**Webhook-as-truth**:
+The rule that only the Paddle webhook grants or revokes an entitlement; the checkout success URL and Paddle's own UI prove nothing (NDA-278).
+_Avoid_: payment confirmed (the success URL is not confirmation)
+
+**Transaction (checkout)**:
+Paddle's server-created checkout object; the client opens the Paddle.js overlay with its id. The strategy doc's "Checkout Session" means this.
+_Avoid_: checkout session (Stripe's term)
+
+**Customer Portal**:
+Paddle's hosted page where subscribers cancel or change payment methods; the app only links to it and never handles card data itself.
+_Avoid_: billing page (ours is the `/pro` sales page; the portal is Paddle's)

@@ -8,7 +8,8 @@ Update this file after every completed feature. Any AI agent reading this should
 
 **Phase:** Phase 2 — Core Features
 **Last completed:** Pokémon card source migration (ADR 0003): pokemontcg.io → TCGdex for search, detail, import resolve and prices — dual-shape id converter, hydrated CardBrief search, gallery converted to TCGdex ids/images, client + key deleted; slices NDA-333…337 all done, 131 unit / 39 E2E green. (Earlier: community publishing ADR 0002; Pokémon regulation-mark legality NDA-311; signed-in flows dormant until Clerk keys NDA-332.)
-**Next:** clear an external gate (Vercel unblock, GitHub Actions billing, Impact application, Clerk keys) — both scope features and the card-source migration are complete
+**Planned:** Pro subscriptions billing core (ADR 0004; Linear epic NDA-338 → slices NDA-339…343) — entitlement table + Paddle webhook + `/pro` checkout + 5-deck cap; slices 1/2/5 fixture-verifiable AFK, 3/4 HITL (need Paddle sandbox + Clerk keys + deploy)
+**Next:** NDA-339 (entitlement foundation — startable immediately), or clear an external gate (Vercel unblock, GitHub Actions billing, Clerk keys, Impact application)
 
 ---
 

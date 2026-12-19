@@ -47,6 +47,7 @@ External card APIs first, deck logic second: wire real card data into a working 
 
 ## Post-launch roadmap
 
+- Pro subscriptions billing core: Paddle checkout + webhook entitlements + 5-deck free cap (ADR 0004; Linear NDA-338 → slices NDA-339…343) — activates when users exist; live verification needs Paddle sandbox + Clerk keys + deploy
 - Accounts (auth) — save decks to a user profile
 - More formats beyond Standard
 - More games

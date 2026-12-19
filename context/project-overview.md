@@ -22,19 +22,23 @@ TCG players (MTG and Pokémon) who build or tune decks — from casual players c
 
 - `/` — home / landing
 - `/cards` — card catalog search & browse
-- `/cards/[id]` — card detail
+- `/cards/[game]/[id]` — card detail (prices, Buy CTA, disclosure)
 - `/decks/new` — deck builder (search + add to deck)
-- `/decks/[id]` — saved/shared deck view with analysis
+- `/decks/[id]` — saved/shared deck view with analysis, pricing, export
+- `/decks/gallery` — six curated pre-built decks with copy-to-builder
+- `/decks/community` — published community directory with filters
 - Deck analysis panel: legality checks, curve/balance, combo suggestions
-
----
 
 ## Key Features
 
-- Card search across MTG and Pokémon catalogs (external APIs)
+- Card search across MTG and Pokémon catalogs (Scryfall + TCGdex)
 - Deck builder: fast search, add/remove cards, deck list management
-- Standard-format deck validation (deck size, copies per card, format legality)
+- Standard/Pioneer/Modern (MTG) and Standard (Pokémon) validation
 - Deck analysis: card type balance, mana/energy curve
 - Combo suggestions: surface cards that synergize with the current deck
-- Shareable decks (URL-based at launch; accounts later)
+- Import (MTGO/Arena/PTCGL/Limitless dialects) and export (text, PTCGL, JSON)
+- Shareable decks (URL-based; edit-token links) + optional accounts (Clerk, env-gated)
+- Prebuilt gallery and deck pricing (Scryfall USD / TCGdex USD, honest partials)
+- Community publishing (validation-gated, author-controlled)
+- Affiliate CTAs with FTC proximity disclosure
 - Dark mode, mobile-friendly UI

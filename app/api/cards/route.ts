@@ -1,5 +1,5 @@
 import { searchCards as searchMtg } from "@/lib/api/scryfall";
-import { searchCards as searchPokemon } from "@/lib/api/pokemontcg";
+import { searchCards as searchPokemon } from "@/lib/api/tcgdex";
 import { buildSuggestQuery } from "@/lib/suggestions";
 import { aj } from "@/lib/arcjet";
 import { slidingWindow } from "@arcjet/next";

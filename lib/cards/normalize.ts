@@ -60,22 +60,47 @@ export function toResult(card: Record<string, unknown>, game: Game): NormalizedC
       collectorNumber: c.collector_number,
     };
   }
+  // TCGdex card (ADR 0003): category/stage/suffix/trainerType/energyType
+  // reconstruct the subtitle shape the app and PTCGL export depend on.
   const c = card as {
     id: string;
     name: string;
-    supertype: string;
-    subtypes: string[];
-    images: { small: string };
-    set?: { ptcgoCode?: string };
-    regulationMark?: string;
+    category?: string;
+    stage?: string | null;
+    suffix?: string | null;
+    trainerType?: string | null;
+    energyType?: string | null;
+    rarity?: string | null;
+    regulationMark?: string | null;
+    image?: string;
+    localId?: string;
+    set?: { abbreviation?: { official?: string } };
   };
+  // "Pokemon" carries no accent on TCGdex, but export's section head must be
+  // exactly "Pokémon" (PTCGL_ORDER). MEGA is not encoded on TCGdex cards —
+  // MEG suffixes render as plain "ex" (cosmetic only; no rule reads it).
+  const head = c.category === "Pokemon" ? "Pokémon" : c.category ?? "Trainer";
+  const parts = [head];
+  if (c.category === "Pokemon") {
+    if (c.stage) parts.push(c.stage.replace(/^Stage(\d)$/, "Stage $1"));
+    if (c.suffix) parts.push(c.suffix);
+  } else if (c.category === "Trainer") {
+    if (c.trainerType) parts.push(c.trainerType);
+    if (c.rarity?.startsWith("ACE SPEC")) parts.push("ACE SPEC");
+  } else if (c.energyType) {
+    // TCGdex marks basic energies "Normal", specials carry their own name.
+    parts.push(c.energyType === "Normal" ? "Basic" : c.energyType);
+  }
   return {
     id: c.id,
     name: c.name,
-    subtitle: [c.supertype, ...c.subtypes].join(" — "),
-    image: c.images.small,
-    basicEnergy: c.supertype === "Energy" && c.subtypes.includes("Basic"),
-    set: c.set?.ptcgoCode,
+    subtitle: parts.join(" — "),
+    image: c.image ? `${c.image}.png` : undefined,
+    // Only "Special" is special: a missing energyType must not disqualify a
+    // legal 12-basic-energy deck from the 4-copy exemption.
+    basicEnergy: c.category === "Energy" && c.energyType !== "Special",
+    set: c.set?.abbreviation?.official,
+    collectorNumber: c.localId?.replace(/^0+(?=\d)/, ""),
     regulationMark:
       typeof c.regulationMark === "string" ? c.regulationMark : undefined,
   };

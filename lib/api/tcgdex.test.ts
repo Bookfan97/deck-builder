@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { toTcgdexId, getUsdPrices } from "./tcgdex";
+import { toTcgdexId, getUsdPrices, searchCards, findByName } from "./tcgdex";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -97,5 +97,115 @@ describe("getUsdPrices", () => {
     expect(out.get("bad-id")).toBeNull();
     expect(out.get("sv6-130")).toBe(1);
     expect(spy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("searchCards (ADR 0003 AC-1)", () => {
+  const briefs = [
+    { id: "sv05-123", localId: "123", name: "Raging Bolt ex", image: "x" },
+    { id: "sv06-130", localId: "130", name: "Dragapult ex", image: "y" },
+  ];
+  const full = (id: string, name: string, setId: string) => ({
+    id,
+    name,
+    category: "Pokemon",
+    stage: "Basic",
+    suffix: "ex",
+    image: `https://assets.tcgdex.net/${id}`,
+    localId: id.split("-")[1],
+    set: { id: setId, name: setId },
+  });
+
+  function mockAll() {
+    return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/cards?")) return Response.json(briefs);
+      if (url.includes("/cards/sv05-123"))
+        return Response.json(full("sv05-123", "Raging Bolt ex", "sv05"));
+      if (url.includes("/cards/sv06-130"))
+        return Response.json(full("sv06-130", "Dragapult ex", "sv06"));
+      if (url.includes("/sets/sv05"))
+        return Response.json({ id: "sv05", abbreviation: { official: "TEF" } });
+      if (url.includes("/sets/sv06"))
+        return Response.json({ id: "sv06", abbreviation: { official: "TWM" } });
+      return new Response(null, { status: 404 });
+    });
+  }
+
+  it("returns [] without fetching on a blank query", async () => {
+    const spy = vi.spyOn(globalThis, "fetch");
+    expect(await searchCards("   ")).toEqual([]);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("hydrates CardBriefs and attaches PTCGL set codes in brief order", async () => {
+    mockAll();
+    const out = await searchCards("raging bolt");
+    expect(out.map((c) => c.id)).toEqual(["sv05-123", "sv06-130"]);
+    expect(out[0].set?.abbreviation?.official).toBe("TEF");
+    expect(out[1].set?.abbreviation?.official).toBe("TWM");
+  });
+
+  it("caps the search at SEARCH_RESULT_LIMIT and throws on upstream errors", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(null, { status: 503 }),
+    );
+    await expect(searchCards("pikachu")).rejects.toThrow("TCGdex 503");
+  });
+});
+
+describe("findByName (deck import)", () => {
+  const printings = [
+    { id: "sv05-123", name: "Raging Bolt ex" },
+    { id: "sv04-123", name: "Raging Bolt ex" },
+    { id: "sv05-99", name: "Raging Bolt" }, // substring hit, not exact
+  ];
+  const fullCard = (id: string, setId: string) => ({
+    id,
+    name: "Raging Bolt ex",
+    category: "Pokemon",
+    set: { id: setId },
+  });
+
+  function mockAll() {
+    return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/cards?")) return Response.json(printings);
+      if (url.includes("/cards/sv05-123"))
+        return Response.json(fullCard("sv05-123", "sv05"));
+      if (url.includes("/cards/sv04-123"))
+        return Response.json(fullCard("sv04-123", "sv4"));
+      if (url.includes("/sets/sv05"))
+        return Response.json({ id: "sv05", abbreviation: { official: "TEF" } });
+      if (url.includes("/sets/sv4"))
+        return Response.json({ id: "sv4", abbreviation: { official: "PAR" } });
+      return new Response(null, { status: 404 });
+    });
+  }
+
+  it("filters to exact names and honors the requested set code", async () => {
+    mockAll();
+    const hit = await findByName("raging bolt ex", "TEF");
+    expect(hit?.setHonored).toBe(true);
+    expect(hit?.card.id).toBe("sv05-123");
+    expect(hit?.card.set?.abbreviation?.official).toBe("TEF");
+  });
+
+  it("returns the first exact match when the set is absent or unknown", async () => {
+    mockAll();
+    const noSet = await findByName("Raging Bolt ex");
+    expect(noSet?.setHonored).toBe(false);
+    expect(noSet?.card.id).toBe("sv05-123");
+
+    const wrongSet = await findByName("Raging Bolt ex", "ZZZ");
+    expect(wrongSet?.setHonored).toBe(false);
+    expect(wrongSet?.card.id).toBe("sv05-123");
+  });
+
+  it("returns null when no exact name matches", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json([{ id: "sv05-1", name: "Something Else" }]),
+    );
+    expect(await findByName("Raging Bolt ex")).toBeNull();
   });
 });

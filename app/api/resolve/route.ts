@@ -1,5 +1,5 @@
 import { getNamed } from "@/lib/api/scryfall";
-import { findByName } from "@/lib/api/pokemontcg";
+import { findByName } from "@/lib/api/tcgdex";
 import type { Game } from "@/lib/cards/normalize";
 import { aj } from "@/lib/arcjet";
 import { slidingWindow } from "@arcjet/next";

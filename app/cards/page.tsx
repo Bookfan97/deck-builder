@@ -2,7 +2,8 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { searchCards as searchMtg } from "@/lib/api/scryfall";
-import { searchCards as searchPokemon } from "@/lib/api/pokemontcg";
+import { searchCards as searchPokemon } from "@/lib/api/tcgdex";
+import { toResult } from "@/lib/cards/normalize";
 
 type SearchParams = Promise<{ q?: string; game?: string }>;
 
@@ -45,12 +46,7 @@ export default async function CardsPage({
               subtitle: c.type_line,
               image: c.image_uris?.small,
             }))
-          : (await searchPokemon(q)).map((c) => ({
-              id: c.id,
-              name: c.name,
-              subtitle: [c.supertype, ...c.subtypes].join(" — "),
-              image: c.images.small,
-            }));
+          : (await searchPokemon(q)).map((c) => toResult(c, "pokemon"));
     } catch {
       error = "Card search failed — the data service may be unavailable. Try again shortly.";
     }

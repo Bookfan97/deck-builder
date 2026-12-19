@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
       // pokemontcg.io's own data serves some printings (Judge, POR) from
       // this host; images.pokemontcg.io 404s those set ids.
       { protocol: "https", hostname: "images.scrydex.com" },
+      // TCGdex card images (ADR 0003 card source); stored decks keep the
+      // old hosts above as well.
+      { protocol: "https", hostname: "assets.tcgdex.net" },
     ],
   },
   turbopack: {

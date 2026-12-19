@@ -1,19 +1,26 @@
-// TCGdex client — USD prices for Pokémon cards (ADR 0001 task 8).
+// TCGdex client — the Pokémon card source (ADR 0003) and USD price source
+// (ADR 0001 task 8).
 //
-// Shape verified live 2026-12-18 against research_notes/Pre-built decks and
-// deck pricing/Pokemon price source.md (branch research/pokemon-price-source):
-// no auth, `pricing.tcgplayer` carries per-variant `marketPrice` in USD with
-// a same-day `updated`; basic energies resolve but carry no pricing. Their
-// FAQ asks consumers to cache — the pricing layer's 24h `use cache` entry is
-// that cache. Note the API host is api.tcgdex.net (the .dev host the ADR
-// block cited answers 404 for every route).
+// Shapes verified live 2026-12-18: no auth; search returns CardBrief only
+// ({id, localId, name, image}), so searchCards hydrates full cards per id
+// (max MAX_IN_FLIGHT in flight, Next fetch cache 24h); card-level `set`
+// objects lack the PTCGL code, so withSetCodes() fetches each distinct set
+// (the /sets list also lacks codes — only /sets/{id} has abbreviation.official).
+// Prices live at `pricing.tcgplayer` with per-variant marketPrice in USD.
+// Their FAQ asks consumers to cache — the fetch revalidations below and the
+// pricing layer's 24h `use cache` entry are that cache. Note the API host is
+// api.tcgdex.net (the .dev host the old ADR block cited 404s every route).
 
 const BASE_URL = "https://api.tcgdex.net/v2/en";
 const HEADERS = {
   "User-Agent": "deck-builder/1.0 (https://github.com/Bookfan97/deck-builder)",
 };
-/** ADR task 8: never more than 5 TCGdex requests in flight. */
+/** Never more than 5 TCGdex requests in flight (ADR task 8 policy). */
 const MAX_IN_FLIGHT = 5;
+/** One search returns at most this many cards — bounds hydration work. */
+const SEARCH_RESULT_LIMIT = 30;
+/** Printings considered by an import name lookup. */
+const NAME_LOOKUP_LIMIT = 25;
 
 // pokemontcg.io set id -> TCGdex set id, for shapes the padding rules cannot
 // express. Both sides checked against GET /v2/en/sets (221 sets).
@@ -68,7 +75,22 @@ function isTcgdexSetForm(s: string): boolean {
   );
 }
 
-interface TcgdexCard {
+/** A full TCGdex card object (search hydrates these from CardBrief ids). */
+// A `type` (not `interface`) so it carries an implicit index signature and
+// stays assignable to toResult's Record<string, unknown> parameter.
+export type TcgdexCard = {
+  id: string;
+  name: string;
+  localId?: string;
+  image?: string;
+  category?: string;
+  stage?: string | null;
+  suffix?: string | null;
+  trainerType?: string | null;
+  energyType?: string | null;
+  rarity?: string | null;
+  regulationMark?: string | null;
+  set?: { id?: string; name?: string; abbreviation?: { official?: string } };
   pricing?: {
     tcgplayer?: {
       normal?: { marketPrice?: number };
@@ -111,4 +133,114 @@ export async function getUsdPrices(
     chunk.forEach((id, index) => out.set(id, prices[index]));
   }
   return out;
+}
+
+async function getJson<T>(url: string, revalidate: number): Promise<T> {
+  const res = await fetch(url, { headers: HEADERS, next: { revalidate } });
+  if (!res.ok) throw new Error(`TCGdex ${res.status} for ${url}`);
+  return (await res.json()) as T;
+}
+
+/** Full cards for brief ids, preserving id order, MAX_IN_FLIGHT per batch. */
+async function hydrate(ids: string[]): Promise<TcgdexCard[]> {
+  const out: TcgdexCard[] = [];
+  for (let i = 0; i < ids.length; i += MAX_IN_FLIGHT) {
+    const chunk = ids.slice(i, i + MAX_IN_FLIGHT);
+    out.push(
+      ...(await Promise.all(
+        chunk.map((id) => getJson<TcgdexCard>(`${BASE_URL}/cards/${id}`, 86400)),
+      )),
+    );
+  }
+  return out;
+}
+
+/**
+ * Attach PTCGL set codes (`set.abbreviation.official`) — card objects and
+ * the /sets list both lack them, so each distinct set is fetched (24h
+ * cached). An unfetchable set degrades to no code (export lines lose the
+ * set, never the deck).
+ */
+async function withSetCodes(cards: TcgdexCard[]): Promise<TcgdexCard[]> {
+  const setIds = [
+    ...new Set(cards.map((c) => c.set?.id).filter((x): x is string => Boolean(x))),
+  ];
+  const codes = new Map<string, string>();
+  for (let i = 0; i < setIds.length; i += MAX_IN_FLIGHT) {
+    const chunk = setIds.slice(i, i + MAX_IN_FLIGHT);
+    const found = await Promise.all(
+      chunk.map(async (id): Promise<readonly [string, string]> => {
+        try {
+          const s = await getJson<{ abbreviation?: { official?: string } }>(
+            `${BASE_URL}/sets/${id}`,
+            86400,
+          );
+          return [id, s.abbreviation?.official ?? ""];
+        } catch {
+          return [id, ""];
+        }
+      }),
+    );
+    for (const [id, code] of found) codes.set(id, code);
+  }
+  return cards.map((c) => {
+    const code = c.set?.id ? codes.get(c.set.id) : undefined;
+    return code && c.set
+      ? { ...c, set: { ...c.set, abbreviation: { official: code } } }
+      : c;
+  });
+}
+
+/**
+ * Card search (ADR 0003 AC-1): TCGdex returns CardBrief only, so this
+ * hydrates full cards for the top SEARCH_RESULT_LIMIT hits and enriches
+ * them with set codes — consumers receive the same full-card shape
+ * pokemontcg.io used to return, so `toResult` stays the single mapping
+ * point. Bounded work: 1 search + ≤30 card GETs + one GET per distinct
+ * set, all fetch-cached (1h search / 24h cards and sets).
+ */
+export async function searchCards(query: string): Promise<TcgdexCard[]> {
+  const q = query.trim();
+  if (!q) return [];
+  const params = new URLSearchParams({
+    name: q,
+    "pagination:itemsPerPage": String(SEARCH_RESULT_LIMIT),
+  });
+  const briefs = await getJson<Array<{ id: string }>>(
+    `${BASE_URL}/cards?${params}`,
+    3600,
+  );
+  if (briefs.length === 0) return [];
+  return withSetCodes(await hydrate(briefs.map((b) => b.id)));
+}
+
+/**
+ * Deck-import lookup mirroring pokemontcg.io's findByName: laxist name
+ * search, case-insensitive exact-name filter, preferring the requested
+ * PTCGL set code when given. Null when nothing matches.
+ */
+export async function findByName(
+  name: string,
+  setCode?: string,
+): Promise<{ card: TcgdexCard; setHonored: boolean } | null> {
+  const clean = name.replace(/"/g, "");
+  const params = new URLSearchParams({
+    name: clean,
+    "pagination:itemsPerPage": String(NAME_LOOKUP_LIMIT),
+  });
+  const briefs = await getJson<Array<{ id: string; name: string }>>(
+    `${BASE_URL}/cards?${params}`,
+    86400,
+  );
+  // Briefs carry names — filter before paying for hydration.
+  const exact = briefs.filter((b) => b.name.toLowerCase() === clean.toLowerCase());
+  if (exact.length === 0) return null;
+  const fulls = await withSetCodes(await hydrate(exact.map((b) => b.id)));
+  if (setCode) {
+    const inSet = fulls.find(
+      (c) => c.set?.abbreviation?.official?.toUpperCase() === setCode.toUpperCase(),
+    );
+    if (inSet) return { card: inSet, setHonored: true };
+  }
+  return { card: fulls[0], setHonored: false };
 }

@@ -8,8 +8,8 @@ Update this file after every completed feature. Any AI agent reading this should
 
 **Phase:** Phase 2 — Core Features
 **Last completed:** Community deck publishing (ADR 0002): published_at + directory, publish/unpublish/delete actions, deck view publish states, /decks/community with filters + copy flow, Community nav — built, `/check verify`ed, `/test`ed (108 unit / 37 E2E), feature marked done; plus Pokémon Standard legality by regulation mark (NDA-311, H/I/J window); signed-in flows dormant until Clerk keys (NDA-332)
-**Planned:** Pokémon card source migration pokemontcg.io → TCGdex (ADR 0003; Linear NDA-285, slices NDA-336…337 — NDA-333 converter, NDA-334 search+resolve, NDA-335 detail done; zero pokemontcg imports remain)
-**Next:** NDA-336 (gallery ids/images), then NDA-337 (delete the pokemontcg client + docs), or clear an external gate (Vercel unblock, GitHub Actions billing, Impact application, Clerk keys)
+**Planned:** Pokémon card source migration pokemontcg.io → TCGdex (ADR 0003; Linear NDA-285, slice NDA-337 remains — NDA-333…336 done; gallery carries TCGdex-native ids/images)
+**Next:** NDA-337 (delete the pokemontcg client + tests + key, refresh docs, AC-1/AC-8 greps), or clear an external gate (Vercel unblock, GitHub Actions billing, Impact application, Clerk keys)
 
 ---
 

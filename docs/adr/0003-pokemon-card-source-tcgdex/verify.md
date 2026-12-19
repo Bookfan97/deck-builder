@@ -20,4 +20,4 @@ Run after the migration slices land. Each line maps to an AC in `index.md`.
 
 ## Failure path (AC-7)
 
-- [ ] Point `BASE_URL` at a dead host locally → search shows the existing failure copy, no pokemontcg request is attempted (network tab / logs)
+- [x] Point `BASE_URL` at a dead host locally → search shows the existing failure copy, no pokemontcg request is attempted (network tab / logs) — **simulated 2026-12-19 against `api.tcgdex.invalid`: `/api/cards` → 502 with the error JSON, catalog and detail pages render their error copy, `/api/resolve` degrades per-line ("Lookup failed … API unavailable"); zero pokemontcg attempts (client deleted)**

@@ -2,9 +2,11 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { getEntitlement, isPro } from "@/lib/billing/entitlement";
+import { portalUrlFor, type PortalResult } from "@/lib/billing/portal";
 import {
   billingConfig,
   createCheckout,
+  paddlePortalSessionCreator,
   paddleTransactionCreator,
   type CheckoutResult,
 } from "@/lib/billing/checkout";
@@ -40,4 +42,21 @@ export async function startCheckoutAction(interval: unknown): Promise<CheckoutRe
       throw new Error("unreachable: createCheckout refuses without config");
     },
   });
+}
+
+// Customer Portal: a link to Paddle's hosted page, nothing more. The row is
+// looked up from the session user — no client-supplied customer id.
+export async function openPortalAction(): Promise<PortalResult> {
+  const config = billingConfig();
+  if (!config) return { error: "no_subscription" };
+  const userId = await currentUserId();
+  let row = null;
+  if (userId) {
+    try {
+      row = await getEntitlement(userId);
+    } catch {
+      return { error: "failed" };
+    }
+  }
+  return portalUrlFor({ userId, row, createSession: paddlePortalSessionCreator(config) });
 }

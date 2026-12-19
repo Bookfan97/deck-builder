@@ -183,7 +183,17 @@ export default async function DeckPage({
             ? "Saved to your decks ✓"
             : claim === "signin"
               ? "Sign in first, then claim this deck."
-              : "This deck couldn't be claimed — invalid link or owned by another account."}
+              : claim === "cap"
+                ? "Free accounts keep 5 saved decks. Upgrade to Pro for unlimited."
+                : "This deck couldn't be claimed — invalid link or owned by another account."}
+          {claim === "cap" && (
+            <>
+              {" "}
+              <Link href="/pro" className="underline underline-offset-4">
+                See Pro
+              </Link>
+            </>
+          )}
         </p>
       )}
 

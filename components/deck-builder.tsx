@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -85,6 +86,7 @@ export function DeckBuilder({
   const [justSaved, setJustSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveUpgrade, setSaveUpgrade] = useState(false);
   const [suggestions, setSuggestions] = useState<SearchResult[]>([]);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestError, setSuggestError] = useState<string | null>(null);
@@ -172,6 +174,7 @@ export function DeckBuilder({
   async function handleSave() {
     setSaving(true);
     setSaveError(null);
+    setSaveUpgrade(false);
     const input = {
       name: deckName.trim() || "Untitled deck",
       game,
@@ -198,6 +201,7 @@ export function DeckBuilder({
     const result = await saveDeckAction(input);
     if ("error" in result) {
       setSaveError(result.error);
+      setSaveUpgrade("upgrade" in result && result.upgrade === true);
       setSaving(false);
     } else {
       // The edit token rides along so the creator can edit; share links omit it.
@@ -338,6 +342,14 @@ export function DeckBuilder({
           {saveError && (
             <p className="border-b px-4 py-2 text-sm text-destructive">
               {saveError}
+              {saveUpgrade && (
+                <>
+                  {" "}
+                  <Link href="/pro" className="underline underline-offset-4">
+                    See Pro
+                  </Link>
+                </>
+              )}
             </p>
           )}
 

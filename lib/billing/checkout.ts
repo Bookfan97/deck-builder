@@ -80,14 +80,25 @@ export async function createCheckout(args: {
   }
 }
 
-/** Real Paddle call, bound to a config. Kept separate so tests inject a fake. */
-export function paddleTransactionCreator(config: BillingConfig) {
-  const paddle = new Paddle(config.apiKey, {
+function paddleClient(config: BillingConfig): Paddle {
+  return new Paddle(config.apiKey, {
     environment: config.environment === "production" ? Environment.production : Environment.sandbox,
   });
+}
+
+/** Real Paddle call, bound to a config. Kept separate so tests inject a fake. */
+export function paddleTransactionCreator(config: BillingConfig) {
+  const paddle = paddleClient(config);
   return async ({ priceId, userId }: CreateTransactionInput) =>
     paddle.transactions.create({
       items: [{ priceId, quantity: 1 }],
       customData: { user_id: userId },
     });
+}
+
+/** Paddle-hosted Customer Portal link for an existing customer. */
+export function paddlePortalSessionCreator(config: BillingConfig) {
+  const paddle = paddleClient(config);
+  return async (customerId: string, subscriptionIds: string[]) =>
+    (await paddle.customerPortalSessions.create(customerId, subscriptionIds)).urls.general.overview;
 }

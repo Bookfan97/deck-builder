@@ -78,6 +78,7 @@ Project-specific usage patterns for every major dependency. Read the relevant se
 - Env: `PADDLE_WEBHOOK_SECRET` (absent → endpoint 503, billing dormant). All env reads live in `lib/billing/checkout.ts` (`billingConfig()`, `webhookSecret()`).
 - **Checkout**: server action `startCheckoutAction` creates the transaction with `new Paddle(key, {environment}).transactions.create({items:[{priceId, quantity:1}], customData:{user_id}})`; the browser only receives the `txn_…` id and calls `Paddle.Checkout.open({transaction_id})`. `user_id` comes from `auth()`, never from client input (webhook trusts it).
 - **Paddle.js** is loaded from `https://cdn.paddle.com/paddle/v2/paddle.js` via `next/script` (no npm dep): `Paddle.Environment.set(env)` then `Paddle.Initialize({token})`. Sandbox is the default; only `NEXT_PUBLIC_PADDLE_ENV=production` charges real cards.
+- **Portal**: `paddle.customerPortalSessions.create(customerId, [subscriptionId])` → `urls.general.overview`; created on click by `openPortalAction` from the session user's own row (never a client-supplied id).
 - `/pro` is dormant unless API key + client token + both price ids are set; the success URL (`/pro?checkout=complete`) only shows a message.
 
 ## qrcode

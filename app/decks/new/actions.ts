@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { saveDeck, updateDeck, claimDeck, validateDeckInput } from "@/lib/decks";
+import { CAP_MESSAGE, deckCapFor, isAtDeckCap } from "@/lib/billing/cap";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,17 +20,28 @@ async function currentUserId(): Promise<string | null> {
   }
 }
 
-export type SaveDeckResult = { id: string; editToken: string } | { error: string };
+/** `upgrade` tells the UI to link the message to /pro (free cloud-deck cap). */
+export type SaveDeckResult =
+  | { id: string; editToken: string }
+  | { error: string; upgrade?: true };
 
 export async function saveDeckAction(input: unknown): Promise<SaveDeckResult> {
   const validated = validateDeckInput(input);
   if (!validated.ok) return { error: validated.error };
 
+  const userId = await currentUserId();
+  // Signed-out saves are share-link decks with no account, so the cap only
+  // concerns account decks. Enforced here, server-side, never in the UI.
+  if (userId) {
+    try {
+      if (await isAtDeckCap(userId)) return { error: CAP_MESSAGE, upgrade: true };
+    } catch {
+      // Fail open: the cap protects revenue, not security.
+    }
+  }
+
   try {
-    const { id, editToken } = await saveDeck(
-      validated.data,
-      await currentUserId(),
-    );
+    const { id, editToken } = await saveDeck(validated.data, userId);
     return { id, editToken };
   } catch {
     return { error: "Saving failed — try again." };
@@ -75,10 +87,15 @@ export async function claimDeckAction(formData: FormData): Promise<void> {
     redirect(`${back}&claim=signin`);
   }
 
-  const result = await claimDeck(id, editToken, userId!).catch(() => ({
+  // The cap rides inside the UPDATE (atomic); on a miss we only look again to
+  // pick the right message.
+  const cap = await deckCapFor(userId!);
+  const result = await claimDeck(id, editToken, userId!, cap).catch(() => ({
     error: "This deck can't be claimed — invalid link or owned by another account.",
   }));
 
   revalidatePath(`/decks/${id}`);
-  redirect("ok" in result ? `${back}&claim=ok` : `${back}&claim=error`);
+  if ("ok" in result) redirect(`${back}&claim=ok`);
+  const capped = cap !== null && (await isAtDeckCap(userId!).catch(() => false));
+  redirect(`${back}&claim=${capped ? "cap" : "error"}`);
 }

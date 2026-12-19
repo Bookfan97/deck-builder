@@ -92,6 +92,15 @@ export function isPro(row: Pick<SubscriptionRow, "status"> | null | undefined): 
   return row?.status === "active";
 }
 
+/**
+ * Ad-free is a standing entitlement of Pro (strategy §4). Derived rather than
+ * stored: a separate flag would only duplicate `status` and could drift from
+ * it. Ads don't render yet; whatever eventually does must ask this.
+ */
+export function isAdFree(row: Pick<SubscriptionRow, "status"> | null | undefined): boolean {
+  return isPro(row);
+}
+
 export async function getEntitlement(userId: string): Promise<SubscriptionRow | null> {
   const rows = await getDb()
     .select()

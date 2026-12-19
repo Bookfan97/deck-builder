@@ -117,3 +117,9 @@ Living document. Updated after every component is built. Read before building an
 - Status messages `text-sm` with `role="status"` (`text-success`); errors `text-destructive` with `role="alert"`
 - Dormant (no Paddle env): single `text-muted-foreground text-sm` line, no checkout markup at all
 - `CheckoutPanel` (client): `Button` default for monthly, `variant="outline"` for annual, disabled until Paddle.js is ready; signed-out shows Clerk `SignInButton mode="modal"` wrapping a `Button`
+
+### Cap upgrade prompts
+
+- Builder: save error line (`border-b px-4 py-2 text-sm text-destructive`) gains an inline `Link` to `/pro` ("See Pro", `underline underline-offset-4`) when the action returns `upgrade: true`
+- Deck view: claim status line shows the same link for `?claim=cap`
+- `ManageSubscriptionButton` (`components/manage-subscription-button.tsx`): `Button variant="outline"` on `/pro` for Pro users; error `text-destructive text-sm` with `role="alert"`

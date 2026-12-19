@@ -157,10 +157,30 @@ export async function saveDeck(
 
 // Attach a deck to the signed-in account. Only unclaimed decks (or decks
 // already yours) can be claimed — the edit token still gates the operation.
+// WHERE fragment for claimDeck: already yours, or you own fewer than `max`.
+export function claimWithinCap(ownerId: string, max: number) {
+  return or(
+    eq(decks.ownerId, ownerId),
+    sql`(select count(*) from ${decks} d where d.owner_id = ${ownerId}) < ${max}`,
+  );
+}
+
+export async function countDecksByOwner(ownerId: string): Promise<number> {
+  const [row] = await getDb()
+    .select({ n: sql<number>`count(*)::int` })
+    .from(decks)
+    .where(eq(decks.ownerId, ownerId));
+  return row?.n ?? 0;
+}
+
+// `maxOwned` (the free cap; null/undefined = unlimited) is enforced inside the
+// UPDATE itself so two parallel claims cannot both slip under it. Re-claiming
+// a deck that is already yours never counts against the cap.
 export async function claimDeck(
   id: string,
   editToken: string,
   ownerId: string,
+  maxOwned?: number | null,
 ): Promise<{ ok: true } | { error: string }> {
   const [row] = await getDb()
     .update(decks)
@@ -170,6 +190,7 @@ export async function claimDeck(
         eq(decks.id, id),
         eq(decks.editToken, editToken),
         or(isNull(decks.ownerId), eq(decks.ownerId, ownerId)),
+        maxOwned == null ? undefined : claimWithinCap(ownerId, maxOwned),
       ),
     )
     .returning({ id: decks.id });

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { auth } from "@clerk/nextjs/server";
+import { ManageSubscriptionButton } from "@/components/manage-subscription-button";
 import { CheckoutPanel } from "@/components/checkout-panel";
 import { billingConfig } from "@/lib/billing/checkout";
 import { getEntitlement, isPro } from "@/lib/billing/entitlement";
@@ -69,9 +70,12 @@ export default async function ProPage({ searchParams }: { searchParams: SearchPa
           Pro isn&apos;t available yet — check back soon.
         </p>
       ) : pro ? (
-        <p className="text-success text-sm" role="status">
-          You have Pro. Thank you!
-        </p>
+        <div className="space-y-3">
+          <p className="text-success text-sm" role="status">
+            You have Pro. Thank you!
+          </p>
+          <ManageSubscriptionButton />
+        </div>
       ) : (
         <>
           <p className="mb-3 text-sm">$2.99 / month or $24.99 / year (about 30% off).</p>

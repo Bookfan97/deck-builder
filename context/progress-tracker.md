@@ -8,8 +8,8 @@ Update this file after every completed feature. Any AI agent reading this should
 
 **Phase:** Phase 2 — Core Features
 **Last completed:** Pokémon card source migration (ADR 0003): pokemontcg.io → TCGdex for search, detail, import resolve and prices — dual-shape id converter, hydrated CardBrief search, gallery converted to TCGdex ids/images, client + key deleted; slices NDA-333…337 all done, 131 unit / 39 E2E green. (Earlier: community publishing ADR 0002; Pokémon regulation-mark legality NDA-311; signed-in flows dormant until Clerk keys NDA-332.)
-**Planned:** Pro subscriptions billing core (ADR 0004; Linear epic NDA-338 → slices NDA-340…343 — NDA-339 entitlement foundation + NDA-340 webhook endpoint + NDA-341 `/pro` checkout done — live checkout unverified until sandbox keys) — cap/portal next; slices 3/4 HITL (need Paddle sandbox + Clerk keys + deploy)
-**Next:** NDA-342 (cap + unlimited + portal + ad-free), or clear an external gate (Vercel unblock, GitHub Actions billing, Clerk keys, Impact application)
+**Planned:** Pro subscriptions billing core (ADR 0004; Linear epic NDA-338 → slices NDA-340…343 — NDA-339 entitlement foundation + NDA-340 webhook endpoint + NDA-341 `/pro` checkout + NDA-342 cap/portal/ad-free done — live paths unverified until sandbox keys) — docs + dormant E2E (NDA-343) next; slices 3/4 HITL (need Paddle sandbox + Clerk keys + deploy)
+**Next:** NDA-343 (dormant-state E2E, docs, ADR verify — run build + Playwright, which the last sessions' sandbox couldn't), or clear an external gate (Vercel unblock, GitHub Actions billing, Clerk keys, Impact application)
 
 ---
 

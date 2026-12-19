@@ -21,6 +21,10 @@ const nextConfig: NextConfig = {
     ],
   },
   turbopack: {
+    // Explicit workspace root: without it Turbopack walks up for lockfiles,
+    // finds the stray package-lock.json in $HOME, and can panic with
+    // "unable to start FSEvent stream" while watching that whole tree.
+    root: import.meta.dirname,
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

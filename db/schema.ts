@@ -33,3 +33,18 @@ export const decks = pgTable("decks", {
 export const decksPublishedIdx = index("decks_published_idx")
   .on(sql`published_at`)
   .where(sql`published_at is not null`);
+
+// Pro entitlement (ADR 0004): one row per user, written only by the Paddle
+// webhook (webhook-as-truth). userId is the PK — an event can never create a
+// second entitlement for one account, and updates keep the row's userId
+// immutable. paddleSubscriptionId is unique so webhook events resolve to a
+// row. status stays plain text: Paddle may add statuses without a migration.
+export const subscriptions = pgTable("subscriptions", {
+  userId: text("user_id").primaryKey(),
+  paddleCustomerId: text("paddle_customer_id").notNull(),
+  paddleSubscriptionId: text("paddle_subscription_id").notNull().unique(),
+  status: text("status").notNull(),
+  interval: text("interval", { enum: ["month", "year"] }),
+  renewsAt: timestamp("renews_at"),
+  updatedAt: timestamp("updated_at").notNull(),
+});

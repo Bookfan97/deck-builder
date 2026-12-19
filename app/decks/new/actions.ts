@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
-import { saveDeck, updateDeck, claimDeck, validateDeckInput } from "@/lib/decks";
+import { saveDeck, saveDeckWithinCap, updateDeck, claimDeck, validateDeckInput } from "@/lib/decks";
 import { CAP_MESSAGE, deckCapFor, isAtDeckCap } from "@/lib/billing/cap";
 
 const UUID_RE =
@@ -31,16 +31,16 @@ export async function saveDeckAction(input: unknown): Promise<SaveDeckResult> {
 
   const userId = await currentUserId();
   // Signed-out saves are share-link decks with no account, so the cap only
-  // concerns account decks. Enforced here, server-side, never in the UI.
-  if (userId) {
-    try {
-      if (await isAtDeckCap(userId)) return { error: CAP_MESSAGE, upgrade: true };
-    } catch {
-      // Fail open: the cap protects revenue, not security.
-    }
-  }
+  // concerns account decks. Enforced here, server-side, atomically in the
+  // database (per-owner lock + guarded insert) — never in the UI.
+  const cap = userId ? await deckCapFor(userId) : null;
 
   try {
+    if (userId && cap !== null) {
+      const saved = await saveDeckWithinCap(validated.data, userId, cap);
+      if (!saved) return { error: CAP_MESSAGE, upgrade: true };
+      return saved;
+    }
     const { id, editToken } = await saveDeck(validated.data, userId);
     return { id, editToken };
   } catch {

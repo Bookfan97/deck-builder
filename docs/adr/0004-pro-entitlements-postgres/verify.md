@@ -16,6 +16,7 @@ Run after the billing-core slices land. Maps to AC-1…AC-6 in `index.md`.
 
 - [ ] Checkout opens from `/pro` for a signed-in sandbox user; paying flips `isPro` **only** after the webhook (success URL alone must NOT flip it — webhook-as-truth proof)
 - [ ] Free user hitting the 5-deck cap gets the banner → `/pro`; after webhook, the 6th deck saves
+- [ ] **Cap race (needs real Neon)**: fire ~10 parallel `saveDeckAction` calls as one free account at 4 decks → exactly 1 succeeds; same for parallel claims. Also confirms `db.batch([lock, insert])` returns `rows` as `saveDeckWithinCap` assumes
 - [ ] Cancel in the Customer Portal → webhook → `isPro` false → cap reapplies
 - [ ] Replayed webhook delivery (Paddle redelivery) changes nothing (idempotent, AC-2)
 

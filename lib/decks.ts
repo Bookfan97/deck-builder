@@ -157,7 +157,49 @@ export async function saveDeck(
 
 // Attach a deck to the signed-in account. Only unclaimed decks (or decks
 // already yours) can be claimed — the edit token still gates the operation.
+// Per-owner serialization for cap checks. neon-http has no interactive
+// transactions, but `db.batch` runs its statements in ONE transaction, and a
+// transaction-scoped advisory lock taken first makes concurrent writers for the
+// same owner queue up. Under READ COMMITTED each later statement takes a fresh
+// snapshot, so after the lock it sees the previous holder's committed row —
+// that is what makes the count below race-free (a bare subquery is not).
+export function ownerLockSql(ownerId: string) {
+  return sql`select pg_advisory_xact_lock(hashtext(${ownerId}))`;
+}
+
+// Insert only while the owner has fewer than `max` decks; zero rows back = at cap.
+export function insertWithinCapSql(
+  input: SaveDeckInput,
+  cardCount: number,
+  ownerId: string,
+  max: number,
+) {
+  return sql`insert into decks (name, game, format, cards, card_count, owner_id)
+    select ${input.name}, ${input.game}, ${input.format ?? "standard"},
+      ${JSON.stringify(input.cards)}::jsonb, ${cardCount}, ${ownerId}
+    where (select count(*) from decks where owner_id = ${ownerId}) < ${max}
+    returning id, edit_token as "editToken"`;
+}
+
+/** Cap-enforcing save: `null` means the owner is at the cap and nothing was written. */
+export async function saveDeckWithinCap(
+  input: SaveDeckInput,
+  ownerId: string,
+  max: number,
+): Promise<{ id: string; editToken: string } | null> {
+  const cardCount = input.cards.reduce((sum, c) => sum + c.count, 0);
+  const db = getDb();
+  const [, inserted] = await db.batch([
+    db.execute(ownerLockSql(ownerId)),
+    db.execute(insertWithinCapSql(input, cardCount, ownerId, max)),
+  ]);
+  const row = (inserted.rows as Array<{ id: string; editToken: string }>)[0];
+  return row ? { id: row.id, editToken: row.editToken } : null;
+}
+
 // WHERE fragment for claimDeck: already yours, or you own fewer than `max`.
+// Only race-free together with ownerLockSql in the same batch. Re-claiming a
+// deck that is already yours never counts against the cap.
 export function claimWithinCap(ownerId: string, max: number) {
   return or(
     eq(decks.ownerId, ownerId),
@@ -173,16 +215,14 @@ export async function countDecksByOwner(ownerId: string): Promise<number> {
   return row?.n ?? 0;
 }
 
-// `maxOwned` (the free cap; null/undefined = unlimited) is enforced inside the
-// UPDATE itself so two parallel claims cannot both slip under it. Re-claiming
-// a deck that is already yours never counts against the cap.
 export async function claimDeck(
   id: string,
   editToken: string,
   ownerId: string,
   maxOwned?: number | null,
 ): Promise<{ ok: true } | { error: string }> {
-  const [row] = await getDb()
+  const db = getDb();
+  const update = db
     .update(decks)
     .set({ ownerId })
     .where(
@@ -194,6 +234,11 @@ export async function claimDeck(
       ),
     )
     .returning({ id: decks.id });
+  // Capped claims run lock-then-update in one transaction (see ownerLockSql).
+  const row =
+    maxOwned == null
+      ? (await update)[0]
+      : (await db.batch([db.execute(ownerLockSql(ownerId)), update]))[1][0];
   if (!row) {
     return { error: "This deck can't be claimed — invalid link or owned by another account." };
   }

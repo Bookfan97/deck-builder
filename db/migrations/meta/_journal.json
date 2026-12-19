@@ -36,6 +36,13 @@
       "when": 1797540900000,
       "tag": "0004_decks_published_index",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797647721949,
+      "tag": "0005_fresh_puck",
+      "breakpoints": true
     }
   ]
 }

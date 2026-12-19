@@ -8,8 +8,8 @@ import { megaGardevoir } from "./mega-gardevoir";
 
 // Curated gallery content (ADR 0001). Static, typed, reviewed in the repo;
 // CI proves every deck legal via gallery.test.ts (6 entries: 3 Magic,
-// 3 Pokémon). Pokémon pricing stays on TCGdex (ADR task 8) and degrades
-// honestly until then.
+// 3 Pokémon). Pokémon entries carry TCGdex-native canonical ids and price
+// live through the dual-shape converter (ADR 0003).
 export const galleryDecks: GalleryDeck[] = [
   borosTokens,
   monoBlackMidrange,

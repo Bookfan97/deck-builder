@@ -7,8 +7,8 @@ import { validateDeck } from "@/lib/validation";
 // Scryfall so a deck can never ship on stale stored flags. Pokémon cards
 // have no external legality API (TCGdex has none; the engine enforces
 // size/copy rules plus the regulation-mark window, NDA-311), so they get
-// a LIVE existence check against pokemontcg.io instead — a dead id or a
-// renamed printing fails CI here.
+// a LIVE existence check against TCGdex instead — a dead id or a renamed
+// printing fails CI here.
 
 const HEADERS = {
   "User-Agent": "deck-builder/1.0 (https://github.com/Bookfan97/deck-builder)",
@@ -59,7 +59,7 @@ describe("gallery content", () => {
     expect(notLegal).toEqual([]);
   }, 60_000);
 
-  it("every Pokémon card exists right now (live pokemontcg.io check)", async () => {
+  it("every Pokémon card exists right now (live TCGdex check)", async () => {
     const pokeDecks = galleryDecks.filter((d) => d.game === "pokemon");
     expect(pokeDecks.length).toBeGreaterThan(0);
 
@@ -67,24 +67,23 @@ describe("gallery content", () => {
     expect(uniqueIds.length).toBeGreaterThan(0);
 
     const missing: string[] = [];
-    // Batched id queries: one request per ~20 ids keeps us well inside the
-    // API's rate limit (per-card fetches would burn the whole quota). The
-    // source 500s in waves, so each chunk retries before it counts as a
-    // failure; a genuinely missing id still fails below.
-    for (let i = 0; i < uniqueIds.length; i += 20) {
-      const chunk = uniqueIds.slice(i, i + 20);
-      const q = chunk.map((id) => `id:"${id}"`).join(" OR ");
-      let body: { data: Array<{ id: string }> } | null = null;
+    // TCGdex multi-value filter (id=eq:a|b) batches ~15 ids per request;
+    // upstream outages retry before counting as a failure, a genuinely
+    // missing id still fails below.
+    for (let i = 0; i < uniqueIds.length; i += 15) {
+      const chunk = uniqueIds.slice(i, i + 15);
+      const q = `id=eq:${chunk.join("|")}`;
+      let body: Array<{ id: string }> | null = null;
       for (let attempt = 1; attempt <= 4 && !body; attempt++) {
         const res = await fetch(
-          `https://api.pokemontcg.io/v2/cards?${new URLSearchParams({ q, pageSize: "250" })}`,
+          `https://api.tcgdex.net/v2/en/cards?${q}`,
           { headers: HEADERS },
         );
-        if (res.ok) body = (await res.json()) as { data: Array<{ id: string }> };
+        if (res.ok) body = (await res.json()) as Array<{ id: string }>;
         else await new Promise((r) => setTimeout(r, 1500 * attempt));
       }
-      if (!body) throw new Error("pokemontcg.io kept failing — retry the test");
-      const found = new Set(body.data.map((c) => c.id));
+      if (!body) throw new Error("TCGdex kept failing — retry the test");
+      const found = new Set(body.map((c) => c.id));
       missing.push(...chunk.filter((id) => !found.has(id)));
       await new Promise((r) => setTimeout(r, 400));
     }

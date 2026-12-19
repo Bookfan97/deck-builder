@@ -39,6 +39,7 @@ External card APIs first, deck logic second: wire real card data into a working 
 ## Phase 4 — Launch
 
 - Deploy to Vercel, production environment variables
+- Pokémon card source migration: pokemontcg.io → TCGdex (ADR 0003; Linear NDA-285 → slices NDA-333…337)
 - Monitoring + error tracking
 - Final QA: E2E happy paths for both games
 

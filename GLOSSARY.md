@@ -35,3 +35,15 @@ _Avoid_: user submission, post
 **Published**:
 The state of a community deck that is visible in the directory; only validation-passing decks can reach it, and only the owner (edit-link holder) can change it.
 _Avoid_: public (too broad: every deck's share link is also public)
+
+**Canonical card id**:
+The identifier a stored card carries in saved decks, gallery content, and `/cards/pokemon/{id}` URLs. Since ADR 0003, new Pokémon cards store TCGdex-native ids; pokemontcg-shaped ids saved before the migration remain valid everywhere through the dual-shape converter (`toTcgdexId`), which is permanent infrastructure.
+_Avoid_: card key, raw id
+
+**Set code**:
+The PTCGL-compatible set abbreviation stored on a card (e.g. `TEF`) that export/import round-trips depend on. For Pokémon it comes from TCGdex `abbreviation.official` — never the source-native set id (`sv05`), which would break PTCGL exports.
+_Avoid_: set id (that term means the source-native id)
+
+**Card source**:
+The upstream API serving Pokémon search, card detail, and import name-resolution — TCGdex since ADR 0003. Distinct from the price source (also TCGdex, decided in ADR 0001 task 8); both are TCGdex but the roles are separate.
+_Avoid_: pokemontcg (the retired source)

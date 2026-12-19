@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getCard as getMtgCard, type ScryfallCard } from "@/lib/api/scryfall";
-import { getCard as getPokemonCard, type PokemonCard } from "@/lib/api/pokemontcg";
+import { getCard as getPokemonCard, type TcgdexCard } from "@/lib/api/tcgdex";
+import { toResult } from "@/lib/cards/normalize";
 import {
   tcgplayerProductUrl,
   tcgplayerSearchUrl,
@@ -9,6 +10,9 @@ import {
 } from "@/lib/commerce/tcgplayer";
 
 type Params = Promise<{ game: string; id: string }>;
+
+// TCGdex serves one extension-less image URL; the app slots want a file.
+const pokeImage = (c: TcgdexCard) => (c.image ? `${c.image}.png` : undefined);
 
 // The card id decides the whole render — request-bound, no static shell.
 export const instant = false;
@@ -21,7 +25,7 @@ export async function generateMetadata({
   const { game, id } = await params;
   if (game !== "mtg" && game !== "pokemon") return { title: "Card not found" };
 
-  let card: ScryfallCard | PokemonCard | null = null;
+  let card: ScryfallCard | TcgdexCard | null = null;
   try {
     card = game === "mtg" ? await getMtgCard(id) : await getPokemonCard(id);
   } catch {
@@ -32,11 +36,11 @@ export async function generateMetadata({
   const image =
     game === "mtg"
       ? (card as ScryfallCard).image_uris?.normal
-      : (card as PokemonCard).images.large;
+      : pokeImage(card as TcgdexCard);
   const subtitle =
     game === "mtg"
       ? (card as ScryfallCard).type_line
-      : [(card as PokemonCard).supertype, ...(card as PokemonCard).subtypes].join(" — ");
+      : toResult(card as TcgdexCard, "pokemon").subtitle;
 
   return {
     title: `${card.name} — Deck Builder`,
@@ -54,7 +58,7 @@ export default async function CardDetailPage({ params }: { params: Params }) {
 
   if (game !== "mtg" && game !== "pokemon") notFound();
 
-  let card: ScryfallCard | PokemonCard | null;
+  let card: ScryfallCard | TcgdexCard | null;
   try {
     card = game === "mtg" ? await getMtgCard(id) : await getPokemonCard(id);
   } catch {
@@ -71,7 +75,7 @@ export default async function CardDetailPage({ params }: { params: Params }) {
   const image =
     game === "mtg"
       ? (card as ScryfallCard).image_uris?.normal
-      : (card as PokemonCard).images.large;
+      : pokeImage(card as TcgdexCard);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
@@ -94,7 +98,7 @@ export default async function CardDetailPage({ params }: { params: Params }) {
           {game === "mtg" ? (
             <MtgDetails card={card as ScryfallCard} />
           ) : (
-            <PokemonDetails card={card as PokemonCard} />
+            <PokemonDetails card={card as TcgdexCard} />
           )}
 
           <BuyRow game={game} card={card} />
@@ -121,12 +125,13 @@ function MtgDetails({ card }: { card: ScryfallCard }) {
   );
 }
 
-function PokemonDetails({ card }: { card: PokemonCard }) {
-  const hp = typeof card.hp === "string" ? card.hp : null;
+function PokemonDetails({ card }: { card: TcgdexCard }) {
+  // hp arrives as a number from TCGdex (320, not "320")
+  const hp = card.hp != null ? String(card.hp) : null;
   return (
     <>
       <p className="mt-1 text-sm text-muted-foreground">
-        {[card.supertype, ...card.subtypes].join(" — ")}
+        {toResult(card, "pokemon").subtitle}
       </p>
       {card.types && card.types.length > 0 && (
         <p className="mt-2 text-sm">Types: {card.types.join(", ")}</p>
@@ -139,7 +144,7 @@ function PokemonDetails({ card }: { card: PokemonCard }) {
 // Affiliate CTA (NDA-276): MTG gets Scryfall's TCGplayer USD price + product
 // link; Pokémon has no verified price source, so it gets a search link.
 // Disclosure line is mandatory under every CTA (FTC proximity + Impact contract).
-function BuyRow({ game, card }: { game: "mtg" | "pokemon"; card: ScryfallCard | PokemonCard }) {
+function BuyRow({ game, card }: { game: "mtg" | "pokemon"; card: ScryfallCard | TcgdexCard }) {
   const mtg = card as ScryfallCard;
   const prices = (mtg.prices ?? {}) as { usd?: string | null; usd_foil?: string | null };
   const tcgplayerId = (mtg as { tcgplayer_id?: number }).tcgplayer_id;

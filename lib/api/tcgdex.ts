@@ -90,6 +90,8 @@ export type TcgdexCard = {
   energyType?: string | null;
   rarity?: string | null;
   regulationMark?: string | null;
+  hp?: string | number;
+  types?: string[];
   set?: { id?: string; name?: string; abbreviation?: { official?: string } };
   pricing?: {
     tcgplayer?: {
@@ -189,6 +191,26 @@ async function withSetCodes(cards: TcgdexCard[]): Promise<TcgdexCard[]> {
       ? { ...c, set: { ...c.set, abbreviation: { official: code } } }
       : c;
   });
+}
+
+/**
+ * Card detail lookup (ADR 0003 AC-2): resolves EITHER stored id shape
+ * through the dual-shape converter, so pokemontcg-shaped ids saved before
+ * the migration keep their bookmarked `/cards/pokemon/{id}` URLs working.
+ * 404 and unmappable ids return null (the route renders notFound); other
+ * failures throw so the page shows its honest error state. Set codes are
+ * not fetched — the detail page renders no set data.
+ */
+export async function getCard(id: string): Promise<TcgdexCard | null> {
+  const tcgId = toTcgdexId(id);
+  if (!tcgId) return null;
+  const res = await fetch(`${BASE_URL}/cards/${tcgId}`, {
+    headers: HEADERS,
+    next: { revalidate: 86400 },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`TCGdex ${res.status} for ${tcgId}`);
+  return (await res.json()) as TcgdexCard;
 }
 
 /**

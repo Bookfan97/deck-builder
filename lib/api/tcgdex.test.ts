@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { toTcgdexId, getUsdPrices, searchCards, findByName } from "./tcgdex";
+import { toTcgdexId, getUsdPrices, searchCards, findByName, getCard } from "./tcgdex";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -207,5 +207,53 @@ describe("findByName (deck import)", () => {
       Response.json([{ id: "sv05-1", name: "Something Else" }]),
     );
     expect(await findByName("Raging Bolt ex")).toBeNull();
+  });
+});
+
+describe("getCard (detail, dual-shape AC-2)", () => {
+  const full = {
+    id: "sv06-130",
+    name: "Dragapult ex",
+    category: "Pokemon",
+    stage: "Stage2",
+    suffix: "ex",
+    hp: 320,
+    types: ["Dragon"],
+    image: "https://assets.tcgdex.net/en/sv/sv06/130",
+  };
+
+  function mockCard() {
+    return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/cards/sv06-130")) return Response.json(full);
+      return new Response(null, { status: 404 });
+    });
+  }
+
+  it("resolves pokemontcg-shaped ids through the converter", async () => {
+    const spy = mockCard();
+    const card = await getCard("sv6-130"); // pre-migration stored shape
+    expect(card?.id).toBe("sv06-130");
+    expect(String(spy.mock.calls[0][0])).toContain("/cards/sv06-130");
+  });
+
+  it("passes TCGdex-shaped ids through unchanged", async () => {
+    mockCard();
+    expect((await getCard("sv06-130"))?.name).toBe("Dragapult ex");
+  });
+
+  it("returns null for 404s and unmappable ids (no fetch for unmappable)", async () => {
+    const spy = mockCard();
+    expect(await getCard("sv6-999")).toBeNull(); // maps, then 404s
+    const before = spy.mock.calls.length;
+    expect(await getCard("not-a-card")).toBeNull(); // unmappable: no fetch
+    expect(spy.mock.calls.length).toBe(before);
+  });
+
+  it("throws on non-404 upstream failures (page shows error state)", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(null, { status: 503 }),
+    );
+    await expect(getCard("sv6-130")).rejects.toThrow("TCGdex 503");
   });
 });

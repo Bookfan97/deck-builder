@@ -71,7 +71,7 @@ export function applyEvent(
  * Guard for the resubscribe path (row found by event.userId, not by
  * subscription id). Event content must not be able to replace an account's
  * live, different subscription: takeover is allowed only when the stored one
- * is not active or belongs to the same Paddle customer. This backs up the
+ * is canceled (past_due/paused/trialing are still live) or belongs to the same Paddle customer. This backs up the
  * rule that custom_data.user_id is only ever set server-side at checkout.
  */
 export function canReplaceByUser(
@@ -79,7 +79,7 @@ export function canReplaceByUser(
   event: Pick<SubscriptionEvent, "paddleSubscriptionId" | "paddleCustomerId">,
 ): boolean {
   if (existing.paddleSubscriptionId === event.paddleSubscriptionId) return true;
-  return existing.status !== "active" || existing.paddleCustomerId === event.paddleCustomerId;
+  return existing.status === "canceled" || existing.paddleCustomerId === event.paddleCustomerId;
 }
 
 /**

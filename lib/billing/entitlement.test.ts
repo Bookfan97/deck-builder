@@ -96,6 +96,9 @@ describe("canReplaceByUser (resubscribe guard)", () => {
   it("blocks a different subscription from a different customer over a live one", () => {
     expect(canReplaceByUser(row, { paddleSubscriptionId: "sub_2", paddleCustomerId: "ctm_2" })).toBe(false);
   });
+  it.each(["past_due", "paused", "trialing"])("treats %s as live and blocks takeover", (status) => {
+    expect(canReplaceByUser({ ...row, status }, { paddleSubscriptionId: "sub_2", paddleCustomerId: "ctm_2" })).toBe(false);
+  });
   it("allows the same customer, a canceled row, or the same subscription", () => {
     expect(canReplaceByUser(row, { paddleSubscriptionId: "sub_2", paddleCustomerId: "ctm_1" })).toBe(true);
     expect(canReplaceByUser({ ...row, status: "canceled" }, { paddleSubscriptionId: "sub_2", paddleCustomerId: "ctm_2" })).toBe(true);

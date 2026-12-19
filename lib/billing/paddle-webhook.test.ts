@@ -166,36 +166,19 @@ describe("handlePaddleWebhook — truth events (AC-2)", () => {
     expect(isPro(get())).toBe(false);
   });
 
-  it("transaction.paid for a subscription records active; one-off transactions are ignored", async () => {
+  it("transaction.paid never grants or changes entitlement", async () => {
     const { apply, get } = memoryApply();
-    const paid = (subscription_id: string | null) =>
-      JSON.stringify({
-        event_id: "evt_02",
-        event_type: "transaction.paid",
-        occurred_at: new Date().toISOString(),
-        notification_id: "ntf_02",
-        data: {
-          id: "txn_01",
-          status: "paid",
-          customer_id: "ctm_01",
-          subscription_id,
-          custom_data: { user_id: "user_abc" },
-          items: [],
-          details: { totals: {}, line_items: [] },
-          payments: [],
-          currency_code: "USD",
-        },
-      });
-
-    const oneOff = paid(null);
-    const r1 = await handlePaddleWebhook({ body: oneOff, signature: sign(oneOff), secret: SECRET, apply });
-    expect(r1.body).toEqual({ ok: true, result: "ignored" });
+    const body = JSON.stringify({
+      event_id: "evt_02",
+      event_type: "transaction.paid",
+      occurred_at: new Date().toISOString(),
+      notification_id: "ntf_02",
+      data: { id: "txn_01", customer_id: "ctm_01", subscription_id: "sub_01", custom_data: { user_id: "user_abc" } },
+    });
+    const res = await handlePaddleWebhook({ body, signature: sign(body), secret: SECRET, apply });
+    expect(res.body).toEqual({ ok: true, result: "ignored" });
     expect(apply).not.toHaveBeenCalled();
-
-    const sub = paid("sub_01");
-    const r2 = await handlePaddleWebhook({ body: sub, signature: sign(sub), secret: SECRET, apply });
-    expect(r2.body).toEqual({ ok: true, result: "applied" });
-    expect(isPro(get())).toBe(true);
+    expect(get()).toBeNull();
   });
 
   it("an event without custom_data.user_id cannot create an entitlement", async () => {

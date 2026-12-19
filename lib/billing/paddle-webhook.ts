@@ -75,19 +75,9 @@ export function toSubscriptionEvent(raw: {
     };
   }
 
-  if (raw.event_type === "transaction.paid") {
-    // Only subscription payments matter; one-off transactions carry no id.
-    const paddleSubscriptionId = str(data.subscription_id);
-    if (!paddleSubscriptionId || !paddleCustomerId) return null;
-    return {
-      paddleCustomerId,
-      paddleSubscriptionId,
-      userId,
-      status: "active",
-      occurredAt,
-    };
-  }
-
+  // transaction.paid is deliberately NOT mapped: a payment event says nothing
+  // about subscription state, and a late or redelivered one could pull a row
+  // out of canceled/paused. subscription.* events carry the real status.
   return null;
 }
 

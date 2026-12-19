@@ -68,6 +68,21 @@ export function applyEvent(
 }
 
 /**
+ * Guard for the resubscribe path (row found by event.userId, not by
+ * subscription id). Event content must not be able to replace an account's
+ * live, different subscription: takeover is allowed only when the stored one
+ * is not active or belongs to the same Paddle customer. This backs up the
+ * rule that custom_data.user_id is only ever set server-side at checkout.
+ */
+export function canReplaceByUser(
+  existing: SubscriptionRow,
+  event: Pick<SubscriptionEvent, "paddleSubscriptionId" | "paddleCustomerId">,
+): boolean {
+  if (existing.paddleSubscriptionId === event.paddleSubscriptionId) return true;
+  return existing.status !== "active" || existing.paddleCustomerId === event.paddleCustomerId;
+}
+
+/**
  * The single feature gate (ADR 0004 AC-3). Only `active` grants Pro: Paddle
  * keeps a cancel-at-period-end subscription `active` until it ends, and
  * `past_due` deliberately does not grant access — dunning policy is a
@@ -105,9 +120,10 @@ async function findBySubscriptionId(
 export async function applySubscriptionEvent(
   event: SubscriptionEvent,
 ): Promise<"applied" | "ignored"> {
-  const existing =
-    (await findBySubscriptionId(event.paddleSubscriptionId)) ??
-    (event.userId ? await getEntitlement(event.userId) : null);
+  const bySub = await findBySubscriptionId(event.paddleSubscriptionId);
+  const byUser = !bySub && event.userId ? await getEntitlement(event.userId) : null;
+  if (byUser && !canReplaceByUser(byUser, event)) return "ignored";
+  const existing = bySub ?? byUser;
   const next = applyEvent(existing, event);
   if (!next) return "ignored";
   await getDb()

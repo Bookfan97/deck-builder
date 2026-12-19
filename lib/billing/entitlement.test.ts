@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { applyEvent, isPro, type SubscriptionEvent, type SubscriptionRow } from "./entitlement";
+import { applyEvent, canReplaceByUser, isPro, type SubscriptionEvent, type SubscriptionRow } from "./entitlement";
 
 // ADR 0004 AC-2/AC-3: the merge rule is pure so idempotency and no-regression
 // are provable without a database; the webhook slice wires it to real events.
@@ -85,5 +85,20 @@ describe("isPro (AC-3)", () => {
     expect(isPro({ status: "paused" })).toBe(false);
     expect(isPro(null)).toBe(false);
     expect(isPro(undefined)).toBe(false);
+  });
+});
+
+describe("canReplaceByUser (resubscribe guard)", () => {
+  const row: SubscriptionRow = {
+    userId: "u1", paddleCustomerId: "ctm_1", paddleSubscriptionId: "sub_1",
+    status: "active", interval: "month", renewsAt: null, updatedAt: new Date("2026-12-19T10:00:00Z"),
+  };
+  it("blocks a different subscription from a different customer over a live one", () => {
+    expect(canReplaceByUser(row, { paddleSubscriptionId: "sub_2", paddleCustomerId: "ctm_2" })).toBe(false);
+  });
+  it("allows the same customer, a canceled row, or the same subscription", () => {
+    expect(canReplaceByUser(row, { paddleSubscriptionId: "sub_2", paddleCustomerId: "ctm_1" })).toBe(true);
+    expect(canReplaceByUser({ ...row, status: "canceled" }, { paddleSubscriptionId: "sub_2", paddleCustomerId: "ctm_2" })).toBe(true);
+    expect(canReplaceByUser(row, { paddleSubscriptionId: "sub_1", paddleCustomerId: "ctm_2" })).toBe(true);
   });
 });

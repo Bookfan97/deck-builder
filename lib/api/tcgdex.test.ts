@@ -22,6 +22,20 @@ describe("toTcgdexId", () => {
     expect(toTcgdexId("nope")).toBeNull(); // no set/number split
     expect(toTcgdexId("-5")).toBeNull(); // empty set segment
   });
+
+  // ADR 0003 dual-shape: ids stored after the migration are already TCGdex
+  // form — mapping them again must be a no-op, never a null.
+  it("passes already-TCGdex-shaped ids through unchanged", () => {
+    expect(toTcgdexId("sv06-130")).toBe("sv06-130");
+    expect(toTcgdexId("sv06.5-018")).toBe("sv06.5-018"); // dotted set
+    expect(toTcgdexId("me01-060")).toBe("me01-060");
+    expect(toTcgdexId("me03-076")).toBe("me03-076");
+    expect(toTcgdexId("sv10-070")).toBe("sv10-070");
+    expect(toTcgdexId("sv10-70")).toBe("sv10-070"); // short localId still pads
+    expect(toTcgdexId("30th-053")).toBe("30th-053"); // override target
+    expect(toTcgdexId("sv10.5b-085")).toBe("sv10.5b-085");
+    expect(toTcgdexId("sve-013")).toBe("sve-013"); // letter-only
+  });
 });
 
 describe("getUsdPrices", () => {

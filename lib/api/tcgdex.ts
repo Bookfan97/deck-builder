@@ -24,14 +24,20 @@ const SET_OVERRIDES: Record<string, string> = {
 
 /**
  * pokemontcg.io card id → TCGdex card id, or null when the shape is unknown
- * (the caller degrades to an unpriced card). Rules verified live against all
- * 32 gallery ids: the set segment zero-pads (`me1` → `me01`), `pt` becomes a
- * decimal (`sv6pt5` → `sv06.5`), letter-only sets pass through (`sve`), and
- * the localId zero-pads to 3 digits (`sv06.5-018`, not `-18`).
+ * (the caller degrades to an unpriced card). Dual-shape by design (ADR 0003):
+ * both id shapes are stored in the wild — pokemontcg-shaped from decks saved
+ * before the migration, TCGdex-shaped after — so this must be total over both.
  *
- * The ADR's "set/collector fallback" is subsumed here: the pokemontcg id
- * already encodes set + collector number, and an unmapped set has no TCGdex
- * id under either key — both paths end at null.
+ * Rules verified live against all 32 gallery ids and the TCGdex set list:
+ * the set segment zero-pads when unpadded (`me1` → `me01`, `sv6` → `sv06`),
+ * `pt` becomes a decimal (`sv6pt5` → `sv06.5`), already-TCGdex set forms
+ * (letter-only `sve`, padded `sv06`, dotted `sv06.5`, override targets like
+ * `30th`) pass through unchanged, and the localId always zero-pads to 3
+ * digits (`sv06-70` → `sv06-070`).
+ *
+ * The ADR's "set/collector fallback" is subsumed here: the id encodes set +
+ * collector number, and an unmapped set has no TCGdex id under either key —
+ * both paths end at null.
  */
 export function toTcgdexId(pokeId: string): string | null {
   const split = pokeId.lastIndexOf("-");
@@ -41,9 +47,7 @@ export function toTcgdexId(pokeId: string): string | null {
 
   if (SET_OVERRIDES[set]) {
     set = SET_OVERRIDES[set];
-  } else if (/^[a-z]+$/.test(set)) {
-    // letter-only set ids (sve) pass through unchanged
-  } else {
+  } else if (!isTcgdexSetForm(set)) {
     const m = set.match(/^([a-z]+)(\d+)(?:pt(\d+))?$/);
     if (!m) return null;
     set = m[3]
@@ -52,6 +56,16 @@ export function toTcgdexId(pokeId: string): string | null {
   }
   if (!/^\d+$/.test(num)) return null;
   return `${set}-${num.padStart(3, "0")}`;
+}
+
+/** Set segments already in TCGdex form: pass through instead of re-mapping. */
+function isTcgdexSetForm(s: string): boolean {
+  return (
+    /^[a-z]+$/.test(s) || // letter-only (sve)
+    /^[a-z]+\d{2}$/.test(s) || // padded (sv06, me01, sv10)
+    /^[a-z]+\d{2}\.\d+[a-z]?$/.test(s) || // dotted (sv06.5, sv10.5b)
+    Object.values(SET_OVERRIDES).includes(s) // override targets (30th)
+  );
 }
 
 interface TcgdexCard {

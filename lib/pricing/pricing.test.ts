@@ -98,6 +98,18 @@ describe("getDeckPrices", () => {
     expect([...result.prices.values()]).toEqual([null, null]);
   });
 
+  it("prices decks stored with TCGdex-shaped ids (dual-shape, ADR 0003)", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+      String(input).endsWith("/sv06.5-018")
+        ? Response.json({ pricing: { tcgplayer: { normal: { marketPrice: 0.55 } } } })
+        : new Response(null, { status: 500 }),
+    );
+
+    const result = await getDeckPrices("pokemon", ["sv06.5-018"]);
+    expect(result.prices.get("sv06.5-018")).toBe(0.55);
+    expect(result.fetchedAt).toBeTruthy();
+  });
+
   it("returns an empty result for an empty id list without fetching", async () => {
     const spy = vi.spyOn(globalThis, "fetch");
     const result = await getDeckPrices("mtg", []);

@@ -32,3 +32,9 @@ test("saving a deck is never capped without billing configured", async ({ page }
   await page.goto("/decks/new");
   await expect(page.getByRole("link", { name: "See Pro" })).toHaveCount(0);
 });
+
+test("deck history does not exist without billing configured (ADR 0005)", async ({ page }) => {
+  // Dormant gate: the route is a 404 for everyone, whatever the deck id.
+  const res = await page.goto("/decks/11111111-1111-1111-1111-111111111111/history");
+  expect(res?.status()).toBe(404);
+});

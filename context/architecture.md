@@ -31,7 +31,7 @@ deck-builder/
 │   ├── validation/       # deck rule engines (MTG, Pokémon)
 │   ├── suggestions/      # synergy keyword extraction
 │   ├── pricing/          # 24h-cached deck price resolution
-│   ├── billing/          # entitlement (isPro), Paddle webhook/checkout/portal, free deck cap
+│   ├── billing/          # entitlement (isPro), Paddle webhook/checkout/portal, free deck cap, Pro history gate
 │   └── api/              # external card API clients (Scryfall, TCGdex)
 ├── db/                   # Drizzle schema + migrations
 ├── context/              # project context documents (this folder)

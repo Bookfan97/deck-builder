@@ -54,7 +54,7 @@ export default async function ProPage({ searchParams }: { searchParams: SearchPa
           <strong>Ad-free</strong> — a standing entitlement, for if ads ever appear.
         </li>
         <li className="text-muted-foreground">
-          Coming later: deck history, deeper analysis. Not available yet.
+          Deck history: the last 30 versions of each deck, with restore. Coming later: deeper analysis.
         </li>
       </ul>
 

@@ -118,6 +118,11 @@ Living document. Updated after every component is built. Read before building an
 - Dormant (no Paddle env): single `text-muted-foreground text-sm` line, no checkout markup at all
 - `CheckoutPanel` (client): `Button` default for monthly, `variant="outline"` for annual, disabled until Paddle.js is ready; signed-out shows Clerk `SignInButton mode="modal"` wrapping a `Button`
 
+### Deck history (`app/decks/[id]/history/page.tsx`, ADR 0005)
+- Route 404s without billing env and for anyone but the signed-in owner; lapsed owner sees a Pro prompt (`text-muted-foreground`, link to `/pro`), no versions
+- Pro owner: `divide-y rounded-lg border` list, newest first, `tabular-nums` time (UTC) and card count, per-row Restore `<form>` button (`rounded-md border hover:bg-muted`); status line `role="status"` `text-success` / `text-destructive`
+- Deck page shows a "Deck history" link (`underline underline-offset-4`) only to a Pro owner
+
 ### Cap upgrade prompts
 
 - Builder: save error line (`border-b px-4 py-2 text-sm text-destructive`) gains an inline `Link` to `/pro` ("See Pro", `underline underline-offset-4`) when the action returns `upgrade: true`

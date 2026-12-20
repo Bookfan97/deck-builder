@@ -80,3 +80,7 @@ Approach: Tracer Bullet, thin end to end first.
 ## Rationale
 
 See the decision above. The main trade is full snapshots over diffs: simplicity and safe restore matter more than saving a few KB.
+
+## Verification status
+
+Unit tested (SQL rendering, update path with a mocked database, gate, restore action, page): done. Not run: `npm run build`, Playwright (`tests/e2e/pro.spec.ts` has one new dormant spec), migration 0006 on Neon, the 32 edits live check. Status stays Proposed until those pass; then Accepted.

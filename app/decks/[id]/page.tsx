@@ -14,6 +14,8 @@ import {
   AFFILIATE_DISCLOSURE_LINE,
 } from "@/lib/commerce/tcgplayer";
 import { validateDeck } from "@/lib/validation";
+import { historyEnabledFor } from "@/lib/billing/history";
+import { isDeckOwner } from "@/lib/history";
 import { PublishControlsSlot } from "@/components/clerk-slots";
 import {
   getDeckPrices,
@@ -95,6 +97,10 @@ export default async function DeckPage({
     }
   }
 
+  // Pro history link (ADR 0005): signed-in owner of a Pro account only. The
+  // gate is false without billing, so nothing renders there.
+  const showHistory = isDeckOwner(deck.ownerId, userId) && (await historyEnabledFor(userId!));
+
   // Absolute URL for the share link/QR (works behind Vercel's proxy headers)
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
@@ -173,6 +179,14 @@ export default async function DeckPage({
         shareUrl={shareUrl}
         imageUrl={`/decks/${deck.id}/opengraph-image`}
       />
+
+      {showHistory && (
+        <p className="mt-3 text-sm">
+          <Link href={`/decks/${deck.id}/history`} className="underline underline-offset-4">
+            Deck history
+          </Link>
+        </p>
+      )}
 
       {claim && (
         <p

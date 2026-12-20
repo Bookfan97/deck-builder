@@ -43,6 +43,13 @@
       "when": 1797647721949,
       "tag": "0005_fresh_puck",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797728290286,
+      "tag": "0006_late_gauntlet",
+      "breakpoints": true
     }
   ]
 }

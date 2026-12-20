@@ -274,11 +274,31 @@ export async function listDecksByOwner(ownerId: string): Promise<
 
 export type UpdateDeckResult = { ok: true } | { error: string };
 
+/** Versions kept per deck (ADR 0005 AC-2). */
+export const HISTORY_KEEP = 30;
+
+// Copies the deck's CURRENT contents into deck_versions. Run it before the
+// update, in the same batch, so a version is exactly "what the edit replaced".
+export function recordVersionSql(id: string, editToken: string) {
+  return sql`insert into deck_versions (deck_id, owner_id, name, format, cards, card_count)
+    select id, owner_id, name, format, cards, card_count from decks
+    where id = ${id} and edit_token = ${editToken} and owner_id is not null`;
+}
+
+// Keeps only the newest `keep` versions of one deck.
+export function pruneVersionsSql(id: string, keep: number) {
+  return sql`delete from deck_versions where deck_id = ${id} and id not in (
+    select id from deck_versions where deck_id = ${id} order by created_at desc, id desc limit ${keep})`;
+}
+
 // Edit rights = possession of the edit token (share links omit it).
 export async function updateDeck(
   id: string,
   editToken: string,
   input: SaveDeckInput,
+  // ADR 0005: asked once per edit of an owned deck; true = also store the
+  // previous contents as a version. Billing lives with the caller, not here.
+  shouldRecordHistory?: (ownerId: string) => Promise<boolean>,
 ): Promise<UpdateDeckResult> {
   const cardCount = input.cards.reduce((sum, c) => sum + c.count, 0);
 
@@ -287,7 +307,7 @@ export async function updateDeck(
   // in one atomic UPDATE (no window where illegal content stays published).
   // A validation engine error also clears publish (fail closed).
   const [current] = await getDb()
-    .select({ publishedAt: decks.publishedAt })
+    .select({ publishedAt: decks.publishedAt, ownerId: decks.ownerId })
     .from(decks)
     .where(and(eq(decks.id, id), eq(decks.editToken, editToken)))
     .limit(1);
@@ -304,7 +324,8 @@ export async function updateDeck(
     if (!staysPublished(true, issues)) publishedAt = null;
   }
 
-  const [row] = await getDb()
+  const db = getDb();
+  const update = db
     .update(decks)
     .set({
       name: input.name,
@@ -317,6 +338,30 @@ export async function updateDeck(
     })
     .where(and(eq(decks.id, id), eq(decks.editToken, editToken)))
     .returning({ id: decks.id });
+
+  // Fail closed: a failed or false check records nothing, and the edit still saves.
+  let record = false;
+  if (shouldRecordHistory && current.ownerId) {
+    try {
+      record = await shouldRecordHistory(current.ownerId);
+    } catch {
+      record = false;
+    }
+  }
+
+  let row: { id: string } | undefined;
+  if (record && current.ownerId) {
+    // One transaction: lock, snapshot, update, prune. All or nothing.
+    const result = await db.batch([
+      db.execute(ownerLockSql(current.ownerId)),
+      db.execute(recordVersionSql(id, editToken)),
+      update,
+      db.execute(pruneVersionsSql(id, HISTORY_KEEP)),
+    ]);
+    row = result[2][0];
+  } else {
+    [row] = await update;
+  }
   if (!row) return { error: "Edit link is invalid or the deck was removed." };
   return { ok: true };
 }

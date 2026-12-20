@@ -48,3 +48,23 @@ export const subscriptions = pgTable("subscriptions", {
   renewsAt: timestamp("renews_at"),
   updatedAt: timestamp("updated_at").notNull(),
 });
+
+// Pro deck history (ADR 0005): the previous contents of an account-owned deck,
+// stored in the same transaction as each edit. Capped per deck by the update
+// path; cascades away with the deck. `game` is not copied — it never changes.
+export const deckVersions = pgTable(
+  "deck_versions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    deckId: uuid("deck_id")
+      .notNull()
+      .references(() => decks.id, { onDelete: "cascade" }),
+    ownerId: text("owner_id").notNull(),
+    name: text("name").notNull(),
+    format: text("format").notNull(),
+    cards: jsonb("cards").notNull(),
+    cardCount: integer("card_count").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("deck_versions_deck_idx").on(t.deckId, t.createdAt.desc())],
+);

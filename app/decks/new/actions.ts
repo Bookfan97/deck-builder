@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { saveDeck, saveDeckWithinCap, updateDeck, claimDeck, validateDeckInput } from "@/lib/decks";
 import { CAP_MESSAGE, deckCapFor, isAtDeckCap } from "@/lib/billing/cap";
+import { historyEnabledFor } from "@/lib/billing/history";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -65,7 +66,7 @@ export async function updateDeckAction(input: {
   if (!validated.ok) return { error: validated.error };
 
   try {
-    return await updateDeck(input.id, input.editToken, validated.data);
+    return await updateDeck(input.id, input.editToken, validated.data, historyEnabledFor);
   } catch {
     return { error: "Saving failed — try again." };
   }

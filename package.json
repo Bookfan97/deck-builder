@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@arcjet/next": "^1.17.0",
-    "@clerk/nextjs": "^7.15.1",
+    "@clerk/nextjs": "^7.15.3",
     "@neondatabase/serverless": "^1.2.2",
     "@paddle/paddle-node-sdk": "^3.13.0",
     "class-variance-authority": "^0.7.1",

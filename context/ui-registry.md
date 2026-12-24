@@ -128,3 +128,9 @@ Living document. Updated after every component is built. Read before building an
 - Builder: save error line (`border-b px-4 py-2 text-sm text-destructive`) gains an inline `Link` to `/pro` ("See Pro", `underline underline-offset-4`) when the action returns `upgrade: true`
 - Deck view: claim status line shows the same link for `?claim=cap`
 - `ManageSubscriptionButton` (`components/manage-subscription-button.tsx`): `Button variant="outline"` on `/pro` for Pro users; error `text-destructive text-sm` with `role="alert"`
+
+## Account navigation
+
+`AuthButton` uses Clerk's `Show` inside `AuthButtonSlot`. Signed-out visitors see the Sign in modal trigger. Signed-in users see My decks and the account menu. Without a publishable key the slot stays hidden.
+
+My decks uses a native link to request the current session after modal sign-in. Client navigation could reuse the redirect cached during a previous signed-out visit.

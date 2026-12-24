@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { SignInButton, SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
+import { Show, SignInButton, UserButton } from "@clerk/nextjs";
 
 // Next inlines NEXT_PUBLIC_* at build time; without keys the whole auth
 // surface stays out of the DOM (provider is also not mounted).
@@ -10,7 +9,7 @@ export function AuthButton() {
 
   return (
     <>
-      <SignedOut>
+      <Show when="signed-out">
         <SignInButton mode="modal">
           <button
             type="button"
@@ -19,15 +18,17 @@ export function AuthButton() {
             Sign in
           </button>
         </SignInButton>
-      </SignedOut>
-      <SignedIn>
-        <Link
+      </Show>
+      <Show when="signed-in">
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Request fresh auth instead of reusing a cached signed-out redirect. */}
+        <a
           href="/decks"
           className="text-sm text-primary underline-offset-4 hover:underline"
         >
           My decks
-        </Link>        <UserButton />
-      </SignedIn>
+        </a>
+        <UserButton />
+      </Show>
     </>
   );
 }

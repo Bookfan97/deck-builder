@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<style>.c{color:#171717}@media(prefers-color-scheme:dark){.c{color:#fafafa}}</style>
+<g class="c"><mask id="bk"><rect width="64" height="64" fill="#fff"/><rect x="19" y="10" width="38" height="50" rx="8" fill="#000"/></mask>
+<g mask="url(#bk)"><g transform="rotate(-14 32 34)"><rect x="12" y="10" width="34" height="46" rx="6" fill="none" stroke="currentColor" stroke-width="3.5"/></g></g>
+<mask id="ck"><rect width="64" height="64" fill="#fff"/><path d="M29 36.5l5.5 5.5L46 28" fill="none" stroke="#000" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></mask>
+<rect x="21" y="12" width="34" height="46" rx="6" fill="currentColor" mask="url(#ck)"/></g>
+</svg>

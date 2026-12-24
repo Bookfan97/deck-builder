@@ -50,3 +50,13 @@ Update this file after every completed feature. Any AI agent reading this should
 - [x] Arcjet API protection — `@arcjet/next` on `/api/cards`, `/api/resolve`, and community actions (replaces in-memory limiter); Shield LIVE + sliding 30/10s per IP; DRY_RUN remote rule staged; 429s verified live + in console
 - [x] Gallery Pokémon decks — 3 entries (`dragapult-dusknoir`, `raging-bolt-ancients`, `mega-gardevoir`) authored from live pokemontcg.io data, engine + existence tests green; gallery now shows all 6 decks (ADR 0001 task 1 complete — only task 8/TCGdex Pokémon pricing remains)
 - [x] TCGdex Pokémon pricing (ADR 0001 task 8) — `lib/api/tcgdex.ts` (id mapping verified live, max 5 in flight) wired into `getDeckPrices`; all 6 gallery decks render real totals (Pokémon ≈ $20-39, energies honest-null); gallery feature now fully done — 114 unit / 37 E2E green
+
+## Clerk production preparation
+
+Replaced the removed Clerk Core 3 visibility components in account navigation. The production build passed with Deck Lint credentials from Doppler (`deck-builder-site/prd`). Dedicated Neon project `decklint-production` has migrations 0000–0006 applied. Its DATABASE_URL is in the same production config. Clerk’s hosted portal passed real email sign-up and a separate password sign-in with new-device email verification. Both test sessions were revoked. Vercel blocked project creation on fair-use grounds. Deployment, apex DNS and verification of the app session after redirect remain pending.
+
+Hosting is on hold. Local browser verification with Clerk development credentials passed sign-up, test email code, password sign-in, My decks, reload, and sign-out. Regression check: open /decks signed out, sign in from home, then click My decks. A full navigation now avoids reusing the signed-out redirect. Run Next with localhost as both the bind host and browser host for this check.
+
+## Brand mark and favicon
+
+Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`app/icon.svg`, `app/favicon.ico`, replacing the Create Next App default). Not yet checked in a running app.

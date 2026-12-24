@@ -6,6 +6,7 @@ import {
   integer,
   jsonb,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -48,6 +49,32 @@ export const subscriptions = pgTable("subscriptions", {
   renewsAt: timestamp("renews_at"),
   updatedAt: timestamp("updated_at").notNull(),
 });
+
+// Card collection (NDA-319, strategy §4 "born inside Pro"): one row per
+// owner + card printing; `quantity` is the owned count. set_code and
+// collector_number are '' rather than NULL so the merge key is a plain
+// unique index — Postgres treats NULLs as distinct and would allow dupes.
+export const collectionItems = pgTable(
+  "collection_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    name: text("name").notNull(),
+    setCode: text("set_code").notNull().default(""),
+    collectorNumber: text("collector_number").notNull().default(""),
+    quantity: integer("quantity").notNull().default(1),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("collection_items_owner_idx").on(t.ownerId),
+    uniqueIndex("collection_items_owner_card_idx").on(
+      t.ownerId,
+      t.name,
+      t.setCode,
+      t.collectorNumber,
+    ),
+  ],
+);
 
 // Pro deck history (ADR 0005): the previous contents of an account-owned deck,
 // stored in the same transaction as each edit. Capped per deck by the update

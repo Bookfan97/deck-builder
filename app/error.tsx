@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 
 // Root error boundary: catches unexpected route failures (DB unreachable,
 // external API blowups) and degrades to something a user can act on.
@@ -11,6 +12,13 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    // Report the failure to Sentry when configured (env-gated, ADR 0006).
+    if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
+      void import("@sentry/nextjs").then((m) => m.captureException(error));
+    }
+  }, [error]);
+
   return (
     <div className="mx-auto flex max-w-3xl flex-col items-start gap-4 px-4 py-16">
       <h1 className="text-2xl font-semibold">Something went wrong</h1>

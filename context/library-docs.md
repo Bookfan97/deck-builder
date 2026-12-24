@@ -22,6 +22,7 @@ Project-specific usage patterns for every major dependency. Read the relevant se
 - `db/index.ts` exports **`getDb()` (lazy)** — module-level init would throw during builds/CI without `DATABASE_URL`; never import a module that touches the DB at top level
 - Migrations: edit `db/schema.ts` → `npm run db:generate` → `npm run db:migrate` (drizzle-kit reads **`.env` only**, not `.env.local` — that's why the env file is named `.env`)
 - Deck rows: `cards` jsonb (StoredCard[]), `edit_token` (uuid, edit rights), `owner_id` (Clerk user, nullable = unclaimed)
+- Collection rows (`collection_items`, NDA-319): one per owner+card printing, `set_code`/`collector_number` are `''` (not NULL) so the upsert merge key is a plain unique index; import upserts replace quantity (idempotent re-import)
 - Neon MCP tools exist for admin work, but app code always goes through `DATABASE_URL`
 
 ## Clerk (@clerk/nextjs v7.15)
@@ -45,6 +46,15 @@ Project-specific usage patterns for every major dependency. Read the relevant se
 - **Server actions** (`app/decks/community/actions.ts`) use `protect.protect(await request())` — `request` is imported from `@arcjet/next`
 - **Remote rules**: a DRY_RUN remote rate limit (`remote_rule_01ma4znqxqettr9fnsrjm4yjr4`, sliding 30/10s, match `/api/*`) mirrors the in-code policy as a no-redeploy tuning knob — promote via MCP/console only after `get-dry-run-impact` shows traffic worth it; in-code rules already enforce LIVE
 - Verified end-to-end: hammering `/api/cards` yields 429s after the window, and `list-requests` shows `CONCLUSION_DENY / REASON_RATE_LIMIT` rows
+
+## Sentry (@sentry/nextjs 11.x) — error tracking (ADR 0006)
+
+**Purpose:** server + client error tracking; chosen over Vercel built-in (Vercel team blocked for fair use, dashboard unverifiable).
+**Key patterns:**
+- **Env-gated like everything else**: one var `NEXT_PUBLIC_SENTRY_DSN` (public by design) gates everything; absent → no init, no network, no Sentry chunk fetched (the `components/clerk-slots.tsx` lazy-import pattern)
+- **Server**: `instrumentation.ts` — `register()` inits only when `NEXT_RUNTIME === "nodejs"` + DSN; `onRequestError` → `Sentry.captureRequestError(error, {path, method, headers}, context)` (self-flushes via `waitUntil`; SDK scrubs sensitive headers/cookies by default). Edge runtime (`proxy.ts`) not inited yet
+- **Client**: `instrumentation-client.ts` dynamic-imports init behind the build-time gate; `app/error.tsx` `useEffect` reports caught route failures the same way. No `withSentryConfig` yet — source maps (`SENTRY_AUTH_TOKEN`) are a documented owner follow-up
+- **Proof without an account**: `tests/monitoring.test.ts` points the real SDK at a local HTTP sink and asserts a forced error's envelope arrives; `tests/error-boundary.test.ts` covers the `error.tsx` path (mocked) and the no-DSN dormancy
 
 ## Tailwind CSS + shadcn/ui
 

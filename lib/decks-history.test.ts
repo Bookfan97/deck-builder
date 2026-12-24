@@ -7,10 +7,14 @@ const batch = vi.fn();
 const updateResult = vi.fn();
 const execute = vi.fn((q: unknown) => ({ kind: "exec", q }));
 const selectRow = vi.fn();
+const sets: Record<string, unknown>[] = [];
 
 function updateChain() {
   const chain: Record<string, unknown> = {};
-  chain.set = () => chain;
+  chain.set = (v: Record<string, unknown>) => {
+    sets.push(v);
+    return chain;
+  };
   chain.where = () => chain;
   chain.returning = () => chain;
   chain.then = (res: (v: unknown) => unknown) => res(updateResult());
@@ -35,7 +39,10 @@ const input = {
 };
 const ID = "11111111-1111-1111-1111-111111111111";
 const TOKEN = "22222222-2222-2222-2222-222222222222";
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  sets.length = 0;
+});
 
 describe("version SQL", () => {
   const d = new PgDialect();
@@ -97,6 +104,18 @@ describe("updateDeck history (AC-1, AC-5)", () => {
     });
     expect(await updateDeck(ID, TOKEN, input, gate)).toEqual({ ok: true });
     expect(batch).not.toHaveBeenCalled();
+  });
+
+  it("a published deck restored to contents that break the publish rule is unpublished (AC-3)", async () => {
+    selectRow.mockResolvedValue([{ publishedAt: new Date("2026-01-01T00:00:00Z"), ownerId: "u1" }]);
+    batch.mockResolvedValue([[], [], [{ id: ID }], []]);
+    // 5 copies breaks MTG's four-of rule → ADR 0002 unpublishes; the version
+    // is still recorded first, so the restore stays undoable.
+    const bad = { ...input, cards: [{ id: "c1", name: "Lightning Strike", count: 5 }] };
+    expect(await updateDeck(ID, TOKEN, bad, async () => true)).toEqual({ ok: true });
+    expect(batch).toHaveBeenCalledTimes(1);
+    expect(sets).toHaveLength(1);
+    expect(sets[0].publishedAt).toBeNull();
   });
 
   it("no gate passed (existing callers) behaves exactly as before", async () => {

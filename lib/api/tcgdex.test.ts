@@ -146,6 +146,27 @@ describe("searchCards (ADR 0003 AC-1)", () => {
     expect(out[1].set?.abbreviation?.official).toBe("TWM");
   });
 
+  it("builds a name query with the item-per-page cap", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json([]),
+    );
+    await searchCards("  raging bolt  ");
+    const params = new URL(String(spy.mock.calls[0][0])).searchParams;
+    expect(params.get("name")).toBe("raging bolt"); // trimmed, not quoted
+    expect(params.get("pagination:itemsPerPage")).toBe("30");
+  });
+
+  it("sends a custom User-Agent (the API 500s on default UAs)", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json([]),
+    );
+    await searchCards("pikachu");
+    const init = spy.mock.calls[0][1] as RequestInit;
+    expect((init.headers as Record<string, string>)["User-Agent"]).toContain(
+      "deck-builder",
+    );
+  });
+
   it("caps the search at SEARCH_RESULT_LIMIT and throws on upstream errors", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(null, { status: 503 }),

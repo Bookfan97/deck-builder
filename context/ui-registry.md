@@ -123,6 +123,21 @@ Living document. Updated after every component is built. Read before building an
 - Pro owner: `divide-y rounded-lg border` list, newest first, `tabular-nums` time (UTC) and card count, per-row Restore `<form>` button (`rounded-md border hover:bg-muted`); status line `role="status"` `text-success` / `text-destructive`
 - Deck page shows a "Deck history" link (`underline underline-offset-4`) only to a Pro owner
 
+### Deep analysis panel (`components/deep-analysis.tsx`, NDA-308 / ADR 0007)
+- Deck view only, rendered after the card list; server component, no client JS
+- Dormant without billing (nothing renders, no upsell — same as the cap/history pattern); billing on → Pro viewers get the panel, free/signed-out get `DeepAnalysisUpsell` (`text-sm text-muted-foreground` + "See Pro" `underline underline-offset-4` link)
+- Panel shell: `mt-4 rounded-lg border px-4 py-3`; header row `flex items-baseline justify-between` — title (`text-sm font-medium`) + `Pro` chip (`rounded border px-1.5 py-0.5 text-xs text-muted-foreground`)
+- Sections (`space-y-4`): h3 `text-xs font-medium text-muted-foreground`; meta comparison is prose + `text-xs text-muted-foreground` snapshot line (`Snapshot ⟨date⟩ · ⟨source⟩` — never show a comparison without its date); upgrade rows reuse the balance-row shape (`flex items-baseline justify-between gap-3 text-sm`, name `min-w-0 truncate`, count `shrink-0 text-xs tabular-nums text-muted-foreground`)
+- Score blocks: title + `NN/100` (`text-xs tabular-nums text-muted-foreground`), check rows with `✓`/`✗` glyph (`aria-hidden`) and `text-destructive` on failed labels only; a `sr-only` line summarizes "N out of 100: X of Y checks passed"
+- Free curve/balance stays in `DeckStats` and is never gated — `tests/analysis-ungated.test.ts` statically guards that
+
+### My collection (`app/collection/`, `components/collection-import.tsx`, `lib/collection/`)
+- Route 404s without billing env (ADR 0004 pattern); signed-out/free accounts see a Pro prompt (`text-sm text-muted-foreground` + `See Pro` link), never rows; page is `instant = false` + `await connection()` so the gate is decided per request, never baked into a prerender
+- Pro owner: `divide-y rounded-lg border` list (`name` + `set · collector` subtitle, `×N` `tabular-nums` right), alphabetical, 500 per page with `?page=` Previous/Next plain Links; total count `text-xs tabular-nums text-muted-foreground`; empty state `role="status"`, load failure `role="alert"` `text-destructive`
+- Import (`CollectionImport`, client): textarea (`rounded-md border px-3 py-1.5 font-mono text-base sm:text-sm`) → live `parseCollectionCsv` preview → unmatched lines always listed (`text-destructive`, line numbers) before the commit button (`bg-primary px-4 py-2` disabled-while-pending) → `importCollectionAction`; success `role="status"` `text-success`, errors `text-destructive` with inline `See Pro` link when `upgrade: true`
+- Nav: "Collection" link in the root nav renders only when `billingConfig()` (env-gated like the publish UI)
+- CSV dialects (research): Moxfield `Count/Name/Edition/Collector Number`, Archidekt `Quantity/Edition Code/Collector Number`, MTGGoldfish `Quantity/Card/Expansion`, Deckbox `Count/Name` + ignored extras; header-driven mapping (order/case irrelevant), only Name required, duplicates merge by sum (cap 999), set codes lowercased at the door
+
 ### Cap upgrade prompts
 
 - Builder: save error line (`border-b px-4 py-2 text-sm text-destructive`) gains an inline `Link` to `/pro` ("See Pro", `underline underline-offset-4`) when the action returns `upgrade: true`

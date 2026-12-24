@@ -31,7 +31,8 @@ deck-builder/
 │   ├── validation/       # deck rule engines (MTG, Pokémon)
 │   ├── suggestions/      # synergy keyword extraction
 │   ├── pricing/          # 24h-cached deck price resolution
-│   ├── billing/          # entitlement (isPro), Paddle webhook/checkout/portal, free deck cap, Pro history gate
+│   ├── billing/          # entitlement (isPro), Paddle webhook/checkout/portal, free deck cap, Pro history + collection gates
+│   ├── collection/       # Pro collection CSV parse + persistence (NDA-319)
 │   └── api/              # external card API clients (Scryfall, TCGdex)
 ├── db/                   # Drizzle schema + migrations
 ├── context/              # project context documents (this folder)
@@ -53,6 +54,7 @@ deck-builder/
 - **TCGdex** — Pokémon card search, detail, import resolution and prices (free, no key, MIT data; `api.tcgdex.net`; ADR 0003 — pokemontcg.io retired)
 - **Paddle** (merchant of record) — Pro subscriptions, env-gated (`PADDLE_*`); checkout transaction created server-side, **webhook is the sole source of truth** for the `subscriptions` entitlement row, Customer Portal is Paddle-hosted (ADR 0004)
 - **Arcjet** — edge rate limiting and attack shielding (`ARCJET_KEY`, env-gated)
+- **Sentry** — error tracking, server + client (`NEXT_PUBLIC_SENTRY_DSN`, env-gated; ADR 0006 — dormant until set, chosen over Vercel built-in error tracking)
 - **Neon** — Postgres database
 - **Linear** — issue tracking
 

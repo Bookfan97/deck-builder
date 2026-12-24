@@ -123,6 +123,13 @@ Living document. Updated after every component is built. Read before building an
 - Pro owner: `divide-y rounded-lg border` list, newest first, `tabular-nums` time (UTC) and card count, per-row Restore `<form>` button (`rounded-md border hover:bg-muted`); status line `role="status"` `text-success` / `text-destructive`
 - Deck page shows a "Deck history" link (`underline underline-offset-4`) only to a Pro owner
 
+### My collection (`app/collection/`, `components/collection-import.tsx`, `lib/collection/`)
+- Route 404s without billing env (ADR 0004 pattern); signed-out/free accounts see a Pro prompt (`text-sm text-muted-foreground` + `See Pro` link), never rows; page is `instant = false` + `await connection()` so the gate is decided per request, never baked into a prerender
+- Pro owner: `divide-y rounded-lg border` list (`name` + `set · collector` subtitle, `×N` `tabular-nums` right), alphabetical, 500 per page with `?page=` Previous/Next plain Links; total count `text-xs tabular-nums text-muted-foreground`; empty state `role="status"`, load failure `role="alert"` `text-destructive`
+- Import (`CollectionImport`, client): textarea (`rounded-md border px-3 py-1.5 font-mono text-base sm:text-sm`) → live `parseCollectionCsv` preview → unmatched lines always listed (`text-destructive`, line numbers) before the commit button (`bg-primary px-4 py-2` disabled-while-pending) → `importCollectionAction`; success `role="status"` `text-success`, errors `text-destructive` with inline `See Pro` link when `upgrade: true`
+- Nav: "Collection" link in the root nav renders only when `billingConfig()` (env-gated like the publish UI)
+- CSV dialects (research): Moxfield `Count/Name/Edition/Collector Number`, Archidekt `Quantity/Edition Code/Collector Number`, MTGGoldfish `Quantity/Card/Expansion`, Deckbox `Count/Name` + ignored extras; header-driven mapping (order/case irrelevant), only Name required, duplicates merge by sum (cap 999), set codes lowercased at the door
+
 ### Cap upgrade prompts
 
 - Builder: save error line (`border-b px-4 py-2 text-sm text-destructive`) gains an inline `Link` to `/pro` ("See Pro", `underline underline-offset-4`) when the action returns `upgrade: true`

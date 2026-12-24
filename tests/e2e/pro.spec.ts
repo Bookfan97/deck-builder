@@ -38,3 +38,11 @@ test("deck history does not exist without billing configured (ADR 0005)", async 
   const res = await page.goto("/decks/11111111-1111-1111-1111-111111111111/history");
   expect(res?.status()).toBe(404);
 });
+
+test("collection does not exist without billing configured (NDA-319)", async ({ page }) => {
+  // Born inside Pro: dormant route + no nav affordance without billing env.
+  const res = await page.goto("/collection");
+  expect(res?.status()).toBe(404);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Collection" })).toHaveCount(0);
+});

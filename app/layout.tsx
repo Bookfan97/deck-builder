@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ClerkGate, AuthButtonSlot } from "@/components/clerk-slots";
+import { billingConfig } from "@/lib/billing/checkout";
 import Link from "next/link";
 import "./globals.css";
 
@@ -61,6 +62,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             >
               Build
             </Link>
+            {billingConfig() && (
+              <Link
+                href="/collection"
+                className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                Collection
+              </Link>
+            )}
           </nav>
         </div>
         <div className="flex items-center gap-3">

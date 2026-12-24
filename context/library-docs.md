@@ -22,6 +22,7 @@ Project-specific usage patterns for every major dependency. Read the relevant se
 - `db/index.ts` exports **`getDb()` (lazy)** — module-level init would throw during builds/CI without `DATABASE_URL`; never import a module that touches the DB at top level
 - Migrations: edit `db/schema.ts` → `npm run db:generate` → `npm run db:migrate` (drizzle-kit reads **`.env` only**, not `.env.local` — that's why the env file is named `.env`)
 - Deck rows: `cards` jsonb (StoredCard[]), `edit_token` (uuid, edit rights), `owner_id` (Clerk user, nullable = unclaimed)
+- Collection rows (`collection_items`, NDA-319): one per owner+card printing, `set_code`/`collector_number` are `''` (not NULL) so the upsert merge key is a plain unique index; import upserts replace quantity (idempotent re-import)
 - Neon MCP tools exist for admin work, but app code always goes through `DATABASE_URL`
 
 ## Clerk (@clerk/nextjs v7.15)

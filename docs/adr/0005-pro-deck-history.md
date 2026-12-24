@@ -83,4 +83,4 @@ See the decision above. The main trade is full snapshots over diffs: simplicity 
 
 ## Verification status
 
-Unit tested (SQL rendering, update path with a mocked database, gate, restore action, page): done. Not run: `npm run build`, Playwright (`tests/e2e/pro.spec.ts` has one new dormant spec), migration 0006 on Neon, the 32 edits live check. Status stays Proposed until those pass; then Accepted.
+Unit tested (SQL rendering, update path with a mocked database, gate, restore action, page, restore-unpublishes): done. Run 2026-12-23: `npm run build` green, `tests/e2e/pro.spec.ts` 5/5 green (dormant history 404 included), 220 unit green; migration 0006 applied and the 32-edits-to-30 cap, cascade delete and record guards verified against a local Postgres 16. Not run: migration 0006 on Neon, the 32 edits live on Neon (the `db.batch` shape/atomicity on Neon's HTTP driver). Status stays Proposed until those pass; then Accepted.

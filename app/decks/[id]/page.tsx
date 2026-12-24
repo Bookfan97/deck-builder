@@ -15,7 +15,10 @@ import {
 } from "@/lib/commerce/tcgplayer";
 import { validateDeck } from "@/lib/validation";
 import { historyEnabledFor } from "@/lib/billing/history";
+import { deepAnalysisEnabledFor } from "@/lib/billing/deep-analysis";
+import { DeepAnalysis, DeepAnalysisUpsell } from "@/components/deep-analysis";
 import { isDeckOwner } from "@/lib/history";
+import { billingConfig } from "@/lib/billing/checkout";
 import { PublishControlsSlot } from "@/components/clerk-slots";
 import {
   getDeckPrices,
@@ -101,6 +104,12 @@ export default async function DeckPage({
   // gate is false without billing, so nothing renders there.
   const showHistory = isDeckOwner(deck.ownerId, userId) && (await historyEnabledFor(userId!));
 
+  // Pro deep analysis (NDA-308): fail-closed on the viewer's entitlement.
+  // Billing off → nothing renders (dormant); billing on → Pro viewers get the
+  // panel, everyone else an upsell. Free curve/balance above stays ungated.
+  const deepEnabled = await deepAnalysisEnabledFor(userId);
+  const showDeepUpsell = !deepEnabled && Boolean(billingConfig());
+
   // Absolute URL for the share link/QR (works behind Vercel's proxy headers)
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
@@ -174,6 +183,11 @@ export default async function DeckPage({
           ))}
         </ul>
       </div>
+
+      {deepEnabled && (
+        <DeepAnalysis game={deck.game} format={deck.format} cards={deck.cards} />
+      )}
+      {showDeepUpsell && <DeepAnalysisUpsell />}
 
       <ShareButtons
         shareUrl={shareUrl}

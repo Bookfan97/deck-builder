@@ -45,7 +45,7 @@ Update this file after every completed feature. Any AI agent reading this should
 
 - [x] GitHub repo created (`Bookfan97/deck-builder`, private) and pushed; CI green on first run
 - [ ] Vercel deploy — **blocked**: account-level "fair use limits" block on the Vercel team; owner must resolve in the Vercel dashboard, then `vercel link` + `vercel env add DATABASE_URL production` + `vercel --prod`
-- [ ] Monitoring + error tracking (pending a deploy target)
+- [x] Monitoring + error tracking — Sentry env-gated (ADR 0006): `instrumentation.ts` (`register` + `onRequestError`), `instrumentation-client.ts`, `error.tsx` capture, all dormant until `NEXT_PUBLIC_SENTRY_DSN`; forced-failure test proves a real envelope reaches a local sink (219 unit green, build green). Owner steps: create Sentry project + set DSN, source maps (`SENTRY_AUTH_TOKEN`) — ADR 0006 follow-ups
 - [x] Final E2E QA — 39 unit + 10 E2E green locally and in CI
 - [x] Arcjet API protection — `@arcjet/next` on `/api/cards`, `/api/resolve`, and community actions (replaces in-memory limiter); Shield LIVE + sliding 30/10s per IP; DRY_RUN remote rule staged; 429s verified live + in console
 - [x] Gallery Pokémon decks — 3 entries (`dragapult-dusknoir`, `raging-bolt-ancients`, `mega-gardevoir`) authored from live pokemontcg.io data, engine + existence tests green; gallery now shows all 6 decks (ADR 0001 task 1 complete — only task 8/TCGdex Pokémon pricing remains)

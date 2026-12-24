@@ -53,6 +53,7 @@ deck-builder/
 - **TCGdex** — Pokémon card search, detail, import resolution and prices (free, no key, MIT data; `api.tcgdex.net`; ADR 0003 — pokemontcg.io retired)
 - **Paddle** (merchant of record) — Pro subscriptions, env-gated (`PADDLE_*`); checkout transaction created server-side, **webhook is the sole source of truth** for the `subscriptions` entitlement row, Customer Portal is Paddle-hosted (ADR 0004)
 - **Arcjet** — edge rate limiting and attack shielding (`ARCJET_KEY`, env-gated)
+- **Sentry** — error tracking, server + client (`NEXT_PUBLIC_SENTRY_DSN`, env-gated; ADR 0006 — dormant until set, chosen over Vercel built-in error tracking)
 - **Neon** — Postgres database
 - **Linear** — issue tracking
 

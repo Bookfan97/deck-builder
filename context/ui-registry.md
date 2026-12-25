@@ -122,6 +122,13 @@ Living document. Updated after every component is built. Read before building an
 - Route 404s without billing env and for anyone but the signed-in owner; lapsed owner sees a Pro prompt (`text-muted-foreground`, link to `/pro`), no versions
 - Pro owner: `divide-y rounded-lg border` list, newest first, `tabular-nums` time (UTC) and card count, per-row Restore `<form>` button (`rounded-md border hover:bg-muted`); status line `role="status"` `text-success` / `text-destructive`
 - Deck page shows a "Deck history" link (`underline underline-offset-4`) only to a Pro owner
+- "Compare versions" header link (same underline) shows only when ≥2 versions
+
+### Version diff (`app/decks/[id]/history/diff/page.tsx`, `lib/diff.ts`, NDA-361)
+- Sub-route of history: identical gates (404 without billing env, 404 for non-owner, Pro prompt for free/lapsed via fail-closed `historyEnabledFor`); data path only after the gate
+- Pure `diffVersions(from, to)` over two stored snapshots — added/removed/quantity-changed cards + name/format change, alphabetical; nothing persisted, no migration
+- Two native `<select>`s (`rounded-md border px-2 py-2 text-sm`) in a plain GET `<form>` (no client JS) + Compare button (`bg-primary … text-primary-foreground`); defaults to the two most recent versions
+- Change list reuses the history row shape (`divide-y rounded-lg border`); `text-success` `+N` adds, `text-destructive` `−N` removes, `from → to` for quantity changes, `text-muted-foreground text-xs` unchanged count; identical versions → `role="status"` line
 
 ### Deep analysis panel (`components/deep-analysis.tsx`, NDA-308 / ADR 0007)
 - Deck view only, rendered after the card list; server component, no client JS

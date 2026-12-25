@@ -81,9 +81,16 @@ export default async function DeckHistoryPage({
         <h1 className="truncate text-2xl font-semibold" title={deck.name}>
           History: {deck.name}
         </h1>
-        <Link href={`/decks/${deck.id}`} className="text-sm underline">
-          Back to deck
-        </Link>
+        <div className="flex shrink-0 items-baseline gap-4">
+          {versions.length >= 2 && (
+            <Link href={`/decks/${deck.id}/history/diff`} className="text-sm underline">
+              Compare versions
+            </Link>
+          )}
+          <Link href={`/decks/${deck.id}`} className="text-sm underline">
+            Back to deck
+          </Link>
+        </div>
       </div>
       <p className="text-muted-foreground mb-4 text-sm">
         Each edit keeps the version it replaced. The last 30 are kept.

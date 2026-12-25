@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/feedback";
-import { listPublishedDecks } from "@/lib/decks";
+import { DIRECTORY_PAGE_SIZE, countPublishedDecks, listPublishedDecks } from "@/lib/decks";
 import {
   getDeckPrices,
   summarizeDeckPrices,
@@ -45,11 +45,31 @@ export default async function CommunityPage({
   const requestedPage = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
 
   let decks = await listPublishedDecks({ game, format, page: requestedPage });
-  // Out of range page falls back to the first page (ADR 0002 AC-2).
-  if (decks.length === 0 && requestedPage > 1) {
+  // Out of range page falls back to the first page (ADR 0002 AC-2). Capture
+  // the fallback BEFORE reassigning decks, or the counter below keeps the
+  // phantom requested page (found by NDA-391 verify: "Page 2 of 1").
+  const fellBack = decks.length === 0 && requestedPage > 1;
+  if (fellBack) {
     decks = await listPublishedDecks({ game, format, page: 1 });
   }
-  const totalPublished = (await listPublishedDecks({ page: 1 })).length;
+  const totalPublished = await countPublishedDecks({});
+  const filteredTotal = await countPublishedDecks({ game, format });
+  // Pagination reports the page actually shown.
+  const effectivePage = fellBack ? 1 : requestedPage;
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredTotal / DIRECTORY_PAGE_SIZE),
+  );
+  const hasPrev = effectivePage > 1;
+  const hasNext = effectivePage < totalPages;
+  const pageHref = (n: number) => {
+    const params = new URLSearchParams();
+    if (game) params.set("game", game);
+    if (format) params.set("format", format);
+    if (n > 1) params.set("page", String(n));
+    const qs = params.toString();
+    return `/decks/community${qs ? `?${qs}` : ""}`;
+  };
 
   // Price the page: one batched lookup per game over every card id shown,
   // then a per-deck estimate with the ADR 0001 partial rules.
@@ -173,6 +193,37 @@ export default async function CommunityPage({
                 />
               ))}
             </div>
+          )}
+          {(hasPrev || hasNext || totalPages > 1) && (
+            <nav
+              className="mt-6 flex items-center justify-between text-sm"
+              aria-label="Community pages"
+            >
+              {hasPrev ? (
+                <Link
+                  href={pageHref(effectivePage - 1)}
+                  className="underline underline-offset-4"
+                >
+                  Previous
+                </Link>
+              ) : (
+                <span aria-hidden="true" />
+              )}
+              <span className="tabular-nums text-muted-foreground">
+                Page {effectivePage} of {totalPages} · {filteredTotal} deck
+                {filteredTotal === 1 ? "" : "s"}
+              </span>
+              {hasNext ? (
+                <Link
+                  href={pageHref(effectivePage + 1)}
+                  className="underline underline-offset-4"
+                >
+                  Next
+                </Link>
+              ) : (
+                <span aria-hidden="true" />
+              )}
+            </nav>
           )}
         </>
       )}

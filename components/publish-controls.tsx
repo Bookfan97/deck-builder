@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { SignInButton, useUser } from "@clerk/nextjs";
@@ -30,6 +31,9 @@ export function PublishControls({
 }) {
   const router = useRouter();
   const { isSignedIn } = useUser();
+  // Two-step delete (NDA-391): no native confirm(); the destructive submit
+  // only exists after the first click arms it, so canceling submits nothing.
+  const [armed, setArmed] = useState(false);
 
   // After the sign-in modal closes, refresh so the server re-renders the
   // publish state for the now signed-in user.
@@ -97,22 +101,41 @@ export function PublishControls({
           </button>
         </form>
       )}
-      <form
-        action={deleteDeckAction}
-        onSubmit={(e) => {
-          if (!confirm("Delete this deck permanently? This cannot be undone.")) {
-            e.preventDefault();
-          }
-        }}
-      >
-        {hidden}
+      {armed ? (
+        <span
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Confirm deck deletion"
+        >
+          <span className="text-sm text-destructive">
+            Delete this deck permanently?
+          </span>
+          <button
+            type="button"
+            onClick={() => setArmed(false)}
+            className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+          >
+            Cancel
+          </button>
+          <form action={deleteDeckAction} className="contents">
+            {hidden}
+            <button
+              type="submit"
+              className="rounded-md border px-3 py-1.5 text-sm text-destructive hover:bg-muted"
+            >
+              Confirm delete
+            </button>
+          </form>
+        </span>
+      ) : (
         <button
-          type="submit"
+          type="button"
+          onClick={() => setArmed(true)}
           className="rounded-md border px-3 py-1.5 text-sm text-destructive hover:bg-muted"
         >
           Delete
         </button>
-      </form>
+      )}
     </span>
   );
 }

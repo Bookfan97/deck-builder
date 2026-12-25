@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ErrorState } from "@/components/ui/feedback";
 import { getCard as getMtgCard, type ScryfallCard } from "@/lib/api/scryfall";
@@ -65,7 +66,13 @@ export default async function CardDetailPage({ params }: { params: Params }) {
   } catch {
     return (
       <div className="mx-auto max-w-3xl px-4 py-8">
-        <ErrorState message="Failed to load this card — the data service may be unavailable." />
+        <h1 className="mb-3 text-2xl font-semibold">Couldn&apos;t load this card</h1>
+        <ErrorState message="The data service may be unavailable." />
+        <p className="mt-4 text-sm">
+          <Link href="/cards" className="underline underline-offset-4">
+            Back to card search
+          </Link>
+        </p>
       </div>
     );
   }

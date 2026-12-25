@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { decks } from "@/db/schema";
 import { validateDeck } from "@/lib/validation";
@@ -426,9 +426,7 @@ export async function listPublishedDecks(filters: DirectoryFilters): Promise<
   }>
 > {
   const page = Math.max(1, filters.page ?? 1);
-  const conds = [isNotNullColumn()];
-  if (filters.game) conds.push(eq(decks.game, filters.game));
-  if (filters.format) conds.push(eq(decks.format, filters.format));
+  const conds = publishedConds(filters);
 
   const rows = await getDb()
     .select({
@@ -452,6 +450,27 @@ export async function listPublishedDecks(filters: DirectoryFilters): Promise<
     publishedAt: r.publishedAt as Date,
     cards: (r.cards ?? []) as StoredCard[],
   }));
+}
+
+// Shared predicates for the published-deck directory (list + count must
+// never drift apart — NDA-391).
+function publishedConds(filters: Pick<DirectoryFilters, "game" | "format">) {
+  const conds = [isNotNullColumn()];
+  if (filters.game) conds.push(eq(decks.game, filters.game));
+  if (filters.format) conds.push(eq(decks.format, filters.format));
+  return conds;
+}
+
+// True directory total: the first page's length silently caps at
+// DIRECTORY_PAGE_SIZE (NDA-391).
+export async function countPublishedDecks(
+  filters: Pick<DirectoryFilters, "game" | "format"> = {},
+): Promise<number> {
+  const rows = await getDb()
+    .select({ n: count() })
+    .from(decks)
+    .where(and(...publishedConds(filters)));
+  return rows[0]?.n ?? 0;
 }
 
 function isNotNullColumn() {

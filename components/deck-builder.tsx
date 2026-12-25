@@ -94,6 +94,7 @@ export function DeckBuilder({
   const [suggestions, setSuggestions] = useState<SearchResult[]>([]);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestError, setSuggestError] = useState<string | null>(null);
+  const [suggestNotice, setSuggestNotice] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const router = useRouter();
 
@@ -160,7 +161,14 @@ export function DeckBuilder({
     const keywords = extractKeywords(
       deck.flatMap((e) => [e.oracleText ?? "", e.subtitle]),
     );
-    if (keywords.length === 0) return;
+    if (keywords.length === 0) {
+      // Never a silent no-op (NDA-391): say why nothing happened.
+      setSuggestNotice(
+        "No card text to search on — suggestions need cards with rules text.",
+      );
+      return;
+    }
+    setSuggestNotice(null);
     setSuggesting(true);
     setSuggestError(null);
     try {
@@ -291,6 +299,11 @@ export function DeckBuilder({
             </button>
             {suggestError && (
               <ErrorState message={suggestError} className="mt-2" />
+            )}
+            {suggestNotice && (
+              <p role="status" className="mt-2 text-sm text-muted-foreground">
+                {suggestNotice}
+              </p>
             )}
             {suggestions.length > 0 && (
               <div className="mt-4">

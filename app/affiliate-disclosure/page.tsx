@@ -26,7 +26,14 @@ export default function AffiliateDisclosurePage() {
           from commerce partners.
         </p>
         <p className="text-muted-foreground">
-          Questions: open an issue on our GitHub repository.
+          Questions: open an issue on our{" "}
+          <a
+            href="https://github.com/Bookfan97/deck-builder/issues"
+            className="underline underline-offset-4 hover:text-foreground"
+          >
+            GitHub repository
+          </a>
+          .
         </p>
       </div>
     </div>

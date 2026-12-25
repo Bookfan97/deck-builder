@@ -39,6 +39,7 @@ Living document. Updated after every component is built. Read before building an
 ### Synergy suggestions (in `components/deck-builder.tsx`, logic in `lib/suggestions/`)
 
 - Trigger: `Suggest synergy cards` button, MTG only, shown when the deck is non-empty; `border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50`
+- Zero-keyword click is never a silent no-op (NDA-391): renders a `role="status"` `text-sm text-muted-foreground` notice ("No card text to search on…"), cleared on the next real run
 - Section heading: `text-sm font-medium text-muted-foreground` ("Synergy suggestions"); rows reuse `ResultRow`
 - Keywords come from deck oracle text + type line (top 3, whole-word, allowlisted — `buildSuggestQuery` re-filters server-side); suggest mode on `/api/cards` forces `game=mtg`
 - Cards already in the deck are filtered out at render
@@ -83,10 +84,11 @@ Living document. Updated after every component is built. Read before building an
 
 ### Community publishing (ADR 0002, `components/publish-controls.tsx`, `app/decks/community/`)
 
-- Publish row on the deck view (owner area, next to Edit): outline "Publish to community" → success `text-success` "Published ✓" + Unpublish; validation failing → `text-muted-foreground` "Fix validation to publish" (disabled semantics, no button); signed out + edit link → "Sign in to publish" (Clerk modal). Delete uses a native `confirm()` and `text-destructive` styling
+- Publish row on the deck view (owner area, next to Edit): outline "Publish to community" → success `text-success` "Published ✓" + Unpublish; validation failing → `text-muted-foreground` "Fix validation to publish" (disabled semantics, no button); signed out + edit link → "Sign in to publish" (Clerk modal). Delete is a two-step armed confirm (NDA-391): idle `Delete` button arms a `role="group"` "Confirm deck deletion" strip (destructive-styled question + `Cancel` + `Confirm delete` submit); the destructive submit exists only while armed, so canceling submits nothing — native `confirm()` is gone
 - `?pub=` status messages render as `role="status"` paragraphs (`text-success` / `text-destructive`), same pattern as `?claim=`
 - Directory cards: Showcase shape minus blurb — name + price (`text-sm tabular-nums`, muted when "Price unavailable"), badges row including a `tabular-nums` count chip, CTA `mt-4 inline-flex w-fit rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground` → `/decks/new?copy=<id>`
 - Filters are plain Links (`aria-current="page"` on the active one, `underline underline-offset-4` active style), never buttons: they must compose with `?page=`
+- Directory pagination (NDA-391): `countPublishedDecks()` supplies the true total (a first-page length silently capped at 24); nav is `aria-label="Community pages"` — `Previous` / `Page X of Y · N decks` / `Next`, filter-preserving hrefs with `page` omitted at 1, hidden on a single page; out-of-range `?page=` falls back to page 1 **and the counter reports page 1** (`fellBack` captured before the list reassignment)
 - Publish UI renders only when `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is set (env-gated dormancy, same as the claim flow)
 
 ### Gallery Showcase card + filter (`components/gallery-index.tsx`, ADR 0001)
@@ -157,4 +159,4 @@ Living document. Updated after every component is built. Read before building an
 
 `AuthButton` uses Clerk's `Show` inside `AuthButtonSlot`. Signed-out visitors see the Sign in modal trigger. Signed-in users see My decks and the account menu. Without a publishable key the slot stays hidden.
 
-My decks uses a native link to request the current session after modal sign-in. Client navigation could reuse the redirect cached during a previous signed-out visit.
+My decks uses a native link to request the current session after modal sign-in. Client navigation could reuse the redirect cached during a previous signed-out visit. Signed out with Clerk keys present renders an explanation panel ("Sign in with the button in the header…") instead of redirecting home (NDA-391); the no-keys setup hint still comes first.

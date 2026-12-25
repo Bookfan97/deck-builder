@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { auth } from "@clerk/nextjs/server";
@@ -45,9 +44,21 @@ export default async function MyDecksPage({
 
   // Resource-based auth (the replacement for Clerk's deprecated path
   // matchers): proxy.ts only provides auth context when keys exist, and
-  // this page decides — signed-out users go home before any deck data loads.
+  // this page decides — signed-out visitors get an explanation instead of a
+  // silent redirect home (NDA-391).
   const { userId } = await auth();
-  if (!userId) redirect("/");
+  if (!userId) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-8">
+        <h1 className="mb-4 text-2xl font-semibold">My decks</h1>
+        <p className="text-muted-foreground text-sm">
+          Sign in with the button in the header to see decks saved to your
+          account. Nothing is lost meanwhile — share links keep working signed
+          out, and a deck saved signed out can be claimed from its share page.
+        </p>
+      </div>
+    );
+  }
 
   const message = claim ? CLAIM_MESSAGES[claim] : undefined;
 

@@ -69,7 +69,10 @@
   --success: oklch(0.527 0.148 150);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Control boundaries need 3:1 (SC 1.4.11); decorative dividers stay light. */
+  --control-border: oklch(0.65 0 0);
+  /* Full-strength focus ring, >= 3:1 on white (SC 1.4.11). */
+  --ring: oklch(0.55 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -105,6 +108,7 @@
   --success: oklch(0.72 0.14 149.21);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
+  --control-border: oklch(0.55 0 0);
   --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -123,7 +127,16 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
+  }
+  /* Interactive control boundaries (SC 1.4.11 3:1); element selectors sit
+     above the `*` rule, and explicit border-color classes (e.g. the
+     buttons' border-transparent) still win over them. */
+  input,
+  select,
+  textarea,
+  button {
+    border-color: var(--control-border);
   }
   body {
     @apply bg-background text-foreground;

@@ -32,7 +32,7 @@ Living document. Updated after every component is built. Read before building an
 ### Deck analysis block (inside deck pane, `lib/analysis/`)
 
 - Rendered between the validation issues and the card list, `space-y-3 border-b px-4 py-3`
-- Section heading: `text-xs font-medium text-muted-foreground` ("Mana curve" / "Balance")
+- Section heading: `text-xs font-medium text-muted-foreground` ("Mana curve" / "Balance") — element level via the `headingLevel` prop (h2 on the deck view under its h1, h3 in the builder under its h2; NDA-390)
 - Curve: `flex h-20 items-end gap-1` columns, bar `w-full rounded-t-sm bg-primary` with % height, counts `text-[10px] tabular-nums`
 - Balance rows: `flex items-center gap-2 text-xs`, label `w-24 shrink-0 truncate`, track `h-2 flex-1 overflow-hidden rounded-full bg-muted`, fill `bg-muted-foreground`, count `w-6 shrink-0 text-right tabular-nums`
 
@@ -42,6 +42,13 @@ Living document. Updated after every component is built. Read before building an
 - Section heading: `text-sm font-medium text-muted-foreground` ("Synergy suggestions"); rows reuse `ResultRow`
 - Keywords come from deck oracle text + type line (top 3, whole-word, allowlisted — `buildSuggestQuery` re-filters server-side); suggest mode on `/api/cards` forces `game=mtg`
 - Cards already in the deck are filtered out at render
+
+### Global a11y floor (NDA-390, root `app/layout.tsx` + tokens)
+
+- Skip link: first element inside the provider, `sr-only focus:not-sr-only focus:absolute … focus:bg-background`, `href="#main"`; `<main id="main" tabIndex={-1}>` takes focus on Enter
+- Theme toggle (`components/theme-toggle.tsx`): `aria-label={\`Toggle theme: <visible label>\`}` — the suffix must equal the visible text (SC 2.5.3 Label in Name); callers target the stable `"Toggle theme"` substring
+- QR toggle (`components/share-buttons.tsx`): disclosure button carries `aria-expanded={Boolean(qr)}`
+- Contrast guard: `tests/contrast.test.ts` computes WCAG ratios from the oklch tokens (ring ≥3:1, control-border ≥3:1, tile ≥4.5:1, both themes) plus a source-level pin on the tile's class pair
 
 ### Loading / empty / error states
 

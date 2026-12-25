@@ -153,7 +153,12 @@ export default async function DeckPage({
       </div>
 
       <div className="rounded-lg border">
-        <DeckStats game={deck.game} cards={deck.cards} format={deck.format} />
+        <DeckStats
+          game={deck.game}
+          cards={deck.cards}
+          format={deck.format}
+          headingLevel={2}
+        />
 
         <ul className="divide-y">
           {deck.cards.map((card) => (

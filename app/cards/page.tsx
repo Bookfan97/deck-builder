@@ -115,7 +115,7 @@ export default async function CardsPage({
                   />
                 </div>
               ) : (
-                <div className="flex aspect-[5/7] w-full items-center justify-center rounded bg-muted text-xs text-muted-foreground">
+                <div className="flex aspect-[5/7] w-full items-center justify-center rounded bg-muted text-xs text-foreground">
                   No image
                 </div>
               )}

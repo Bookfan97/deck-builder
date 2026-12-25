@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { ErrorState } from "@/components/ui/feedback";
 import { getCard as getMtgCard, type ScryfallCard } from "@/lib/api/scryfall";
 import { getCard as getPokemonCard, type TcgdexCard } from "@/lib/api/tcgdex";
 import { toResult } from "@/lib/cards/normalize";
@@ -64,9 +65,7 @@ export default async function CardDetailPage({ params }: { params: Params }) {
   } catch {
     return (
       <div className="mx-auto max-w-3xl px-4 py-8">
-        <p className="text-destructive text-sm">
-          Failed to load this card — the data service may be unavailable.
-        </p>
+        <ErrorState message="Failed to load this card — the data service may be unavailable." />
       </div>
     );
   }

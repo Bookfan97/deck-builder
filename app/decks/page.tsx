@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { auth } from "@clerk/nextjs/server";
+import { EmptyState } from "@/components/ui/feedback";
+import { Skeleton } from "@/components/ui/skeleton";
 import { listDecksByOwner } from "@/lib/decks";
 
 type SearchParams = Promise<{ claim?: string }>;
@@ -20,6 +24,9 @@ export default async function MyDecksPage({
 }: {
   searchParams: SearchParams;
 }) {
+  // Per-request rendering: owner decks must never bake into a prerender
+  // (same pattern as the collection page).
+  await connection();
   const { claim } = await searchParams;
 
   if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
@@ -42,7 +49,6 @@ export default async function MyDecksPage({
   const { userId } = await auth();
   if (!userId) redirect("/");
 
-  const myDecks = await listDecksByOwner(userId);
   const message = claim ? CLAIM_MESSAGES[claim] : undefined;
 
   return (
@@ -52,43 +58,61 @@ export default async function MyDecksPage({
       {message && (
         <p
           className={`mb-4 text-sm ${message.bad ? "text-destructive" : "text-success"}`}
-          role="status"
+          role={message.bad ? "alert" : "status"}
         >
           {message.text}
         </p>
       )}
 
-      {myDecks.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          You haven&apos;t saved a deck to your account yet. Build one, save it,
-          then use “Save to my decks” on its share page.
-        </p>
-      ) : (
-        <ul className="divide-y rounded-lg border">
-          {myDecks.map((deck) => (
-            <li key={deck.id} className="flex items-center justify-between gap-3 px-4 py-3">
-              <span className="min-w-0">
-                <Link
-                  href={`/decks/${deck.id}?edit=${deck.editToken}`}
-                  className="block truncate text-sm font-medium hover:underline"
-                >
-                  {deck.name}
-                </Link>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {deck.cardCount} cards · {deck.game === "mtg" ? "Magic" : "Pokémon"} ·{" "}
-                  {deck.format.charAt(0).toUpperCase() + deck.format.slice(1)}
-                </span>
-              </span>
-              <Link
-                href={`/decks/${deck.id}`}
-                className="shrink-0 text-xs text-primary underline-offset-4 hover:underline"
-              >
-                Share view
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Skeleton lives in-page, not in a segment loading.tsx: a loading
+          file at this segment would stream a 200 shell for every descendant
+          (/decks/[id], history, edit) ahead of their notFound gates. */}
+      <Suspense
+        fallback={
+          <div className="space-y-2">
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} className="h-16 w-full" />
+            ))}
+          </div>
+        }
+      >
+        <DecksList userId={userId} />
+      </Suspense>
     </div>
+  );
+}
+
+async function DecksList({ userId }: { userId: string }) {
+  const myDecks = await listDecksByOwner(userId);
+  if (myDecks.length === 0) {
+    return (
+      <EmptyState message="You haven't saved a deck to your account yet. Build one, save it, then use “Save to my decks” on its share page." />
+    );
+  }
+  return (
+    <ul className="divide-y rounded-lg border">
+      {myDecks.map((deck) => (
+        <li key={deck.id} className="flex items-center justify-between gap-3 px-4 py-3">
+          <span className="min-w-0">
+            <Link
+              href={`/decks/${deck.id}?edit=${deck.editToken}`}
+              className="block truncate text-sm font-medium hover:underline"
+            >
+              {deck.name}
+            </Link>
+            <span className="block truncate text-xs text-muted-foreground">
+              {deck.cardCount} cards · {deck.game === "mtg" ? "Magic" : "Pokémon"} ·{" "}
+              {deck.format.charAt(0).toUpperCase() + deck.format.slice(1)}
+            </span>
+          </span>
+          <Link
+            href={`/decks/${deck.id}`}
+            className="shrink-0 text-xs text-primary underline-offset-4 hover:underline"
+          >
+            Share view
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

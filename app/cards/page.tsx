@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
+import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { searchCards as searchMtg } from "@/lib/api/scryfall";
 import { searchCards as searchPokemon } from "@/lib/api/tcgdex";
 import { toResult } from "@/lib/cards/normalize";
@@ -82,7 +83,7 @@ export default async function CardsPage({
         </button>
       </form>
 
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      {error && <ErrorState message={error} />}
 
       {!q && !error && (
         <p className="text-muted-foreground text-sm">
@@ -91,9 +92,7 @@ export default async function CardsPage({
       )}
 
       {q && !error && results.length === 0 && (
-        <p className="text-muted-foreground text-sm">
-          No cards found for “{q}”.
-        </p>
+        <EmptyState message={`No cards found for “${q}”.`} />
       )}
 
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">

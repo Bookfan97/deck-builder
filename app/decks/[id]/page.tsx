@@ -117,6 +117,8 @@ export default async function DeckPage({
   const shareUrl = `${proto}://${host}/decks/${deck.id}`;
 
   // Runtime prices (ADR 0001): never stored, 24h cache, degrade to AC-6.
+  // Inline await (no Suspense): the [id] segment's metadata phase would
+  // prerender a 200 shell ahead of the notFound gate above.
   const { prices, fetchedAt } = await getDeckPrices(
     deck.game,
     deck.cards.map((c) => c.id),
@@ -204,7 +206,7 @@ export default async function DeckPage({
 
       {claim && (
         <p
-          role="status"
+          role={claim === "ok" ? "status" : "alert"}
           className={`mt-3 text-sm ${claim === "ok" ? "text-success" : "text-destructive"}`}
         >
           {claim === "ok"
@@ -227,7 +229,7 @@ export default async function DeckPage({
 
       {pubMessage && (
         <p
-          role="status"
+          role={pubMessage.bad ? "alert" : "status"}
           className={`mt-3 text-sm ${pubMessage.bad ? "text-destructive" : "text-success"}`}
         >
           {pubMessage.text}

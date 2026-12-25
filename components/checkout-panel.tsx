@@ -4,6 +4,7 @@ import Script from "next/script";
 import { useState, useTransition } from "react";
 import { SignInButton } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
+import { ErrorState } from "@/components/ui/feedback";
 import { startCheckoutAction } from "@/app/pro/actions";
 
 // Minimal slice of Paddle.js we use (loaded from Paddle's CDN, no npm dep).
@@ -91,11 +92,7 @@ export function CheckoutPanel({
           Accounts aren&apos;t set up yet, so Pro can&apos;t be purchased.
         </p>
       )}
-      {error && (
-        <p className="text-destructive text-sm" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ErrorState message={error} />}
     </div>
   );
 }

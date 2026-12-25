@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { parseCollectionCsv, type CollectionParseResult } from "@/lib/collection/csv";
+import { ErrorState } from "@/components/ui/feedback";
 import { importCollectionAction, type ImportCollectionResult } from "@/app/collection/actions";
 
 /**
@@ -47,11 +48,7 @@ export function CollectionImport() {
         placeholder={"Count,Name,Edition,Collector Number\n4,Lightning Bolt,lea,161"}
         className="w-full rounded-md border px-3 py-1.5 font-mono text-base sm:text-sm"
       />
-      {preview?.error && (
-        <p className="mt-2 text-sm text-destructive" role="alert">
-          {preview.error}
-        </p>
-      )}
+      {preview?.error && <ErrorState message={preview.error} className="mt-2" />}
       {preview && preview.rows.length > 0 && (
         <div className="mt-3 space-y-2">
           <p className="text-sm" role="status">
@@ -83,8 +80,7 @@ export function CollectionImport() {
         </p>
       )}
       {result && "error" in result && (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {result.error}
+        <ErrorState message={result.error} className="mt-3">
           {result.upgrade && (
             <>
               {" "}
@@ -93,7 +89,7 @@ export function CollectionImport() {
               </Link>
             </>
           )}
-        </p>
+        </ErrorState>
       )}
     </div>
   );

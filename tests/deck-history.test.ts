@@ -149,11 +149,13 @@ describe("/decks/[id]/history page", () => {
     listVersions.mockResolvedValue([
       { id: VERSION_ID, name: "Old name", format: "standard", cardCount: 60, createdAt: new Date("2026-12-19T10:00:00Z") },
     ]);
+    // Page renders the header, restore message, and (sync) version rows.
     const html = await render("ok");
+    expect(html).toContain("History: Mono Red");
+    expect(html).toContain("Version restored");
     expect(html).toContain("Old name");
     expect(html).toContain("60 cards");
     expect(html).toContain("Restore");
-    expect(html).toContain("Version restored");
   });
   it("explains an empty history", async () => {
     enable();

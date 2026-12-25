@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/feedback";
 import { listPublishedDecks } from "@/lib/decks";
 import {
   getDeckPrices,
@@ -108,10 +109,7 @@ export default async function CommunityPage({
 
       {totalPublished === 0 ? (
         <div className="rounded-lg border p-6">
-          <p className="text-sm text-muted-foreground">
-            No community decks yet — build one and publish it from its deck
-            page.
-          </p>
+          <EmptyState message="No community decks yet — build one and publish it from its deck page." />
           <Link
             href="/decks/new"
             className="mt-4 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
@@ -164,9 +162,7 @@ export default async function CommunityPage({
           </div>
 
           {decks.length === 0 ? (
-            <p className="text-sm text-muted-foreground" role="status">
-              No decks match these filters.
-            </p>
+            <EmptyState message="No decks match these filters." />
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {decks.map((deck) => (

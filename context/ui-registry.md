@@ -45,7 +45,9 @@ Living document. Updated after every component is built. Read before building an
 
 ### Loading / empty / error states
 
-- `/cards` has `loading.tsx` (pulse skeletons: title, search bar, 8-card grid)
+- **Shared primitives (NDA-389)**: `components/ui/skeleton.tsx` → `Skeleton` (`animate-pulse rounded-md bg-muted`, `aria-hidden`); `components/ui/feedback.tsx` → `ErrorState` (`role="alert"`, `text-destructive text-sm`, optional `onRetry` "Try again" button + children) and `EmptyState` (`role="status"`, `text-sm text-muted-foreground`)
+- Root `loading.tsx` routes: `/cards`, `/decks/new`, `/decks/gallery`, `/decks/community`, `/pro` (composed from `Skeleton`); in-page `Suspense` + `connection()` skeletons on `/collection` and `/decks`. **No** loading file under `/decks/[id]` (history/edit included): a parent segment's `loading.tsx` streams 200 for descendants and breaks their notFound 404s (ADR 0005 contract)
+- Inline errors use `ErrorState` everywhere (builder search/save/suggest, import resolve, cards, collection, card detail, root error boundary, checkout/manage/collection-import alerts); flash messages stay inline `<p>` with `role={bad ? "alert" : "status"}` (dual-tone success/failure)
 - Root `app/not-found.tsx` — friendly 404 with "Back home" link (used for missing decks/cards too)
 - Every external-API surface has an inline `text-destructive text-sm` error state (search, suggestions, save, card detail)
 - Inputs use `text-base sm:text-sm` so iOS Safari doesn't zoom on focus

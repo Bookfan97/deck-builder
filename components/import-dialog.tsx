@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { sniffAndParse, type ParseResult } from "@/lib/import";
+import { ErrorState } from "@/components/ui/feedback";
 import { toResult, type Game, type NormalizedCard } from "@/lib/cards/normalize";
 
 interface ResolveResponse {
@@ -161,8 +162,20 @@ export function ImportDialog({
             </>
           )}
 
+          {/* One persistent live region: pending and result both announce. */}
+          <span role="status" className="sr-only">
+            {resolving
+              ? "Finding cards…"
+              : review
+                ? "Cards ready to review."
+                : ""}
+          </span>
           {resolveError && (
-            <p className="mt-2 text-sm text-destructive">{resolveError}</p>
+            <ErrorState
+              message={resolveError}
+              className="mt-2"
+              onRetry={handleResolve}
+            />
           )}
 
           {review && (

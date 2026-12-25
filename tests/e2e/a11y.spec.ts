@@ -4,7 +4,11 @@ import AxeBuilder from "@axe-core/playwright";
 const pages = [
   { path: "/", name: "home" },
   { path: "/cards?q=sol+ring&game=mtg", name: "card catalog" },
+  { path: "/cards/pokemon/sv6-130", name: "card detail" },
   { path: "/decks/new", name: "deck builder" },
+  { path: "/decks/community", name: "community directory" },
+  { path: "/decks/gallery", name: "deck gallery" },
+  { path: "/pro", name: "pro page" },
 ];
 
 for (const { path, name } of pages) {

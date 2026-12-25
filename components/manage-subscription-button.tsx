@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { ErrorState } from "@/components/ui/feedback";
 import { openPortalAction } from "@/app/pro/actions";
 
 // Opens Paddle's hosted Customer Portal; cancels and card changes happen there.
@@ -26,11 +27,7 @@ export function ManageSubscriptionButton() {
       <Button variant="outline" disabled={pending} onClick={open}>
         Manage subscription
       </Button>
-      {error && (
-        <p className="text-destructive text-sm" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ErrorState message={error} />}
     </div>
   );
 }

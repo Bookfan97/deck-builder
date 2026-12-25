@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DeckStats } from "@/components/deck-stats";
 import { ImportDialog } from "@/components/import-dialog";
+import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { saveDeckAction } from "@/app/decks/new/actions";
 import { extractKeywords } from "@/lib/suggestions";
 import { toResult, type Game, type NormalizedCard } from "@/lib/cards/normalize";
@@ -79,6 +80,9 @@ export function DeckBuilder({
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  // Bumped by the search error's retry button; part of the fetch effect's
+  // deps so retrying re-runs the same query.
+  const [searchRetry, setSearchRetry] = useState(0);
   const [deckName, setDeckName] = useState(initialName ?? "");
   const [deck, setDeck] = useState<DeckEntry[]>(
     (initialDeck ?? []).map((c) => ({ ...c, subtitle: c.subtitle ?? "" })),
@@ -121,7 +125,7 @@ export function DeckBuilder({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, game]);
+  }, [query, game, searchRetry]);
 
   function handleQueryChange(value: string) {
     setQuery(value);
@@ -252,8 +256,17 @@ export function DeckBuilder({
           onImport={(cards) => cards.forEach(addCard)}
         />
 
-        {searchError && <p className="text-destructive text-sm">{searchError}</p>}
-        {searching && <p className="text-muted-foreground text-sm">Searching…</p>}
+        {searchError && (
+          <ErrorState
+            message={searchError}
+            onRetry={() => setSearchRetry((n) => n + 1)}
+          />
+        )}
+        {searching && (
+          <p role="status" className="text-muted-foreground text-sm">
+            Searching…
+          </p>
+        )}
 
         <ul className="space-y-2">
           {results.map((card) => (
@@ -263,7 +276,7 @@ export function DeckBuilder({
           ))}
         </ul>
         {query && !searching && !searchError && results.length === 0 && (
-          <p className="text-muted-foreground text-sm">No cards found.</p>
+          <EmptyState message="No cards found." />
         )}
 
         {game === "mtg" && deck.length > 0 && (
@@ -277,7 +290,7 @@ export function DeckBuilder({
               {suggesting ? "Finding…" : "Suggest synergy cards"}
             </button>
             {suggestError && (
-              <p className="mt-2 text-sm text-destructive">{suggestError}</p>
+              <ErrorState message={suggestError} className="mt-2" />
             )}
             {suggestions.length > 0 && (
               <div className="mt-4">
@@ -340,8 +353,11 @@ export function DeckBuilder({
             </div>
           )}
           {saveError && (
-            <p className="border-b px-4 py-2 text-sm text-destructive">
-              {saveError}
+            <ErrorState
+              message={saveError}
+              className="border-b px-4 py-2"
+              onRetry={handleSave}
+            >
               {saveUpgrade && (
                 <>
                   {" "}
@@ -350,15 +366,16 @@ export function DeckBuilder({
                   </Link>
                 </>
               )}
-            </p>
+            </ErrorState>
           )}
 
           <DeckStats game={game} cards={deck} format={format} />
 
           {deck.length === 0 ? (
-            <p className="p-4 text-sm text-muted-foreground">
-              Your deck is empty. Search for a card and click + to add it.
-            </p>
+            <EmptyState
+              message="Your deck is empty. Search for a card and click + to add it."
+              className="p-4"
+            />
           ) : (
             <ul className="divide-y">
               {deck.map((entry) => (

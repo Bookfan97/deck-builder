@@ -170,7 +170,14 @@ async function hydrate(ids: string[]): Promise<TcgdexCard[]> {
     out.push(
       ...(await Promise.all(
         chunk.map((id) =>
-          getJson<TcgdexCard>(`${BASE_URL}/cards/${id}`, 86400),
+          // Some brief ids are LITERALLY percent-encoded (e.g. "exu-%3F",
+          // Unown ?) — interpolating raw makes the server decode %3F into
+          // "?" and 404 the whole search (NDA-396 verify: rarity=Rare page 1).
+          // Encode so the literal "%3F" reaches the server as "%253F".
+          getJson<TcgdexCard>(
+            `${BASE_URL}/cards/${encodeURIComponent(id)}`,
+            86400,
+          ),
         ),
       )),
     );
@@ -214,6 +221,41 @@ async function withSetCodes(cards: TcgdexCard[]): Promise<TcgdexCard[]> {
       ? { ...c, set: { ...c.set, abbreviation: { official: code } } }
       : c;
   });
+}
+
+/**
+ * Paged search over the FULL filtered set (NDA-396): TCGdex list responses
+ * carry no total and no count header (probed — headers, meta and count
+ * params all absent; the docs domain is dead), so exact counts come from
+ * fetching the whole filtered brief list once (measured worst case: 23,919
+ * cards ≈ 2.4MB, under the 1h fetch cache) and paginating in-page. Only the
+ * visible page's ids get hydrated (≤ pageSize GETs — same cost shape as the
+ * old top-30 search). Out-of-range pages clamp to the real last page.
+ */
+export const POKEMON_PAGE_SIZE = 48;
+
+export async function searchCardsPaged(
+  query: string,
+  page = 1,
+  pageSize = POKEMON_PAGE_SIZE,
+): Promise<{ cards: TcgdexCard[]; total: number; page: number }> {
+  if (!query) return { cards: [], total: 0, page: 1 };
+  const res = await fetch(
+    `${BASE_URL}/cards?${query}&pagination:itemsPerPage=50000`,
+    { headers: HEADERS, next: { revalidate: 3600 } },
+  );
+  if (res.status === 404) return { cards: [], total: 0, page: 1 };
+  if (!res.ok) throw new Error(`TCGdex ${res.status} for search`);
+  const briefs = (await res.json()) as Array<{ id: string }>;
+  const total = briefs.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const effective = Math.min(Math.max(1, page), totalPages);
+  const ids = briefs
+    .slice((effective - 1) * pageSize, effective * pageSize)
+    .map((b) => b.id);
+  if (ids.length === 0) return { cards: [], total, page: effective };
+  const full = await hydrate(ids);
+  return { cards: await withSetCodes(full), total, page: effective };
 }
 
 /**

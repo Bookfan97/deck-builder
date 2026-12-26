@@ -84,3 +84,73 @@ test("facet panel is MTG-only", async ({ page }) => {
     timeout: 15_000,
   });
 });
+
+test("Pokemon facets: set filter → exact count → page walk keeps the facet", async ({
+  page,
+}) => {
+  // set.id=sv06: 325 cards / 34KB — fast full-set fetch, >48 so Next exists.
+  await page.goto("/cards?game=pokemon&set=sv06");
+  // Panel present for Pokémon (Set / Rarity / HP — no MTG-only controls).
+  await expect(page.getByLabel("Set code")).toBeVisible();
+  await expect(page.getByLabel("Minimum HP")).toBeVisible();
+  await expect(page.getByLabel("Type", { exact: true })).toHaveCount(0);
+
+  const count = page.getByText(/\d+ cards · Page 1 of \d+/);
+  await expect(count).toBeVisible({ timeout: 30_000 });
+
+  const next = page.getByRole("link", { name: "Next" });
+  await expect(next).toBeVisible();
+  await next.click();
+  await page.waitForURL(/set=sv06/);
+  await page.waitForURL(/page=2/);
+  await expect(page.getByText(/Page 2 of \d+/)).toBeVisible();
+  await expect(page.locator("#f-set")).toHaveValue("sv06");
+});
+
+test("rarity=Rare survives the encoded-id hydration trap (NDA-396 verify)", async ({
+  page,
+}) => {
+  // Page 1 of this exact list contains brief id "exu-%3F" — raw interpolation
+  // 404s the hydrate and used to error the whole search.
+  await page.goto("/cards?game=pokemon&rarity=Rare");
+  await expect(page.getByText(/\d+ cards · Page 1 of \d+/)).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(
+    page.getByText("Card search failed", { exact: false }),
+  ).toHaveCount(0);
+});
+
+test("Pokemon HP range filters and the empty-filter state", async ({
+  page,
+}) => {
+  // hp=gte:100 AND hp=lte:100 (duplicate keys AND — verified live): 1161 cards.
+  await page.goto("/cards?game=pokemon&hpMin=100&hpMax=100");
+  await expect(page.getByText(/\d+ cards/).first()).toBeVisible({
+    timeout: 30_000,
+  });
+
+  // Impossible range → shared empty state + Clear filters (MTG parity).
+  await page.goto("/cards?game=pokemon&hpMin=99999");
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "No cards match these filters." }),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("link", { name: "Clear filters" })).toBeVisible();
+});
+
+test("axe passes with Pokemon facets active", async ({ page }) => {
+  const AxeBuilder = (await import("@axe-core/playwright")).default;
+  // sv06 ∩ Rare = 146 cards: rarity genuinely filters, fetch stays small.
+  await page.goto("/cards?game=pokemon&set=sv06&rarity=Rare");
+  await expect(page.getByText(/cards · Page 1 of/)).toBeVisible({
+    timeout: 30_000,
+  });
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa"])
+    .analyze();
+  expect(
+    results.violations.map((v) => ({ id: v.id, nodes: v.nodes.length })),
+  ).toEqual([]);
+});

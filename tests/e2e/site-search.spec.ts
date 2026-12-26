@@ -4,6 +4,11 @@ import { test, expect } from "@playwright/test";
 
 test('"/" focuses the site search from any route', async ({ page }) => {
   await page.goto("/decks/gallery");
+  // The hotkey listener attaches on hydration; the theme toggle only renders
+  // client-side, so its visibility is the deterministic hydration gate.
+  await expect(
+    page.getByRole("button", { name: /Toggle theme/ }),
+  ).toBeVisible();
   await page.keyboard.press("/");
   await expect(page.locator("#site-search-input")).toBeFocused();
 

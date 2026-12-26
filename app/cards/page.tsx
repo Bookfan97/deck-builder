@@ -2,13 +2,21 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { searchCards as searchPokemon } from "@/lib/api/tcgdex";
+import {
+  POKEMON_PAGE_SIZE,
+  searchCardsPaged as searchPokemonPaged,
+} from "@/lib/api/tcgdex";
 import { SCRYFALL_PAGE_SIZE, searchCardsPaged } from "@/lib/api/scryfall";
 import {
   buildScryfallQuery,
   hasAnyFacet,
   parseMtgFacets,
 } from "@/lib/api/scryfall-query";
+import {
+  buildTcgdexQuery,
+  hasAnyPokemonFacet,
+  parsePokemonFacets,
+} from "@/lib/api/tcgdex-query";
 import { toResult } from "@/lib/cards/normalize";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -40,6 +48,8 @@ interface CardsParams {
   rarity?: string;
   usdMin?: string;
   usdMax?: string;
+  hpMin?: string;
+  hpMax?: string;
   page?: number;
 }
 
@@ -55,6 +65,8 @@ function cardsHref(p: CardsParams): string {
   if (p.rarity) params.set("rarity", p.rarity);
   if (p.usdMin) params.set("usdMin", p.usdMin);
   if (p.usdMax) params.set("usdMax", p.usdMax);
+  if (p.hpMin) params.set("hpMin", p.hpMin);
+  if (p.hpMax) params.set("hpMax", p.hpMax);
   if (p.page && p.page > 1) params.set("page", String(p.page));
   const qs = params.toString();
   return `/cards${qs ? `?${qs}` : ""}`;
@@ -91,6 +103,18 @@ const RARITY_OPTIONS = [
   ["mythic", "Mythic"],
 ] as const;
 
+// Verified live against TCGdex with negative controls (unknown values yield
+// zero results): these six rarity strings all match.
+const POKEMON_RARITY_OPTIONS = [
+  ["", "Any rarity"],
+  ["Common", "Common"],
+  ["Uncommon", "Uncommon"],
+  ["Rare", "Rare"],
+  ["Rare Holo", "Rare Holo"],
+  ["Amazing Rare", "Amazing Rare"],
+  ["Promo", "Promo"],
+] as const;
+
 export default async function CardsPage({
   searchParams,
 }: {
@@ -100,10 +124,14 @@ export default async function CardsPage({
   const q = typeof params.q === "string" ? params.q : "";
   const game = params.game === "pokemon" ? "pokemon" : "mtg";
   const facets = game === "mtg" ? parseMtgFacets(params) : { page: 1 };
-  const { page } = facets;
-  const anyFacet = game === "mtg" && hasAnyFacet(facets);
+  const pf = game === "pokemon" ? parsePokemonFacets(params) : null;
+  let page = facets.page;
+  const anyFacet =
+    game === "mtg"
+      ? hasAnyFacet(facets)
+      : pf !== null && hasAnyPokemonFacet(pf);
   // Facets alone search too — a filtered browse needs no typed term.
-  const shouldSearch = game === "mtg" ? Boolean(q) || anyFacet : Boolean(q);
+  const shouldSearch = Boolean(q) || anyFacet;
 
   let results: SearchResult[] = [];
   let error: string | null = null;
@@ -121,28 +149,47 @@ export default async function CardsPage({
           subtitle: c.type_line,
           image: c.image_uris?.small,
         }));
-      } else {
-        results = (await searchPokemon(q)).map((c) => toResult(c, "pokemon"));
-        total = results.length;
+      } else if (pf) {
+        const paged = await searchPokemonPaged(
+          buildTcgdexQuery(q, pf),
+          pf.page,
+        );
+        total = paged.total;
+        page = paged.page; // effective page after the out-of-range clamp
+        results = paged.cards.map((c) => toResult(c, "pokemon"));
       }
-    } catch {
+    } catch (err) {
+      // Never swallow silently (code-standards): context for the operator,
+      // honest state for the user.
+      console.error("[cards] search failed", err);
       error =
         "Card search failed — the data service may be unavailable. Try again shortly.";
     }
   }
 
-  const totalPages = Math.max(1, Math.ceil(total / SCRYFALL_PAGE_SIZE));
+  const pageSize = game === "mtg" ? SCRYFALL_PAGE_SIZE : POKEMON_PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const hasPrev = page > 1;
-  const hasNext = game === "mtg" && page < totalPages;
+  const hasNext = page < totalPages;
   // parseMtgFacets returns typeExclude as a boolean; cardsHref reads the
   // URL-shaped `not` param — map it across or page links drop the negation
   // (spec-review HIGH: page 2 would show the excluded cards).
-  const base: CardsParams = {
-    q,
-    game,
-    ...facets,
-    not: facets.typeExclude ? "1" : undefined,
-  };
+  const base: CardsParams =
+    game === "mtg"
+      ? {
+          q,
+          game,
+          ...facets,
+          not: facets.typeExclude ? "1" : undefined,
+        }
+      : {
+          q,
+          game,
+          set: pf?.set,
+          rarity: pf?.rarity,
+          hpMin: pf?.hpMin,
+          hpMax: pf?.hpMax,
+        };
   const emptyMessage = anyFacet
     ? q
       ? `No cards found for “${q}” with these filters.`
@@ -288,6 +335,77 @@ export default async function CardsPage({
                 defaultValue={facets.usdMax ?? ""}
                 placeholder="max"
                 aria-label="Maximum price USD"
+                className="w-20 rounded-md border px-2 py-1 text-base sm:text-sm"
+              />
+            </span>
+          </div>
+        )}
+
+        {game === "pokemon" && (
+          <div className="flex w-full flex-wrap items-end gap-3 rounded-lg border p-3">
+            {/* Price omitted on purpose — see lib/api/tcgdex-query.ts. */}
+            <span className="text-sm font-medium text-muted-foreground">
+              Filters
+            </span>
+            <span className="flex items-center gap-1">
+              <label htmlFor="f-set" className="text-sm">
+                Set
+              </label>
+              <input
+                id="f-set"
+                type="text"
+                name="set"
+                defaultValue={pf?.set ?? ""}
+                placeholder="id, e.g. sv06"
+                aria-label="Set code"
+                className="w-28 rounded-md border px-2 py-1 text-base sm:text-sm"
+              />
+            </span>
+            <span className="flex items-center gap-1">
+              <label htmlFor="f-rarity" className="text-sm">
+                Rarity
+              </label>
+              <select
+                id="f-rarity"
+                name="rarity"
+                defaultValue={pf?.rarity ?? ""}
+                className="rounded-md border px-2 py-1 text-base sm:text-sm"
+              >
+                {POKEMON_RARITY_OPTIONS.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </span>
+            <span className="flex items-center gap-1">
+              <label htmlFor="f-hp-min" className="text-sm">
+                HP
+              </label>
+              <input
+                id="f-hp-min"
+                type="number"
+                name="hpMin"
+                min={0}
+                defaultValue={pf?.hpMin ?? ""}
+                placeholder="min"
+                aria-label="Minimum HP"
+                className="w-20 rounded-md border px-2 py-1 text-base sm:text-sm"
+              />
+              <span
+                aria-hidden="true"
+                className="text-sm text-muted-foreground"
+              >
+                –
+              </span>
+              <input
+                id="f-hp-max"
+                type="number"
+                name="hpMax"
+                min={0}
+                defaultValue={pf?.hpMax ?? ""}
+                placeholder="max"
+                aria-label="Maximum HP"
                 className="w-20 rounded-md border px-2 py-1 text-base sm:text-sm"
               />
             </span>

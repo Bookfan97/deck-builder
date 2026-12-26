@@ -92,7 +92,7 @@ Living document. Updated after every component is built. Read before building an
 - **Shared primitives (NDA-389)**: `components/ui/skeleton.tsx` → `Skeleton` (`animate-pulse rounded-md bg-muted`, `aria-hidden`); `components/ui/feedback.tsx` → `ErrorState` (`role="alert"`, `text-destructive text-sm`, optional `onRetry` "Try again" button + children) and `EmptyState` (`role="status"`, `text-sm text-muted-foreground`)
 - Root `loading.tsx` routes: `/cards`, `/decks/new`, `/decks/gallery`, `/decks/community`, `/pro` (composed from `Skeleton`); in-page `Suspense` + `connection()` skeletons on `/collection` and `/decks`. **No** loading file under `/decks/[id]` (history/edit included): a parent segment's `loading.tsx` streams 200 for descendants and breaks their notFound 404s (ADR 0005 contract)
 - Inline errors use `ErrorState` everywhere (builder search/save/suggest, import resolve, cards, collection, card detail, root error boundary, checkout/manage/collection-import alerts); flash messages stay inline `<p>` with `role={bad ? "alert" : "status"}` (dual-tone success/failure)
-- Root `app/not-found.tsx` — friendly 404 with "Back home" link (used for missing decks/cards too)
+- Root `app/not-found.tsx` — friendly 404 with next-step links (home, build a deck, gallery, community, search cards); for `/decks/<id>` URLs the proxy serves it with a real 404 status
 - Every external-API surface has an inline `text-destructive text-sm` error state (search, suggestions, save, card detail)
 - Inputs use `text-base sm:text-sm` so iOS Safari doesn't zoom on focus
 
@@ -141,7 +141,11 @@ Living document. Updated after every component is built. Read before building an
 - Per-card cell: `w-16 shrink-0 text-right text-sm tabular-nums`; unpriced renders muted `—` plus `sr-only` "price unavailable" (never a fabricated number)
 - Totals come from `summarizeDeckPrices` (weighted by count, "(N cards unpriced)" annotation); never re-implement the partial rules inline
 
-### Deck stats block (`components/deck-stats.tsx`)
+### Deck view share and print (`components/share-buttons.tsx`, `components/export-buttons.tsx`)
+- `ShareButtons` (client): copy link, Show/Hide QR with `aria-expanded`, download share image; the QR encoder (~24 KB) is lazy-imported on first Show QR so the deck view's first-load chunk stays ~17 KB
+- `ExportButtons` (client): copy text, copy JSON, and **Print** (`window.print()`, button is `print:hidden`); print CSS hides header, footer, share and action rows, and `.dark` tokens are wrapped in `@media screen` so paper always gets the light palette (`app/globals.css`, asserted by `tests/e2e/print.spec.ts` in dark mode)
+
+### Deck stats block (`components/deck-stats.tsx`, `lib/analysis/`)
 
 - Shared by the builder pane and the saved-deck view; expects a bordered container
 - Owns validation issues (`text-destructive` list), success line (`text-success`), mana curve, and balance bars — see the pattern notes above for exact classes

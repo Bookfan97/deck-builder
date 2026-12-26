@@ -11,24 +11,46 @@ export interface ScryfallCard {
   mana_cost?: string;
   type_line: string;
   image_uris?: { small: string; normal: string };
+  /** Per-printing, per-format legality map (NDA-394 badges). */
+  legalities?: Record<string, string>;
   [key: string]: unknown;
 }
 
 interface ScryfallSearchResponse {
   data: ScryfallCard[];
   has_more: boolean;
+  total_cards?: number;
 }
 
+/** Scryfall's own page size — UI pagination maps 1:1 onto their pages. */
+export const SCRYFALL_PAGE_SIZE = 175;
+
 export async function searchCards(query: string): Promise<ScryfallCard[]> {
-  if (!query.trim()) return [];
+  // Thin wrapper over the paged client (NDA-393): same fetch, same status
+  // handling — callers that don't page just take the cards.
+  return (await searchCardsPaged(query)).cards;
+}
+
+/**
+ * Paged search with the true result total (NDA-393): counts and page
+ * navigation need total_cards, which the array-returning searchCards drops.
+ * Scryfall answers 404 for out-of-range pages — same as "no matches".
+ */
+export async function searchCardsPaged(
+  query: string,
+  page = 1,
+): Promise<{ cards: ScryfallCard[]; total: number }> {
+  if (!query.trim()) return { cards: [], total: 0 };
   const res = await fetch(
-    `${BASE_URL}/cards/search?q=${encodeURIComponent(query)}`,
+    `${BASE_URL}/cards/search?q=${encodeURIComponent(query)}&page=${page}`,
     { headers: HEADERS, next: { revalidate: 3600 } },
   );
-  if (res.status === 404) return [];
+  // 404 = no matches; 422 = page past the end when someone hand-edits the
+  // URL (verify found this — unreachable through the UI's Next link).
+  if (res.status === 404 || res.status === 422) return { cards: [], total: 0 };
   if (!res.ok) throw new Error(`Scryfall search failed: ${res.status}`);
   const body = (await res.json()) as ScryfallSearchResponse;
-  return body.data;
+  return { cards: body.data, total: body.total_cards ?? body.data.length };
 }
 
 export async function getCard(id: string): Promise<ScryfallCard | null> {

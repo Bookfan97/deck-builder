@@ -15,12 +15,16 @@ export function DeckStats({
   game,
   cards,
   format = "standard",
+  headingLevel = 3,
 }: {
   game: "mtg" | "pokemon";
   cards: StatsCard[];
   format?: string;
+  /** Deck view sits directly under an h1 (use 2); the builder sits under its h2. */
+  headingLevel?: 2 | 3;
 }) {
   if (cards.length === 0) return null;
+  const H = headingLevel === 2 ? "h2" : "h3";
 
   const issues = validateDeck(game, cards, format);
   const analysis = analyzeDeck(
@@ -55,9 +59,9 @@ export function DeckStats({
       <div className="space-y-3 border-b px-4 py-3">
         {analysis.curve && (
           <div>
-            <h3 className="mb-1 text-xs font-medium text-muted-foreground">
+            <H className="mb-1 text-xs font-medium text-muted-foreground">
               Mana curve
-            </h3>
+            </H>
             <div className="flex h-20 items-end gap-1">
               {analysis.curve.map((bar) => (
                 <div
@@ -84,9 +88,9 @@ export function DeckStats({
           </div>
         )}
         <div>
-          <h3 className="mb-1 text-xs font-medium text-muted-foreground">
+          <H className="mb-1 text-xs font-medium text-muted-foreground">
             Balance
-          </h3>
+          </H>
           <ul className="space-y-1">
             {analysis.balance.map((bar) => (
               <li key={bar.label} className="flex items-center gap-2 text-xs">

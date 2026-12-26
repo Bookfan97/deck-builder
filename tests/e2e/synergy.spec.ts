@@ -5,9 +5,7 @@ test("suggests synergy cards from the deck's keywords", async ({ page }) => {
 
   // Divination's oracle text contains "draw" → drives the suggest query
   await page.getByLabel("Search cards").fill("divination");
-  const addDivination = page.getByRole("button", {
-    name: "Add Divination to deck",
-  });
+  const addDivination = page.getByRole("option", { name: /^Divination\b/ });
   await expect(addDivination).toBeVisible({ timeout: 10_000 });
   await addDivination.click();
 

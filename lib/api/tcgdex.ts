@@ -92,6 +92,23 @@ export type TcgdexCard = {
   regulationMark?: string | null;
   hp?: string | number;
   types?: string[];
+  /** Pokémon: attacks as served by TCGdex (NDA-394 — the API always
+   *  returned these; the type just never declared them). */
+  attacks?: Array<{
+    cost?: string[];
+    name: string;
+    damage?: string | number;
+    effect?: string;
+  }>;
+  /** Ability / Poké-Power style text; the rules text lives in `effect`. */
+  abilities?: Array<{
+    type?: string;
+    name: string;
+    effect?: string;
+    text?: string;
+  }>;
+  /** Trainer / Item / Stadium rules text (top-level on non-Pokémon cards). */
+  effect?: string;
   set?: { id?: string; name?: string; abbreviation?: { official?: string } };
   pricing?: {
     tcgplayer?: {
@@ -99,7 +116,7 @@ export type TcgdexCard = {
       holofoil?: { marketPrice?: number };
     };
   };
-}
+};
 
 /** Normal printing first (Scryfall `usd` semantics), holofoil as fallback. */
 function priceOf(card: TcgdexCard): number | null {
@@ -126,7 +143,9 @@ export async function getUsdPrices(
       chunk.map(async (id) => {
         const tcgId = toTcgdexId(id);
         if (!tcgId) return null;
-        const res = await fetch(`${BASE_URL}/cards/${tcgId}`, { headers: HEADERS });
+        const res = await fetch(`${BASE_URL}/cards/${tcgId}`, {
+          headers: HEADERS,
+        });
         if (res.status === 404) return null;
         if (!res.ok) throw new Error(`TCGdex ${res.status} for ${tcgId}`);
         return priceOf((await res.json()) as TcgdexCard);
@@ -150,7 +169,9 @@ async function hydrate(ids: string[]): Promise<TcgdexCard[]> {
     const chunk = ids.slice(i, i + MAX_IN_FLIGHT);
     out.push(
       ...(await Promise.all(
-        chunk.map((id) => getJson<TcgdexCard>(`${BASE_URL}/cards/${id}`, 86400)),
+        chunk.map((id) =>
+          getJson<TcgdexCard>(`${BASE_URL}/cards/${id}`, 86400),
+        ),
       )),
     );
   }
@@ -165,7 +186,9 @@ async function hydrate(ids: string[]): Promise<TcgdexCard[]> {
  */
 async function withSetCodes(cards: TcgdexCard[]): Promise<TcgdexCard[]> {
   const setIds = [
-    ...new Set(cards.map((c) => c.set?.id).filter((x): x is string => Boolean(x))),
+    ...new Set(
+      cards.map((c) => c.set?.id).filter((x): x is string => Boolean(x)),
+    ),
   ];
   const codes = new Map<string, string>();
   for (let i = 0; i < setIds.length; i += MAX_IN_FLIGHT) {
@@ -255,12 +278,15 @@ export async function findByName(
     86400,
   );
   // Briefs carry names — filter before paying for hydration.
-  const exact = briefs.filter((b) => b.name.toLowerCase() === clean.toLowerCase());
+  const exact = briefs.filter(
+    (b) => b.name.toLowerCase() === clean.toLowerCase(),
+  );
   if (exact.length === 0) return null;
   const fulls = await withSetCodes(await hydrate(exact.map((b) => b.id)));
   if (setCode) {
     const inSet = fulls.find(
-      (c) => c.set?.abbreviation?.official?.toUpperCase() === setCode.toUpperCase(),
+      (c) =>
+        c.set?.abbreviation?.official?.toUpperCase() === setCode.toUpperCase(),
     );
     if (inSet) return { card: inSet, setHonored: true };
   }

@@ -25,6 +25,8 @@ Semantic roles and their current values (oklch, from `globals.css` — edit ther
 | `--destructive` | `text-destructive` | `oklch(0.577 0.245 27.325)` | validation errors, illegal-deck indicators |
 | `--success` | `text-success` | `oklch(0.527 0.148 150)` (green-700) | legal-deck state, claim success — AA body-text contrast |
 | `--border` | `border` | `oklch(0.922 0 0)` | hairlines, card outlines |
+| `--control-border` | element rule (`input, select, textarea, button`) | `oklch(0.65 0 0)` light / `oklch(0.55 0 0)` dark | interactive control boundaries at ≥3:1 (SC 1.4.11); decorative dividers keep `--border` |
+| `--ring` | `outline` / focus ring | `oklch(0.55 0 0)` light / `oklch(0.556 0 0)` dark | focus indicator at full strength, ≥3:1 (SC 1.4.11) — never applied with `/50` alpha |
 
 Dark mode flips `--background`/`--foreground`/`--primary` and lightens `--success` (`oklch(0.72 0.14 149.21)`) — see `.dark` in `globals.css`.
 

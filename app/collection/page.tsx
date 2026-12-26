@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { Suspense } from "react";
 import { auth } from "@clerk/nextjs/server";
+import { EmptyState, ErrorState } from "@/components/ui/feedback";
+import { Skeleton } from "@/components/ui/skeleton";
 import { billingConfig } from "@/lib/billing/checkout";
 import { collectionEnabledFor } from "@/lib/billing/collection";
 import { listCollection, COLLECTION_PAGE_SIZE } from "@/lib/collection/collection";
@@ -50,24 +53,6 @@ export default async function CollectionPage({ searchParams }: { searchParams: S
   const { page } = await searchParams;
   const pageNum = Math.max(1, Number.parseInt(page ?? "1", 10) || 1);
   const offset = (pageNum - 1) * COLLECTION_PAGE_SIZE;
-  let data: Awaited<ReturnType<typeof listCollection>>;
-  try {
-    data = await listCollection(userId, offset);
-  } catch (err) {
-    // An outage must read as an error, never as an empty collection.
-    console.error("[collection] list failed", err);
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-8">
-        <h1 className="mb-2 text-2xl font-semibold">My collection</h1>
-        <p className="text-sm text-destructive" role="alert">
-          Couldn&apos;t load your collection — try again.
-        </p>
-      </div>
-    );
-  }
-  const { rows, total } = data;
-  const hasPrev = pageNum > 1;
-  const hasNext = offset + rows.length < total;
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="mb-2 text-2xl font-semibold">My collection</h1>
@@ -75,6 +60,53 @@ export default async function CollectionPage({ searchParams }: { searchParams: S
         Cards you own, imported from a collection CSV.
       </p>
       <CollectionImport />
+      {/* Post-gate stream: the gates above must resolve before any flush, or
+          the dormant-route 404 becomes a streamed 200 (NDA-319). */}
+      <Suspense
+        fallback={
+          <div className="mt-6 space-y-2">
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} className="h-12 w-full" />
+            ))}
+          </div>
+        }
+      >
+        <OwnedCards userId={userId} pageNum={pageNum} offset={offset} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function OwnedCards({
+  userId,
+  pageNum,
+  offset,
+}: {
+  userId: string;
+  pageNum: number;
+  offset: number;
+}) {
+  let data: Awaited<ReturnType<typeof listCollection>>;
+  try {
+    data = await listCollection(userId, offset);
+  } catch (err) {
+    // An outage must read as an error, never as an empty collection.
+    console.error("[collection] list failed", err);
+    return (
+      <ErrorState message="Couldn't load your collection." className="mt-6">
+        <a
+          className="ml-2 font-medium underline underline-offset-4"
+          href={`/collection?page=${pageNum}`}
+        >
+          Try again
+        </a>
+      </ErrorState>
+    );
+  }
+  const { rows, total } = data;
+  const hasPrev = pageNum > 1;
+  const hasNext = offset + rows.length < total;
+  return (
       <div className="mt-6">
         <div className="mb-2 flex items-baseline justify-between gap-3">
           <h2 className="text-sm font-medium">Owned cards</h2>
@@ -83,11 +115,13 @@ export default async function CollectionPage({ searchParams }: { searchParams: S
           </span>
         </div>
         {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground" role="status">
-            {total === 0
-              ? "No cards yet — paste a collection CSV above to import."
-              : "No cards on this page."}
-          </p>
+          <EmptyState
+            message={
+              total === 0
+                ? "No cards yet — paste a collection CSV above to import."
+                : "No cards on this page."
+            }
+          />
         ) : (
           <ul className="divide-y rounded-lg border">
             {rows.map((r) => (
@@ -130,6 +164,5 @@ export default async function CollectionPage({ searchParams }: { searchParams: S
           </nav>
         )}
       </div>
-    </div>
   );
 }

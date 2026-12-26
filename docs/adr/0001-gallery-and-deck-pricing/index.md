@@ -1,7 +1,7 @@
 # 0001. Prebuilt deck gallery and deck view pricing
 
 **Date**: 2026-12-16
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

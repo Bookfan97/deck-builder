@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DeckStats } from "@/components/deck-stats";
 import { ImportDialog } from "@/components/import-dialog";
+import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { saveDeckAction } from "@/app/decks/new/actions";
 import { extractKeywords } from "@/lib/suggestions";
 import { toResult, type Game, type NormalizedCard } from "@/lib/cards/normalize";
@@ -21,18 +22,27 @@ interface DeckEntry extends SearchResult {
 
 function ResultRow({
   card,
+  active = false,
   onAdd,
 }: {
   card: SearchResult;
-  onAdd: (card: SearchResult) => void;
+  active?: boolean;
+  // In the search listbox the parent option owns click/focus/name (an
+  // interactive descendant inside role=option is invalid); synergy
+  // suggestions keep their own add button.
+  onAdd?: (card: SearchResult) => void;
 }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onAdd(card)}
-      className="flex w-full items-center gap-3 rounded-md border p-2 text-left hover:bg-muted"
-      aria-label={`Add ${card.name} to deck`}
-    >
+  const cls = `flex w-full items-center gap-3 rounded-md border p-2 text-left hover:bg-muted${
+    active ? " bg-muted" : ""
+  }`;
+  // On the active (bg-muted) row the muted text would drop to 4.34:1 —
+  // promote it to foreground there (measured pair, same as UX-10).
+  const sub = active
+    ? "block truncate text-xs text-foreground"
+    : "block truncate text-xs text-muted-foreground";
+  const plus = active ? "text-foreground" : "text-muted-foreground";
+  const inner = (
+    <>
       {card.image ? (
         <div className="relative aspect-[5/7] w-10 shrink-0 overflow-hidden rounded">
           <Image
@@ -48,13 +58,24 @@ function ResultRow({
       )}
       <span className="min-w-0">
         <span className="block truncate text-sm font-medium">{card.name}</span>
-        <span className="block truncate text-xs text-muted-foreground">
-          {card.subtitle}
-        </span>
+        <span className={sub}>{card.subtitle}</span>
       </span>
-      <span className="ml-auto text-lg text-muted-foreground">+</span>
-    </button>
+      <span className={`ml-auto text-lg ${plus}`}>+</span>
+    </>
   );
+  if (onAdd) {
+    return (
+      <button
+        type="button"
+        onClick={() => onAdd(card)}
+        aria-label={`Add ${card.name} to deck`}
+        className={cls}
+      >
+        {inner}
+      </button>
+    );
+  }
+  return <div className={cls}>{inner}</div>;
 }
 
 export function DeckBuilder({
@@ -79,6 +100,9 @@ export function DeckBuilder({
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  // Bumped by the search error's retry button; part of the fetch effect's
+  // deps so retrying re-runs the same query.
+  const [searchRetry, setSearchRetry] = useState(0);
   const [deckName, setDeckName] = useState(initialName ?? "");
   const [deck, setDeck] = useState<DeckEntry[]>(
     (initialDeck ?? []).map((c) => ({ ...c, subtitle: c.subtitle ?? "" })),
@@ -90,6 +114,10 @@ export function DeckBuilder({
   const [suggestions, setSuggestions] = useState<SearchResult[]>([]);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestError, setSuggestError] = useState<string | null>(null);
+  const [suggestNotice, setSuggestNotice] = useState<string | null>(null);
+  // Combobox highlight (NDA-392): index into `results`, moved by arrow keys,
+  // committed by Enter. Reset in handlers, never in an effect.
+  const [activeIndex, setActiveIndex] = useState(-1);
   const abortRef = useRef<AbortController | null>(null);
   const router = useRouter();
 
@@ -109,6 +137,7 @@ export function DeckBuilder({
         if (!res.ok) throw new Error();
         const body = (await res.json()) as { cards: Record<string, unknown>[] };
         setResults(body.cards.map((c) => toResult(c, game)));
+        setActiveIndex(-1);
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
           setSearchError("Search failed — the data service may be unavailable.");
@@ -121,16 +150,54 @@ export function DeckBuilder({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, game]);
+  }, [query, game, searchRetry]);
 
   function handleQueryChange(value: string) {
     setQuery(value);
+    setActiveIndex(-1);
     if (!value.trim()) {
       setResults([]);
       setSearchError(null);
       setSearching(false);
     }
   }
+
+  // ARIA combobox keyboard model (NDA-392): arrows move, Enter commits the
+  // highlighted (or first) result, Escape clears the query and list.
+  function handleSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (results.length > 0) {
+        setActiveIndex((i) => (i + 1) % results.length);
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (results.length > 0) {
+        setActiveIndex((i) => (i <= 0 ? results.length - 1 : i - 1));
+      }
+    } else if (e.key === "Enter") {
+      const card = results[activeIndex >= 0 ? activeIndex : 0];
+      if (card) {
+        e.preventDefault();
+        addCard(card);
+        setActiveIndex(-1);
+      }
+    } else if (e.key === "Escape") {
+      handleQueryChange("");
+    }
+  }
+
+  // One persistent polite region announces every search state transition
+  // (searching → count → none); errors keep their separate role="alert".
+  const searchStatus = searchError
+    ? ""
+    : searching
+      ? "Searching…"
+      : query.trim()
+        ? results.length === 0
+          ? "No cards found."
+          : `${results.length} card${results.length === 1 ? "" : "s"} found.`
+        : "";
 
   function addCard(card: SearchResult) {
     setDeck((prev) => {
@@ -156,7 +223,14 @@ export function DeckBuilder({
     const keywords = extractKeywords(
       deck.flatMap((e) => [e.oracleText ?? "", e.subtitle]),
     );
-    if (keywords.length === 0) return;
+    if (keywords.length === 0) {
+      // Never a silent no-op (NDA-391): say why nothing happened.
+      setSuggestNotice(
+        "No card text to search on — suggestions need cards with rules text.",
+      );
+      return;
+    }
+    setSuggestNotice(null);
     setSuggesting(true);
     setSuggestError(null);
     try {
@@ -216,15 +290,26 @@ export function DeckBuilder({
         <div className="mb-4 flex flex-wrap gap-2">
           <input
             type="search"
+            role="combobox"
             value={query}
             onChange={(e) => handleQueryChange(e.target.value)}
-            placeholder="Search cards…"
+            onKeyDown={handleSearchKeyDown}
             aria-label="Search cards"
+            aria-expanded={results.length > 0 && !searchError}
+            aria-controls="card-search-listbox"
+            aria-activedescendant={
+              activeIndex >= 0 ? `card-option-${activeIndex}` : undefined
+            }
+            aria-autocomplete="list"
+            placeholder="Search cards…"
             className="flex-1 rounded-md border px-3 py-2 text-base sm:text-sm"
           />
           <select
             value={game}
-            onChange={(e) => setGame(e.target.value as Game)}
+            onChange={(e) => {
+              setGame(e.target.value as Game);
+              setActiveIndex(-1);
+            }}
             aria-label="Game"
             className="rounded-md border px-2 py-2 text-sm"
           >
@@ -252,18 +337,45 @@ export function DeckBuilder({
           onImport={(cards) => cards.forEach(addCard)}
         />
 
-        {searchError && <p className="text-destructive text-sm">{searchError}</p>}
-        {searching && <p className="text-muted-foreground text-sm">Searching…</p>}
+        {searchError && (
+          <ErrorState
+            message={searchError}
+            onRetry={() => setSearchRetry((n) => n + 1)}
+          />
+        )}
+        <p role="status" className="text-muted-foreground text-sm">
+          {searchStatus}
+        </p>
 
-        <ul className="space-y-2">
-          {results.map((card) => (
-            <li key={card.id}>
-              <ResultRow card={card} onAdd={addCard} />
-            </li>
-          ))}
-        </ul>
-        {query && !searching && !searchError && results.length === 0 && (
-          <p className="text-muted-foreground text-sm">No cards found.</p>
+        {results.length > 0 && !searchError && (
+          <ul
+            id="card-search-listbox"
+            role="listbox"
+            aria-label="Card search results"
+            className="space-y-2"
+          >
+            {results.map((card, i) => (
+              <li
+                key={card.id}
+                id={`card-option-${i}`}
+                role="option"
+                aria-selected={i === activeIndex}
+                // Keep focus in the combobox on pointer selection.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  addCard(card);
+                  setActiveIndex(-1);
+                }}
+                className="cursor-pointer"
+              >
+                <ResultRow card={card} active={i === activeIndex} />
+                {/* Name comes from visible content (SC 2.5.3: an aria-label
+                    must contain it); this hint is clipped, not hidden, so it
+                    joins the accessible name after the visible text. */}
+                <span className="sr-only">add to deck</span>
+              </li>
+            ))}
+          </ul>
         )}
 
         {game === "mtg" && deck.length > 0 && (
@@ -277,7 +389,12 @@ export function DeckBuilder({
               {suggesting ? "Finding…" : "Suggest synergy cards"}
             </button>
             {suggestError && (
-              <p className="mt-2 text-sm text-destructive">{suggestError}</p>
+              <ErrorState message={suggestError} className="mt-2" />
+            )}
+            {suggestNotice && (
+              <p role="status" className="mt-2 text-sm text-muted-foreground">
+                {suggestNotice}
+              </p>
             )}
             {suggestions.length > 0 && (
               <div className="mt-4">
@@ -340,8 +457,11 @@ export function DeckBuilder({
             </div>
           )}
           {saveError && (
-            <p className="border-b px-4 py-2 text-sm text-destructive">
-              {saveError}
+            <ErrorState
+              message={saveError}
+              className="border-b px-4 py-2"
+              onRetry={handleSave}
+            >
               {saveUpgrade && (
                 <>
                   {" "}
@@ -350,15 +470,16 @@ export function DeckBuilder({
                   </Link>
                 </>
               )}
-            </p>
+            </ErrorState>
           )}
 
           <DeckStats game={game} cards={deck} format={format} />
 
           {deck.length === 0 ? (
-            <p className="p-4 text-sm text-muted-foreground">
-              Your deck is empty. Search for a card and click + to add it.
-            </p>
+            <EmptyState
+              message="Your deck is empty. Search for a card and click + to add it."
+              className="p-4"
+            />
           ) : (
             <ul className="divide-y">
               {deck.map((entry) => (

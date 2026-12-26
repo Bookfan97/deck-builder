@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/feedback";
 import {
   compareToMeta,
   scoreCurveHealth,
@@ -72,9 +73,10 @@ export function DeepAnalysis({
                   )}
                 </div>
               ) : (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  You already match this list — no upgrades suggested.
-                </p>
+                <EmptyState
+                  message="You already match this list — no upgrades suggested."
+                  className="mt-2"
+                />
               )}
             </>
           ) : (

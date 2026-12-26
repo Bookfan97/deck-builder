@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { ErrorState } from "@/components/ui/feedback";
 
 // Root error boundary: catches unexpected route failures (DB unreachable,
 // external API blowups) and degrades to something a user can act on.
@@ -22,10 +23,7 @@ export default function Error({
   return (
     <div className="mx-auto flex max-w-3xl flex-col items-start gap-4 px-4 py-16">
       <h1 className="text-2xl font-semibold">Something went wrong</h1>
-      <p className="text-muted-foreground">
-        An unexpected error occurred — usually a card data service or the
-        database being briefly unavailable.
-      </p>
+      <ErrorState message="An unexpected error occurred — usually a card data service or the database being briefly unavailable." />
       <div className="flex gap-4">
         <button
           type="button"

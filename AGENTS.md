@@ -26,6 +26,7 @@ Read in this exact order before any implementation:
 
 - Never use hardcoded hex values or raw Tailwind color classes
 - Update `progress-tracker.md` and `ui-registry.md` after every feature
+- Loading states: use the shared primitives in `components/ui/` (`Skeleton`, `EmptyState`, `ErrorState`). A root `loading.tsx` may only sit where no `notFound()`-bearing route exists below it — a parent segment's loading file streams HTTP 200 for every descendant and turns their 404s into soft-404s (broke ADR 0005's contract tests); use in-page `Suspense` + `connection()` there instead
 - Before any third party library — load its installed skill first,
   then read `context/library-docs.md` for project-specific rules
 - If the same problem persists after one corrective prompt —

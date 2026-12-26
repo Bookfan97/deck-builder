@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
+import { EmptyState } from "@/components/ui/feedback";
 import { getDeck } from "@/lib/decks";
+import { VersionsList } from "./versions-list";
 import { billingConfig } from "@/lib/billing/checkout";
 import { getEntitlement, isPro } from "@/lib/billing/entitlement";
 import { isDeckOwner, listVersions } from "@/lib/history";
-import { restoreVersionAction } from "./actions";
 
 export const metadata: Metadata = { title: "Deck history" };
 
@@ -39,7 +40,10 @@ export default async function DeckHistoryPage({
   params: Params;
   searchParams: SearchParams;
 }) {
-  // Dormant without billing: the route does not exist (AC-5).
+  // Dormant without billing: the route does not exist (AC-5). No Suspense on
+  // this route: the [id] segment's metadata phase would prerender a 200 shell
+  // ahead of this gate (fork blocking-prerender-metadata), so the versions
+  // render inline without a stream.
   if (!billingConfig()) notFound();
 
   const { id } = await params;
@@ -90,35 +94,16 @@ export default async function DeckHistoryPage({
       </p>
       {message && (
         <p
-          role="status"
+          role={message.bad ? "alert" : "status"}
           className={`mb-4 text-sm ${message.bad ? "text-destructive" : "text-success"}`}
         >
           {message.text}
         </p>
       )}
       {versions.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No earlier versions yet. Edit the deck to create one.</p>
+        <EmptyState message="No earlier versions yet. Edit the deck to create one." />
       ) : (
-        <ul className="divide-y rounded-lg border">
-          {versions.map((v) => (
-            <li key={v.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-              <div className="min-w-0">
-                <div className="truncate font-medium">{v.name}</div>
-                <div className="text-muted-foreground tabular-nums">
-                  {v.createdAt.toLocaleString("en-US", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" })} UTC · {v.cardCount} card
-                  {v.cardCount === 1 ? "" : "s"}
-                </div>
-              </div>
-              <form action={restoreVersionAction}>
-                <input type="hidden" name="deckId" value={deck.id} />
-                <input type="hidden" name="versionId" value={v.id} />
-                <button type="submit" className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted">
-                  Restore
-                </button>
-              </form>
-            </li>
-          ))}
-        </ul>
+        <VersionsList versions={versions} deckId={deck.id} />
       )}
     </div>
   );

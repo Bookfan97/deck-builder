@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SiteSearch } from "@/components/site-search";
 import { ClerkGate, AuthButtonSlot } from "@/components/clerk-slots";
 import { billingConfig } from "@/lib/billing/checkout";
 import Link from "next/link";
@@ -28,6 +29,14 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const app = (
     <ThemeProvider>
+      {/* Bypass block (SC 2.4.1): first tab stop on every page; #main takes
+          focus via main's tabindex={-1}. */}
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:border focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       <header className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Link
@@ -73,11 +82,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </nav>
         </div>
         <div className="flex items-center gap-3">
+          <SiteSearch />
           <AuthButtonSlot />
           <ThemeToggle />
         </div>
       </header>
-      <main className="flex-1">{children}</main>
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">
+        {children}
+      </main>
       <footer className="border-t px-4 py-4 text-center">
         <Link
           href="/affiliate-disclosure"

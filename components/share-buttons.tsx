@@ -45,7 +45,7 @@ export function ShareButtons({
         <button type="button" onClick={copyLink} className={btn}>
           {copied ? "Copied!" : "Copy share link"}
         </button>
-        <button type="button" onClick={toggleQr} className={btn}>
+        <button type="button" onClick={toggleQr} aria-expanded={Boolean(qr)} className={btn}>
           {qr ? "Hide QR" : "Show QR"}
         </button>
         <a href={imageUrl} download className={btn}>

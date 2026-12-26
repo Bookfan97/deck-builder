@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { EmptyState } from "@/components/ui/feedback";
 import type { GalleryDeck } from "@/content/gallery/types";
 
 type Filter = "all" | "mtg" | "pokemon";
@@ -99,9 +100,7 @@ export function GalleryIndex({
       </div>
 
       {visible.length === 0 ? (
-        <p className="text-sm text-muted-foreground" role="status">
-          No decks match this filter.
-        </p>
+        <EmptyState message="No decks match this filter." />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {visible.map((deck) => (

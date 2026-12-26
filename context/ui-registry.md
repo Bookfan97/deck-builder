@@ -24,7 +24,9 @@ Living document. Updated after every component is built. Read before building an
 ### Deck builder (client: `components/deck-builder.tsx`, page: `/decks/new`)
 
 - Two-pane grid: `grid grid-cols-1 gap-6 lg:grid-cols-2` (stacked on mobile)
-- Search result row: `flex w-full items-center gap-3 rounded-md border p-2 text-left hover:bg-muted`, thumbnail `w-10`, `+` glyph via `ml-auto text-lg text-muted-foreground`
+- Search result row (`ResultRow`): `flex w-full items-center gap-3 rounded-md border p-2 text-left hover:bg-muted`, thumbnail `w-10`, `+` glyph via `ml-auto text-lg`. Two render modes (NDA-392): in the search **listbox** it is presentational (the parent `role="option"` owns click/focus/name — nested interactive inside an option is invalid); in synergy suggestions it renders as a button with `aria-label="Add <card> to deck"`. Active/highlighted row adds `bg-muted` and promotes subtitle + `+` to `text-foreground` (muted pair measures 4.34:1 on `bg-muted`)
+- Builder search is an **ARIA combobox** (NDA-392): input `role="combobox"` (overrides implicit searchbox), `aria-expanded` / `aria-controls="card-search-listbox"` / `aria-activedescendant` / `aria-autocomplete="list"`; results in `role="listbox"` (`aria-label="Card search results"`) > `role="option"` `id="card-option-<i>"` with accessible name from visible content + clipped `add to deck` hint (no aria-label — Label in Name); arrows wrap, Enter commits highlight-or-first, Escape clears the query; `activeIndex` resets only in handlers (never an effect)
+- One persistent `role="status"` region cycles `Searching…` → `N cards found.` → `No cards found.` (errors keep `role="alert"` via `ErrorState`)
 - Deck pane: `rounded-lg border` card with `border-b px-4 py-3` header (`aria-live` count) and `divide-y` list
 - Deck row controls: `rounded border px-2 py-0.5 text-sm hover:bg-muted` for −/+
 - Debounced search (300ms) with AbortController; state resets happen in the change handler, never in the effect (react-hooks/set-state-in-effect)
@@ -32,20 +34,42 @@ Living document. Updated after every component is built. Read before building an
 ### Deck analysis block (inside deck pane, `lib/analysis/`)
 
 - Rendered between the validation issues and the card list, `space-y-3 border-b px-4 py-3`
-- Section heading: `text-xs font-medium text-muted-foreground` ("Mana curve" / "Balance")
+- Section heading: `text-xs font-medium text-muted-foreground` ("Mana curve" / "Balance") — element level via the `headingLevel` prop (h2 on the deck view under its h1, h3 in the builder under its h2; NDA-390)
 - Curve: `flex h-20 items-end gap-1` columns, bar `w-full rounded-t-sm bg-primary` with % height, counts `text-[10px] tabular-nums`
 - Balance rows: `flex items-center gap-2 text-xs`, label `w-24 shrink-0 truncate`, track `h-2 flex-1 overflow-hidden rounded-full bg-muted`, fill `bg-muted-foreground`, count `w-6 shrink-0 text-right tabular-nums`
 
 ### Synergy suggestions (in `components/deck-builder.tsx`, logic in `lib/suggestions/`)
 
 - Trigger: `Suggest synergy cards` button, MTG only, shown when the deck is non-empty; `border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50`
+- Zero-keyword click is never a silent no-op (NDA-391): renders a `role="status"` `text-sm text-muted-foreground` notice ("No card text to search on…"), cleared on the next real run
 - Section heading: `text-sm font-medium text-muted-foreground` ("Synergy suggestions"); rows reuse `ResultRow`
 - Keywords come from deck oracle text + type line (top 3, whole-word, allowlisted — `buildSuggestQuery` re-filters server-side); suggest mode on `/api/cards` forces `game=mtg`
 - Cards already in the deck are filtered out at render
 
+### Global a11y floor (NDA-390, root `app/layout.tsx` + tokens)
+
+- Skip link: first element inside the provider, `sr-only focus:not-sr-only focus:absolute … focus:bg-background`, `href="#main"`; `<main id="main" tabIndex={-1}>` takes focus on Enter
+- Theme toggle (`components/theme-toggle.tsx`): `aria-label={\`Toggle theme: <visible label>\`}` — the suffix must equal the visible text (SC 2.5.3 Label in Name); callers target the stable `"Toggle theme"` substring
+- QR toggle (`components/share-buttons.tsx`): disclosure button carries `aria-expanded={Boolean(qr)}`
+- Contrast guard: `tests/contrast.test.ts` computes WCAG ratios from the oklch tokens (ring ≥3:1, control-border ≥3:1, tile ≥4.5:1, both themes) plus a source-level pin on the tile's class pair
+
+### Site search (header, `components/site-search.tsx`, NDA-392)
+
+- Scope select `#site-search-scope` (`aria-label="Search scope"`, options Cards/Decks/Community) + input `#site-search-input` (`aria-label="Site search"`, `text-base sm:text-sm`) + sr-only submit, wrapped in `role="search"`; sits in the header cluster before the auth slot
+- `/` hotkey focuses it from any route (guarded: never hijacks keys typed inside input/textarea/select/contenteditable; `preventDefault` + `focus()` + `select()`)
+- Enter routes by scope: `/cards?q=` (catalog defaults `game=mtg`), `/decks?q=`, `/decks/community?q=`; each directory page carries its own GET search form (`name="q"`, `text-base sm:text-sm`) and threads `q` through list + count + filter/pagination hrefs via `nameLike` (LIKE-escaped) — see also the community `communityHref` single URL builder
+
+### Card detail (`app/cards/[game]/[id]/page.tsx`, NDA-394)
+
+- **Format badges** row directly under the `h1`: `mt-2 flex flex-wrap gap-2 text-xs`, each chip `rounded border px-1.5 py-0.5` colored `text-success` (legal) / `text-destructive` (illegal) — glyph `✓`/`✗` wrapped `aria-hidden` + `sr-only` "legal"/"not legal" (registry glyph convention), format label before it, and when illegal the reason follows inline muted (`— This printing is not legal.` / `— Regulation mark G has rotated out of Standard.`)
+- Badge data comes from `lib/validation`: `mtgFormatBadges(legalities)` (MTG_FORMATS trio, per-printing Scryfall map, anything !== `legal` = illegal) and `pokemonStandardBadge(mark)` (shared `STANDARD_REGULATION_MARKS` window with `validatePokemon`; **no captured mark → no badge** — validator stays permissive)
+- Pokémon rules text: top-level `effect` box, `abilities[]` rows (`type: name — rules`), attacks as `rounded-md border p-3` rows (cost `text-xs text-muted-foreground`, name `font-medium`, damage `tabular-nums`, attack `effect` below) — fields live on `TcgdexCard` now (they were always served, just undeclared)
+
 ### Loading / empty / error states
 
-- `/cards` has `loading.tsx` (pulse skeletons: title, search bar, 8-card grid)
+- **Shared primitives (NDA-389)**: `components/ui/skeleton.tsx` → `Skeleton` (`animate-pulse rounded-md bg-muted`, `aria-hidden`); `components/ui/feedback.tsx` → `ErrorState` (`role="alert"`, `text-destructive text-sm`, optional `onRetry` "Try again" button + children) and `EmptyState` (`role="status"`, `text-sm text-muted-foreground`)
+- Root `loading.tsx` routes: `/cards`, `/decks/new`, `/decks/gallery`, `/decks/community`, `/pro` (composed from `Skeleton`); in-page `Suspense` + `connection()` skeletons on `/collection` and `/decks`. **No** loading file under `/decks/[id]` (history/edit included): a parent segment's `loading.tsx` streams 200 for descendants and breaks their notFound 404s (ADR 0005 contract)
+- Inline errors use `ErrorState` everywhere (builder search/save/suggest, import resolve, cards, collection, card detail, root error boundary, checkout/manage/collection-import alerts); flash messages stay inline `<p>` with `role={bad ? "alert" : "status"}` (dual-tone success/failure)
 - Root `app/not-found.tsx` — friendly 404 with "Back home" link (used for missing decks/cards too)
 - Every external-API surface has an inline `text-destructive text-sm` error state (search, suggestions, save, card detail)
 - Inputs use `text-base sm:text-sm` so iOS Safari doesn't zoom on focus
@@ -74,10 +98,11 @@ Living document. Updated after every component is built. Read before building an
 
 ### Community publishing (ADR 0002, `components/publish-controls.tsx`, `app/decks/community/`)
 
-- Publish row on the deck view (owner area, next to Edit): outline "Publish to community" → success `text-success` "Published ✓" + Unpublish; validation failing → `text-muted-foreground` "Fix validation to publish" (disabled semantics, no button); signed out + edit link → "Sign in to publish" (Clerk modal). Delete uses a native `confirm()` and `text-destructive` styling
+- Publish row on the deck view (owner area, next to Edit): outline "Publish to community" → success `text-success` "Published ✓" + Unpublish; validation failing → `text-muted-foreground` "Fix validation to publish" (disabled semantics, no button); signed out + edit link → "Sign in to publish" (Clerk modal). Delete is a two-step armed confirm (NDA-391): idle `Delete` button arms a `role="group"` "Confirm deck deletion" strip (destructive-styled question + `Cancel` + `Confirm delete` submit); the destructive submit exists only while armed, so canceling submits nothing — native `confirm()` is gone
 - `?pub=` status messages render as `role="status"` paragraphs (`text-success` / `text-destructive`), same pattern as `?claim=`
 - Directory cards: Showcase shape minus blurb — name + price (`text-sm tabular-nums`, muted when "Price unavailable"), badges row including a `tabular-nums` count chip, CTA `mt-4 inline-flex w-fit rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground` → `/decks/new?copy=<id>`
 - Filters are plain Links (`aria-current="page"` on the active one, `underline underline-offset-4` active style), never buttons: they must compose with `?page=`
+- Directory pagination (NDA-391): `countPublishedDecks()` supplies the true total (a first-page length silently capped at 24); nav is `aria-label="Community pages"` — `Previous` / `Page X of Y · N decks` / `Next`, filter-preserving hrefs with `page` omitted at 1, hidden on a single page; out-of-range `?page=` falls back to page 1 **and the counter reports page 1** (`fellBack` captured before the list reassignment)
 - Publish UI renders only when `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is set (env-gated dormancy, same as the claim flow)
 
 ### Gallery Showcase card + filter (`components/gallery-index.tsx`, ADR 0001)
@@ -107,13 +132,16 @@ Living document. Updated after every component is built. Read before building an
 
 ### Search form (inline in `app/cards/page.tsx`)
 
-- Plain HTML `<form method="get">` — no client JS required
-- Input: `flex-1 min-w-48 rounded-md border px-3 py-2 text-sm`
+- Plain HTML `<form method="get" action="/cards">` — no client JS required
+- Input: `flex-1 min-w-48 rounded-md border px-3 py-2 text-base sm:text-sm`
 - Select/button: `rounded-md border px-2 py-2 text-sm` / `rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground`
+- **MTG facet panel (NDA-393)**: fieldset inside the same form (`w-full flex flex-wrap items-end gap-3 rounded-lg border p-3`, "Filters" label `text-sm font-medium text-muted-foreground`); controls `rounded-md border px-2 py-1 text-base sm:text-sm` (iOS-zoom rule) — type select + `aria-label="Exclude type"` checkbox (negation `not=1`), color identity (`ci:multi` → `ci>=2`), set code input, rarity, USD min/max. Panel renders **MTG only**; facets-alone searches (no term required)
+- Count line `mb-4 text-sm text-muted-foreground`: `N cards · Page X of Y` (Y from `SCRYFALL_PAGE_SIZE` = 175, Scryfall's own pages map 1:1); `Clear filters` link when any facet active; Previous/Next via one `cardsHref` builder that must carry **every** active param including `not` (spec-review HIGH: `typeExclude` boolean must be mapped to the `not=1` string or page links drop negation)
+- Facet → Scryfall syntax lives in the pure seam `lib/api/scryfall-query.ts` (`parseMtgFacets` / `buildScryfallQuery` / `hasAnyFacet`, unit-tested with negation + ranges + page params); `searchCardsPaged` in `lib/api/scryfall.ts` maps `total_cards`, treats 404 **and 422** (hand-edited page past the end) as empty; `searchCards` is a thin delegate over it
 
 ### /pro page + checkout panel (`app/pro/page.tsx`, `components/checkout-panel.tsx`)
 
-- Page: `mx-auto max-w-3xl px-4 py-8`; `h1 mb-2 text-2xl font-semibold`; benefits `ul space-y-2 text-sm`; "coming later" line `text-muted-foreground`
+- Page: `mx-auto max-w-3xl px-4 py-8`; `h1 mb-2 text-2xl font-semibold`; benefits `ul space-y-2 text-sm` — each `text-muted-foreground` li matches a shipped entitlement (5-deck cap, ad-free, 30-version history, deep analysis; the stale "coming later" line was removed in NDA-391)
 - Status messages `text-sm` with `role="status"` (`text-success`); errors `text-destructive` with `role="alert"`
 - Dormant (no Paddle env): single `text-muted-foreground text-sm` line, no checkout markup at all
 - `CheckoutPanel` (client): `Button` default for monthly, `variant="outline"` for annual, disabled until Paddle.js is ready; signed-out shows Clerk `SignInButton mode="modal"` wrapping a `Button`
@@ -148,4 +176,4 @@ Living document. Updated after every component is built. Read before building an
 
 `AuthButton` uses Clerk's `Show` inside `AuthButtonSlot`. Signed-out visitors see the Sign in modal trigger. Signed-in users see My decks and the account menu. Without a publishable key the slot stays hidden.
 
-My decks uses a native link to request the current session after modal sign-in. Client navigation could reuse the redirect cached during a previous signed-out visit.
+My decks uses a native link to request the current session after modal sign-in. Client navigation could reuse the redirect cached during a previous signed-out visit. Signed out with Clerk keys present renders an explanation panel ("Sign in with the button in the header…") instead of redirecting home (NDA-391); the no-keys setup hint still comes first.

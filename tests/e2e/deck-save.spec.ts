@@ -7,7 +7,7 @@ test("save a deck and open its shareable URL", async ({ page }) => {
   await page.goto("/decks/new");
 
   await page.getByLabel("Search cards").fill("sol ring");
-  const addSolRing = page.getByRole("button", { name: "Add Sol Ring to deck" });
+  const addSolRing = page.getByRole("option", { name: "Sol Ring" });
   await expect(addSolRing).toBeVisible({ timeout: 10_000 });
   await addSolRing.click();
 

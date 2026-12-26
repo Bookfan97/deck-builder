@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-<<<<<<< HEAD
 import { EmptyState } from "@/components/ui/feedback";
 import { DIRECTORY_PAGE_SIZE, countPublishedDecks, listPublishedDecks } from "@/lib/decks";
-=======
-import { listPublishedDecks } from "@/lib/decks";
 import { jsonLdHtml } from "@/lib/json-ld";
->>>>>>> 1ad62da (fix: escape JSON-LD so deck names cannot break the script block)
 import {
   getDeckPrices,
   summarizeDeckPrices,

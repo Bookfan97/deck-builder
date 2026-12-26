@@ -180,7 +180,7 @@ export function ImportDialog({
 
           {review && (
             <>
-              <ul className="mt-3 max-h-64 space-y-1 overflow-y-auto">
+              <ul role="status" className="mt-3 max-h-64 space-y-1 overflow-y-auto">
                 {review.map((row, i) => (
                   <li key={i} className="text-sm">
                     {row.card ? (

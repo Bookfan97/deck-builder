@@ -225,10 +225,12 @@ export default async function DeckPage({
       )}
       {showDeepUpsell && <DeepAnalysisUpsell />}
 
-      <ShareButtons
-        shareUrl={shareUrl}
-        imageUrl={`/decks/${deck.id}/opengraph-image`}
-      />
+      <div className="print:hidden">
+        <ShareButtons
+          shareUrl={shareUrl}
+          imageUrl={`/decks/${deck.id}/opengraph-image`}
+        />
+      </div>
 
       {showHistory && (
         <p className="mt-3 text-sm">
@@ -274,7 +276,7 @@ export default async function DeckPage({
       )}
 
       {canClaim && (
-        <form action={claimDeckAction} className="mt-3">
+        <form action={claimDeckAction} className="mt-3 print:hidden">
           <input type="hidden" name="id" value={deck.id} />
           <input type="hidden" name="editToken" value={edit} />
           <button
@@ -286,7 +288,7 @@ export default async function DeckPage({
         </form>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 print:hidden">
         <ExportButtons
           text={
             deck.game === "mtg"

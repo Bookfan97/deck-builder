@@ -289,30 +289,37 @@ export function DeckBuilder({
       cards: deck,
     };
 
-    if (editing) {
-      const result = await updateDeckAction({
-        id: deckId,
-        editToken,
-        deck: input,
-      });
-      setSaving(false);
+    try {
+      if (editing) {
+        const result = await updateDeckAction({
+          id: deckId,
+          editToken,
+          deck: input,
+        });
+        setSaving(false);
+        if ("error" in result) {
+          setSaveError(result.error);
+        } else {
+          setJustSaved(true);
+          setTimeout(() => setJustSaved(false), 2000);
+        }
+        return;
+      }
+
+      const result = await saveDeckAction(input);
       if ("error" in result) {
         setSaveError(result.error);
+        setSaveUpgrade("upgrade" in result && result.upgrade === true);
+        setSaving(false);
       } else {
-        setJustSaved(true);
-        setTimeout(() => setJustSaved(false), 2000);
+        // The edit token rides along so the creator can edit; share links omit it.
+        router.push(`/decks/${result.id}?edit=${result.editToken}`);
       }
-      return;
-    }
-
-    const result = await saveDeckAction(input);
-    if ("error" in result) {
-      setSaveError(result.error);
-      setSaveUpgrade("upgrade" in result && result.upgrade === true);
+    } catch {
+      // A rejected action (offline, server down) must not strand the button
+      // on "Saving…" — surface it and let the person try again.
+      setSaveError("Saving failed — check your connection and try again.");
       setSaving(false);
-    } else {
-      // The edit token rides along so the creator can edit; share links omit it.
-      router.push(`/decks/${result.id}?edit=${result.editToken}`);
     }
   }
 

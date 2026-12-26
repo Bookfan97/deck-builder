@@ -9,6 +9,8 @@ const pages = [
   { path: "/decks/community", name: "community directory" },
   { path: "/decks/gallery", name: "deck gallery" },
   { path: "/pro", name: "pro page" },
+  { path: "/affiliate-disclosure", name: "affiliate disclosure" },
+  { path: "/no-such-page", name: "404 page" },
 ];
 
 for (const { path, name } of pages) {

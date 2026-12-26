@@ -16,6 +16,8 @@ test("adding an off-format card surfaces the rule and the card (AC3)", async ({
   await input.fill("skullclamp");
   const option = page.getByRole("option", { name: /^Skullclamp/ }).first();
   await expect(option).toBeVisible({ timeout: 15_000 });
+  // NDA-398: the reason is visible BEFORE the add — same contract message.
+  await expect(option).toContainText("Not Standard-legal: Skullclamp");
   await option.click();
 
   // Loud acceptance: the card IS added…
@@ -28,6 +30,29 @@ test("adding an off-format card surfaces the rule and the card (AC3)", async ({
 
   // Builder chip now reads the same validation output (deck-size + legality).
   await expect(page.getByText(/✗ 2 issues/)).toBeVisible();
+});
+
+test("catalog tiles flag Standard-illegal cards (AC1)", async ({ page }) => {
+  // Skullclamp: never Standard-legal in ANY printing → flag with reason.
+  // (The legal→null direction is unit-proven in lib/validation/structured.test.ts;
+  // every card has era-dependent printings, so a "no flags" E2E card choice
+  // would be data-fragile — verified there, not here.)
+  await page.goto("/cards?game=mtg&q=skullclamp");
+  await expect(
+    page.getByText(/Not Standard-legal: Skullclamp/).first(),
+  ).toBeVisible({ timeout: 30_000 });
+});
+
+test("Pokemon catalog flags rotated-out printings from the same contract (AC1)", async ({
+  page,
+}) => {
+  // swsh4 cards carry regulation mark D — outside the H/I/J window.
+  await page.goto("/cards?game=pokemon&set=swsh4");
+  await expect(page.getByText(/\d+ cards/).first()).toBeVisible({
+    timeout: 60_000,
+  });
+  // cardFormatIssue's message contract: "(regulation mark D has rotated out)."
+  await expect(page.getByText(/has rotated out/).first()).toBeVisible();
 });
 
 test("save accepts an illegal deck and the view chip shows the same verdict (AC4)", async ({

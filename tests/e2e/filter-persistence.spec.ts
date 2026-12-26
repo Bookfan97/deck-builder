@@ -11,11 +11,12 @@ test("facet state auto-restores on a later bare catalog visit", async ({
   // AC4 literal: set filters → reload → filters intact (URL-as-truth).
   await page.reload();
   await expect(page.locator("#f-type")).toHaveValue("creature");
-  // The persist effect runs post-hydration; the theme toggle renders only
-  // client-side, so its visibility guarantees localStorage was written.
-  await expect(
-    page.getByRole("button", { name: /Toggle theme/ }),
-  ).toBeVisible();
+  // Gate on the PERSIST EFFECT'S OUTPUT, not React commit: ThemeToggle can be
+  // visible while passive effects are still pending, and navigating before
+  // they flush loses the write (reproduced: storage stayed null).
+  await page.waitForFunction(
+    () => localStorage.getItem("cards:filters") !== null,
+  );
   // Store the last facet view, then arrive bare — the restore rule fires.
   await page.goto("/cards");
   await page.waitForURL(/type=creature/);

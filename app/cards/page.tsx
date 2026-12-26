@@ -3,6 +3,8 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { FilterPersistence } from "@/components/filter-persistence";
+import { LegalityFlag } from "@/components/legality-flag";
+import { cardFormatIssue, type ValidationIssue } from "@/lib/validation";
 import {
   POKEMON_PAGE_SIZE,
   searchCardsPaged as searchPokemonPaged,
@@ -37,6 +39,8 @@ interface SearchResult {
   name: string;
   subtitle: string;
   image?: string;
+  /** Pre-add legality reason vs the site's default format (NDA-398). */
+  flag: ValidationIssue | null;
 }
 
 interface CardsParams {
@@ -118,6 +122,15 @@ const POKEMON_RARITY_OPTIONS = [
   ["Promo", "Promo"],
 ] as const;
 
+/** Catalog has no deck: flag vs Standard — the site's default and the format
+ *  the publish gate validates (NDA-398). One shape for both games. */
+function standardFlag(
+  raw: Parameters<typeof cardFormatIssue>[1],
+): ValidationIssue | null {
+  const game = "legalities" in raw ? "mtg" : "pokemon";
+  return cardFormatIssue(game, raw, "standard");
+}
+
 export default async function CardsPage({
   searchParams,
 }: {
@@ -151,6 +164,7 @@ export default async function CardsPage({
           name: c.name,
           subtitle: c.type_line,
           image: c.image_uris?.small,
+          flag: standardFlag(c),
         }));
       } else if (pf) {
         const paged = await searchPokemonPaged(
@@ -159,7 +173,10 @@ export default async function CardsPage({
         );
         total = paged.total;
         page = paged.page; // effective page after the out-of-range clamp
-        results = paged.cards.map((c) => toResult(c, "pokemon"));
+        results = paged.cards.map((c) => {
+          const nc = toResult(c, "pokemon");
+          return { ...nc, flag: standardFlag(nc) };
+        });
       }
     } catch (err) {
       // Never swallow silently (code-standards): context for the operator,
@@ -498,6 +515,7 @@ export default async function CardsPage({
               <p className="truncate text-xs text-muted-foreground">
                 {card.subtitle}
               </p>
+              <LegalityFlag issue={card.flag} />
             </Link>
           </li>
         ))}

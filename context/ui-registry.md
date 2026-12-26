@@ -80,6 +80,13 @@ Living document. Updated after every component is built. Read before building an
 - **Form remount**: `key={JSON.stringify(params)}` on the catalog GET form — React never re-applies `defaultValue` to uncontrolled inputs after client navigation, so without it restored/applied URLs showed stale selects (NDA-397 E2E found it). Keep the key when touching the form
 - Guide `/cards/syntax` (static): documents exactly what both translators emit (MTG passthrough + facet tokens incl. `-t:`/`ci>=2`; Pokémon contains-name, case-significant `set.id`, six rarity strings, duplicate `hp=gte/lte` keys), per-game URL deep-link tables, the Pokémon price impossibility (recorded NDA-396 decision), and the persistence rules; linked beside `Clear filters`. `tests/syntax-guide.test.ts` locks guide text to the token families; guide `<code>` chips need `text-foreground` (muted-on-muted is the 4.34:1 UX-10 pair)
 
+### Legality flag in search results (NDA-398, `components/legality-flag.tsx`)
+
+- Flag: `mt-0.5 block truncate text-xs` + `text-destructive` (`title` = full message for truncation); `promote` swaps to `text-foreground` on combobox active rows (destructive-on-muted measures 4.37:1 — same class as UX-10); renders `null` when legal (legal→null is unit-proven in `lib/validation/structured.test.ts`)
+- **One rules source:** builder rows + add-time alert share `flagFor(card)` → `cardFormatIssue` (MTG = the builder's selected format, Pokémon = Standard); catalog tiles use `standardFlag(raw)` → `cardFormatIssue(…, "standard")` — no deck exists there, so Standard (site default = publish-gate format) is the labeled reference; suggestions rows share the same helper (null by construction today: `buildSuggestQuery` pins `f:standard`)
+- `SearchResult.flag` is REQUIRED (`ValidationIssue | null`) — both mappers always assign it; `ScryfallCard` declares `set?: string` beside the index signature (NDA-394's `legalities?` precedent) so the MTG detail string works at the catalog seam
+- Flag → add → alert are string-identical by construction (verify-proven); status words like "banned" live in `issue.detail`, the inline element shows `message` (design of record)
+
 ### Loading / empty / error states
 
 - **Shared primitives (NDA-389)**: `components/ui/skeleton.tsx` → `Skeleton` (`animate-pulse rounded-md bg-muted`, `aria-hidden`); `components/ui/feedback.tsx` → `ErrorState` (`role="alert"`, `text-destructive text-sm`, optional `onRetry` "Try again" button + children) and `EmptyState` (`role="status"`, `text-sm text-muted-foreground`)

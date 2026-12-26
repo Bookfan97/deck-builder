@@ -13,6 +13,8 @@ export interface ScryfallCard {
   image_uris?: { small: string; normal: string };
   /** Per-printing, per-format legality map (NDA-394 badges). */
   legalities?: Record<string, string>;
+  /** Printing's set code (per-printing legality detail). */
+  set?: string;
   [key: string]: unknown;
 }
 
@@ -72,9 +74,16 @@ export async function getCard(id: string): Promise<ScryfallCard | null> {
 export async function getNamed(
   name: string,
   opts?: { set?: string; collector?: string },
-): Promise<{ card: ScryfallCard; approximate: boolean; setHonored: boolean } | null> {
+): Promise<{
+  card: ScryfallCard;
+  approximate: boolean;
+  setHonored: boolean;
+} | null> {
   const tryFetch = async (url: string) => {
-    const res = await fetch(url, { headers: HEADERS, next: { revalidate: 86400 } });
+    const res = await fetch(url, {
+      headers: HEADERS,
+      next: { revalidate: 86400 },
+    });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`Scryfall named lookup failed: ${res.status}`);
     return (await res.json()) as ScryfallCard;
@@ -99,7 +108,8 @@ export async function getNamed(
     const withoutSet = await tryFetch(
       `${BASE_URL}/cards/named?exact=${encodeURIComponent(name)}`,
     );
-    if (withoutSet) return { card: withoutSet, approximate: false, setHonored: false };
+    if (withoutSet)
+      return { card: withoutSet, approximate: false, setHonored: false };
   }
 
   const fuzzy = await tryFetch(

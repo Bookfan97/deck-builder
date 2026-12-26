@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { DeckStats } from "@/components/deck-stats";
 import { ImportDialog } from "@/components/import-dialog";
 import { LegalityChip } from "@/components/legality-chip";
+import { LegalityFlag } from "@/components/legality-flag";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { saveDeckAction } from "@/app/decks/new/actions";
 import { extractKeywords } from "@/lib/suggestions";
@@ -32,10 +33,13 @@ interface DeckEntry extends SearchResult {
 function ResultRow({
   card,
   active = false,
+  flag = null,
   onAdd,
 }: {
   card: SearchResult;
   active?: boolean;
+  // Pre-add legality reason from the structured contract (NDA-398).
+  flag?: ValidationIssue | null;
   // In the search listbox the parent option owns click/focus/name (an
   // interactive descendant inside role=option is invalid); synergy
   // suggestions keep their own add button.
@@ -68,6 +72,7 @@ function ResultRow({
       <span className="min-w-0">
         <span className="block truncate text-sm font-medium">{card.name}</span>
         <span className={sub}>{card.subtitle}</span>
+        <LegalityFlag issue={flag} promote={active} />
       </span>
       <span className={`ml-auto text-lg ${plus}`}>+</span>
     </>
@@ -214,13 +219,15 @@ export function DeckBuilder({
           : `${results.length} card${results.length === 1 ? "" : "s"} found.`
         : "";
 
+  // One rules source (NDA-395/398): pre-add row flag AND add-time alert both
+  // come from cardFormatIssue — builder format for MTG, Standard for Pokémon.
+  function flagFor(card: SearchResult): ValidationIssue | null {
+    return cardFormatIssue(game, card, game === "mtg" ? format : "standard");
+  }
+
   function addCard(card: SearchResult) {
-    const issue = cardFormatIssue(
-      game,
-      card,
-      game === "mtg" ? format : "standard",
-    );
-    setAddAlert(issue);
+    // Same contract as the pre-add flag on the row — one rules source.
+    setAddAlert(flagFor(card));
     setDeck((prev) => {
       const existing = prev.find((e) => e.id === card.id);
       if (existing) {
@@ -400,7 +407,11 @@ export function DeckBuilder({
                 }}
                 className="cursor-pointer"
               >
-                <ResultRow card={card} active={i === activeIndex} />
+                <ResultRow
+                  card={card}
+                  active={i === activeIndex}
+                  flag={flagFor(card)}
+                />
                 {/* Name comes from visible content (SC 2.5.3: an aria-label
                     must contain it); this hint is clipped, not hidden, so it
                     joins the accessible name after the visible text. */}
@@ -438,7 +449,11 @@ export function DeckBuilder({
                     .filter((s) => !deck.some((d) => d.id === s.id))
                     .map((card) => (
                       <li key={card.id}>
-                        <ResultRow card={card} onAdd={addCard} />
+                        <ResultRow
+                          card={card}
+                          onAdd={addCard}
+                          flag={flagFor(card)}
+                        />
                       </li>
                     ))}
                 </ul>

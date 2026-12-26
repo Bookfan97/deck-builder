@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { auth } from "@clerk/nextjs/server";
 import { getDeck } from "@/lib/decks";
 import { DeckStats } from "@/components/deck-stats";
+import { LegalityChip } from "@/components/legality-chip";
 import { ShareButtons } from "@/components/share-buttons";
 import { claimDeckAction } from "@/app/decks/new/actions";
 import { ExportButtons } from "@/components/export-buttons";
@@ -32,8 +33,14 @@ type SearchParams = Promise<{ edit?: string; claim?: string; pub?: string }>;
 const PUB_MESSAGES: Record<string, { text: string; bad?: boolean }> = {
   ok: { text: "Published to the community ✓" },
   unpub: { text: "Unpublished. It is no longer in the directory." },
-  illegal: { text: "Couldn't publish. Fix the validation issues above first.", bad: true },
-  owned: { text: "This deck belongs to another account. Claim it before publishing.", bad: true },
+  illegal: {
+    text: "Couldn't publish. Fix the validation issues above first.",
+    bad: true,
+  },
+  owned: {
+    text: "This deck belongs to another account. Claim it before publishing.",
+    bad: true,
+  },
   signin: { text: "Sign in to publish.", bad: true },
   ratelimited: { text: "Too many requests. Try again shortly.", bad: true },
   error: { text: "Something went wrong. Try again.", bad: true },
@@ -46,7 +53,11 @@ export async function generateMetadata({
 }): Promise<{ title: string; description: string }> {
   const { id } = await params;
   const deck = await getDeck(id).catch(() => null);
-  if (!deck) return { title: "Deck not found", description: "This deck does not exist." };
+  if (!deck)
+    return {
+      title: "Deck not found",
+      description: "This deck does not exist.",
+    };
   const format = deck.format.charAt(0).toUpperCase() + deck.format.slice(1);
   const game = deck.game === "mtg" ? "Magic" : "Pokémon";
   return {
@@ -85,8 +96,11 @@ export default async function DeckPage({
   }
   const signedIn = Boolean(userId);
   const ownerOk = deck.ownerId === null || deck.ownerId === userId;
-  const validationFails = validateDeck(deck.game, deck.cards, deck.format).length > 0;
-  const pubMessage = pub ? PUB_MESSAGES[pub] ?? PUB_MESSAGES.error : undefined;
+  const validationFails =
+    validateDeck(deck.game, deck.cards, deck.format).length > 0;
+  const pubMessage = pub
+    ? (PUB_MESSAGES[pub] ?? PUB_MESSAGES.error)
+    : undefined;
 
   // Claim affordance: signed-in creator holding the edit token, deck unclaimed
   // or already theirs. auth() is guarded — no Clerk keys means no claim UI.
@@ -94,7 +108,9 @@ export default async function DeckPage({
   if (canEdit && process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
     try {
       const a = await auth();
-      canClaim = Boolean(a.userId) && (deck.ownerId === null || deck.ownerId === a.userId);
+      canClaim =
+        Boolean(a.userId) &&
+        (deck.ownerId === null || deck.ownerId === a.userId);
     } catch {
       canClaim = false;
     }
@@ -102,7 +118,8 @@ export default async function DeckPage({
 
   // Pro history link (ADR 0005): signed-in owner of a Pro account only. The
   // gate is false without billing, so nothing renders there.
-  const showHistory = isDeckOwner(deck.ownerId, userId) && (await historyEnabledFor(userId!));
+  const showHistory =
+    isDeckOwner(deck.ownerId, userId) && (await historyEnabledFor(userId!));
 
   // Pro deep analysis (NDA-308): fail-closed on the viewer's entitlement.
   // Billing off → nothing renders (dormant); billing on → Pro viewers get the
@@ -124,7 +141,10 @@ export default async function DeckPage({
     deck.cards.map((c) => c.id),
   );
   const summary = summarizeDeckPrices(
-    deck.cards.map((c) => ({ price: prices.get(c.id) ?? null, count: c.count })),
+    deck.cards.map((c) => ({
+      price: prices.get(c.id) ?? null,
+      count: c.count,
+    })),
   );
 
   return (
@@ -134,6 +154,11 @@ export default async function DeckPage({
           {deck.name}
         </h1>
         <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
+          <LegalityChip
+            game={deck.game}
+            cards={deck.cards}
+            format={deck.format}
+          />
           <span className="text-sm text-muted-foreground">
             {deck.cardCount} card{deck.cardCount === 1 ? "" : "s"} ·{" "}
             {deck.game === "mtg" ? "Magic" : "Pokémon"} ·{" "}
@@ -192,7 +217,11 @@ export default async function DeckPage({
       </div>
 
       {deepEnabled && (
-        <DeepAnalysis game={deck.game} format={deck.format} cards={deck.cards} />
+        <DeepAnalysis
+          game={deck.game}
+          format={deck.format}
+          cards={deck.cards}
+        />
       )}
       {showDeepUpsell && <DeepAnalysisUpsell />}
 
@@ -203,7 +232,10 @@ export default async function DeckPage({
 
       {showHistory && (
         <p className="mt-3 text-sm">
-          <Link href={`/decks/${deck.id}/history`} className="underline underline-offset-4">
+          <Link
+            href={`/decks/${deck.id}/history`}
+            className="underline underline-offset-4"
+          >
             Deck history
           </Link>
         </p>

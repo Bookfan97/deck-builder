@@ -6,13 +6,22 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DeckStats } from "@/components/deck-stats";
 import { ImportDialog } from "@/components/import-dialog";
+import { LegalityChip } from "@/components/legality-chip";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { saveDeckAction } from "@/app/decks/new/actions";
 import { extractKeywords } from "@/lib/suggestions";
-import { toResult, type Game, type NormalizedCard } from "@/lib/cards/normalize";
+import {
+  toResult,
+  type Game,
+  type NormalizedCard,
+} from "@/lib/cards/normalize";
 import { updateDeckAction } from "@/app/decks/new/actions";
 import type { StoredCard } from "@/lib/decks";
-import { MTG_FORMATS } from "@/lib/validation";
+import {
+  MTG_FORMATS,
+  cardFormatIssue,
+  type ValidationIssue,
+} from "@/lib/validation";
 
 type SearchResult = NormalizedCard;
 
@@ -118,6 +127,10 @@ export function DeckBuilder({
   // Combobox highlight (NDA-392): index into `results`, moved by arrow keys,
   // committed by Enter. Reset in handlers, never in an effect.
   const [activeIndex, setActiveIndex] = useState(-1);
+  // Loud acceptance on add (NDA-395): an off-format card still enters the
+  // deck (building is not gated — publishing is) but never enters SILENTLY:
+  // the shared per-card checker's issue surfaces as a role="alert".
+  const [addAlert, setAddAlert] = useState<ValidationIssue | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const router = useRouter();
 
@@ -140,7 +153,9 @@ export function DeckBuilder({
         setActiveIndex(-1);
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
-          setSearchError("Search failed — the data service may be unavailable.");
+          setSearchError(
+            "Search failed — the data service may be unavailable.",
+          );
         }
       } finally {
         if (!controller.signal.aborted) setSearching(false);
@@ -200,16 +215,25 @@ export function DeckBuilder({
         : "";
 
   function addCard(card: SearchResult) {
+    const issue = cardFormatIssue(
+      game,
+      card,
+      game === "mtg" ? format : "standard",
+    );
+    setAddAlert(issue);
     setDeck((prev) => {
       const existing = prev.find((e) => e.id === card.id);
       if (existing) {
-        return prev.map((e) => (e.id === card.id ? { ...e, count: e.count + 1 } : e));
+        return prev.map((e) =>
+          e.id === card.id ? { ...e, count: e.count + 1 } : e,
+        );
       }
       return [...prev, { ...card, count: 1 }];
     });
   }
 
   function removeCard(id: string) {
+    setAddAlert(null);
     setDeck((prev) =>
       prev
         .map((e) => (e.id === id ? { ...e, count: e.count - 1 } : e))
@@ -234,7 +258,9 @@ export function DeckBuilder({
     setSuggesting(true);
     setSuggestError(null);
     try {
-      const res = await fetch(`/api/cards?mode=suggest&kw=${keywords.join(",")}`);
+      const res = await fetch(
+        `/api/cards?mode=suggest&kw=${keywords.join(",")}`,
+      );
       if (!res.ok) throw new Error();
       const body = (await res.json()) as { cards: Record<string, unknown>[] };
       setSuggestions(body.cards.map((c) => toResult(c, "mtg")).slice(0, 8));
@@ -309,6 +335,7 @@ export function DeckBuilder({
             onChange={(e) => {
               setGame(e.target.value as Game);
               setActiveIndex(-1);
+              setAddAlert(null);
             }}
             aria-label="Game"
             className="rounded-md border px-2 py-2 text-sm"
@@ -319,7 +346,10 @@ export function DeckBuilder({
           {game === "mtg" && (
             <select
               value={format}
-              onChange={(e) => setFormat(e.target.value)}
+              onChange={(e) => {
+                setFormat(e.target.value);
+                setAddAlert(null);
+              }}
               aria-label="Format"
               className="rounded-md border px-2 py-2 text-sm"
             >
@@ -346,6 +376,8 @@ export function DeckBuilder({
         <p role="status" className="text-muted-foreground text-sm">
           {searchStatus}
         </p>
+
+        {addAlert && <ErrorState message={addAlert.message} className="mt-2" />}
 
         {results.length > 0 && !searchError && (
           <ul
@@ -421,11 +453,14 @@ export function DeckBuilder({
         <div className="rounded-lg border">
           <div className="flex items-center justify-between border-b px-4 py-3">
             <h2 className="font-medium">Deck</h2>
-            <span
-              className={`text-sm ${total > 0 ? "" : "text-muted-foreground"}`}
-              aria-live="polite"
-            >
-              {total} card{total === 1 ? "" : "s"}
+            <span className="flex items-center gap-2">
+              <span
+                className={`text-sm ${total > 0 ? "" : "text-muted-foreground"}`}
+                aria-live="polite"
+              >
+                {total} card{total === 1 ? "" : "s"}
+              </span>
+              <LegalityChip game={game} cards={deck} format={format} />
             </span>
           </div>
 
@@ -493,7 +528,10 @@ export function DeckBuilder({
                       {entry.subtitle}
                     </span>
                   </span>
-                  <span className="text-sm tabular-nums" aria-label={`count ${entry.count}`}>
+                  <span
+                    className="text-sm tabular-nums"
+                    aria-label={`count ${entry.count}`}
+                  >
                     {entry.count}
                   </span>
                   <button

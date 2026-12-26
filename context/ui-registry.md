@@ -65,6 +65,14 @@ Living document. Updated after every component is built. Read before building an
 - Badge data comes from `lib/validation`: `mtgFormatBadges(legalities)` (MTG_FORMATS trio, per-printing Scryfall map, anything !== `legal` = illegal) and `pokemonStandardBadge(mark)` (shared `STANDARD_REGULATION_MARKS` window with `validatePokemon`; **no captured mark → no badge** — validator stays permissive)
 - Pokémon rules text: top-level `effect` box, `abilities[]` rows (`type: name — rules`), attacks as `rounded-md border p-3` rows (cost `text-xs text-muted-foreground`, name `font-medium`, damage `tabular-nums`, attack `effect` below) — fields live on `TcgdexCard` now (they were always served, just undeclared)
 
+### Legality chip + add-time surfacing (NDA-395, `components/legality-chip.tsx`)
+
+- Chip: `rounded border px-1.5 py-0.5 text-xs`, `text-success` `✓ Legal` / `text-destructive` `✗ n issues` — glyph wrapped `aria-hidden` (badge convention; the words carry the state), `title` lists issue messages as **supplementary only** (DeckStats renders + announces the same list on both surfaces — do not promote the title tooltip to a pattern)
+- Driven by the SAME `validateDeck` DeckStats calls — no second source of truth; renders `null` for an empty deck (matches DeckStats); **no live role** (avoid double-announcing DeckStats' list)
+- Mounts: builder deck-pane header (beside the `aria-live` count) and deck-view header meta column
+- **Loud acceptance on add** (NDA-395): `addCard` runs the exported `cardFormatIssue` and still adds the card — building is never gated, PUBLISHING is — rendering the issue via `ErrorState` (`role="alert"`, message names rule + card + set). The alert clears on the next add, on card removal, and on game/format change (it must never describe a card that left the deck)
+- Contract: `ValidationIssue` carries `cardId`/`cardName`/`detail` (MTG `set <code> → <status> in <format>`, Pokémon `regulation mark <X> outside window …`); `cardFormatIssue` in `lib/validation` is the single per-card checker both validate loops and the add path share; `copies` issues carry the grouped `cardName` only
+
 ### Loading / empty / error states
 
 - **Shared primitives (NDA-389)**: `components/ui/skeleton.tsx` → `Skeleton` (`animate-pulse rounded-md bg-muted`, `aria-hidden`); `components/ui/feedback.tsx` → `ErrorState` (`role="alert"`, `text-destructive text-sm`, optional `onRetry` "Try again" button + children) and `EmptyState` (`role="status"`, `text-sm text-muted-foreground`)

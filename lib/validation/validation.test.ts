@@ -37,7 +37,9 @@ describe("validateDeck — MTG Standard", () => {
     expect(issues).toEqual([
       {
         rule: "copies",
-        message: "4-copy limit exceeded: Lightning Bolt has 5 copies (maximum 4).",
+        message:
+          "4-copy limit exceeded: Lightning Bolt has 5 copies (maximum 4).",
+        cardName: "Lightning Bolt",
       },
     ]);
   });
@@ -55,7 +57,13 @@ describe("validateDeck — MTG Standard", () => {
     ];
     const issues = validateDeck("mtg", deck);
     expect(issues).toEqual([
-      { rule: "format-legality", message: "Not Standard-legal: Black Lotus." },
+      {
+        rule: "format-legality",
+        message: "Not Standard-legal: Black Lotus.",
+        cardId: "Black Lotus",
+        cardName: "Black Lotus",
+        detail: "set unknown → not_legal in standard",
+      },
     ]);
   });
 
@@ -68,15 +76,18 @@ describe("validateDeck — MTG Standard", () => {
     expect(validateDeck("mtg", [bolt, lands], "modern")).toEqual([]);
     expect(validateDeck("mtg", [bolt, lands], "pioneer")).toEqual([]);
     expect(validateDeck("mtg", [bolt, lands], "standard")).toEqual([
-      { rule: "format-legality", message: "Not Standard-legal: Lightning Bolt." },
+      {
+        rule: "format-legality",
+        message: "Not Standard-legal: Lightning Bolt.",
+        cardId: "Lightning Bolt",
+        cardName: "Lightning Bolt",
+        detail: "set unknown → not_legal in standard",
+      },
     ]);
   });
 
   it("is permissive for cards stored without legalities (pre-format decks)", () => {
-    const deck = [
-      card("Sol Ring", 4),
-      card("Island", 56, { basicLand: true }),
-    ];
+    const deck = [card("Sol Ring", 4), card("Island", 56, { basicLand: true })];
     expect(validateDeck("mtg", deck, "modern")).toEqual([]);
   });
 });
@@ -100,10 +111,16 @@ describe("validateDeck — Pokémon Standard", () => {
   });
 
   it("flags a deck over 60 cards", () => {
-    const deck = [card("Pikachu", 4), card("Fire Energy", 58, { basicEnergy: true })];
+    const deck = [
+      card("Pikachu", 4),
+      card("Fire Energy", 58, { basicEnergy: true }),
+    ];
     const issues = validateDeck("pokemon", deck);
     expect(issues).toEqual([
-      { rule: "deck-size", message: "Deck has 2 cards over the 60-card limit." },
+      {
+        rule: "deck-size",
+        message: "Deck has 2 cards over the 60-card limit.",
+      },
     ]);
   });
 
@@ -118,6 +135,7 @@ describe("validateDeck — Pokémon Standard", () => {
       {
         rule: "copies",
         message: "4-copy limit exceeded: Pikachu has 5 copies (maximum 4).",
+        cardName: "Pikachu",
       },
     ]);
   });
@@ -136,7 +154,11 @@ describe("validateDeck — Pokémon Standard", () => {
     expect(issues).toEqual([
       {
         rule: "format-legality",
-        message: "Not Standard-legal: Old Pikachu (regulation mark G has rotated out).",
+        message:
+          "Not Standard-legal: Old Pikachu (regulation mark G has rotated out).",
+        cardId: "Old Pikachu",
+        cardName: "Old Pikachu",
+        detail: "regulation mark G outside window H, I, J",
       },
     ]);
   });

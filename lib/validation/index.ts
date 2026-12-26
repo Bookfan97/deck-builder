@@ -17,12 +17,22 @@ export interface DeckCardInput {
   basicEnergy?: boolean;
   /** Pokémon: regulation mark letter (H/I/J = current Standard window) */
   regulationMark?: string;
+  /** MTG: printing's set code (per-printing legality detail, NDA-395) */
+  set?: string;
 }
 
 export interface ValidationIssue {
   /** Stable rule id, e.g. "deck-size", "copies", "format-legality" */
   rule: string;
   message: string;
+  /** Offending card when the rule is about one card (NDA-395).
+   *  Grouped rules (copies) carry only the name — no single id exists. */
+  cardId?: string;
+  cardName?: string;
+  /** Structured reason alongside the human message: MTG
+   *  `set <code> → <status> in <format>`, Pokémon
+   *  `regulation mark <X> outside window <H, I, J>`. */
+  detail?: string;
 }
 
 export type Game = "mtg" | "pokemon";
@@ -63,28 +73,15 @@ function validateMtg(
       issues.push({
         rule: "copies",
         message: `4-copy limit exceeded: ${name} has ${count} copies (maximum 4).`,
+        cardName: name,
       });
     }
   }
 
-  // Format legality, from Scryfall legalities captured at add time.
-  // Older stored decks only carry `standardLegal`; per-format checks for
-  // those cards are permissive until the deck is re-edited (re-captured).
-  const formatLabel = format.charAt(0).toUpperCase() + format.slice(1);
+  // Format legality — one card at a time through the shared checker.
   for (const card of cards) {
-    const status =
-      card.legalities?.[format] ??
-      (format === "standard" && card.standardLegal !== undefined
-        ? card.standardLegal
-          ? "legal"
-          : "not_legal"
-        : undefined);
-    if (status !== undefined && status !== "legal") {
-      issues.push({
-        rule: "format-legality",
-        message: `Not ${formatLabel}-legal: ${card.name}.`,
-      });
-    }
+    const issue = cardFormatIssue("mtg", card, format);
+    if (issue) issues.push(issue);
   }
 
   return issues;
@@ -95,6 +92,58 @@ function validateMtg(
 // Update this list when Pokémon rotates (yearly); research: TopDeck Society
 // and Turny standard-rotation pages,2026-11.
 const STANDARD_REGULATION_MARKS = new Set(["H", "I", "J"]);
+
+/** Everything a per-card format rule reads (count is irrelevant to legality). */
+export type FormatCheckInput = Omit<DeckCardInput, "count">;
+
+/**
+ * The single per-card format check (NDA-395): deck validation, the builder's
+ * add-time surfacing, and anything else asking "may this card be here?" all
+ * read THIS — no second rules implementation. Returns null when the card is
+ * legal or when we have no data (both validators stay permissive without
+ * captured legalities/marks, matching the legacy-save back-compat rule).
+ */
+export function cardFormatIssue(
+  game: Game,
+  card: FormatCheckInput,
+  format: string,
+): ValidationIssue | null {
+  if (game === "mtg") {
+    const formatLabel = format.charAt(0).toUpperCase() + format.slice(1);
+    // Older stored decks only carry `standardLegal`; per-format checks for
+    // those cards are permissive until the deck is re-edited (re-captured).
+    const status =
+      card.legalities?.[format] ??
+      (format === "standard" && card.standardLegal !== undefined
+        ? card.standardLegal
+          ? "legal"
+          : "not_legal"
+        : undefined);
+    if (status === undefined || status === "legal") return null;
+    return {
+      rule: "format-legality",
+      message: `Not ${formatLabel}-legal: ${card.name}${card.set ? ` (set ${card.set})` : ""}.`,
+      cardId: card.id,
+      cardName: card.name,
+      detail: `set ${card.set ?? "unknown"} → ${status} in ${format}`,
+    };
+  }
+
+  // Pokémon Standard window by regulation mark (NDA-311 lineage). Basic
+  // Energy and uncaptured marks stay legal.
+  if (card.basicEnergy) return null;
+  const mark = card.regulationMark;
+  if (!mark) return null;
+  const up = mark.toUpperCase();
+  if (STANDARD_REGULATION_MARKS.has(up)) return null;
+  return {
+    rule: "format-legality",
+    message: `Not Standard-legal: ${card.name} (regulation mark ${up} has rotated out).`,
+    cardId: card.id,
+    cardName: card.name,
+    detail: `regulation mark ${up} outside window ${[...STANDARD_REGULATION_MARKS].join(", ")}`,
+  };
+}
 
 /** One card-level format badge for the detail page (NDA-394). */
 export interface FormatBadge {
@@ -171,23 +220,16 @@ function validatePokemon(cards: DeckCardInput[]): ValidationIssue[] {
       issues.push({
         rule: "copies",
         message: `4-copy limit exceeded: ${name} has ${count} copies (maximum 4).`,
+        cardName: name,
       });
     }
   }
 
-  // Format legality by regulation mark (AC: NDA-311). Basic Energy carries no
-  // mark and is always legal. Cards whose mark was never captured (older
-  // saves, sources that omit the field) stay permissive, matching the MTG
-  // pre-format back-compat rule; only a captured, rotated-out mark flags.
+  // Format legality by regulation mark (AC: NDA-311) through the same
+  // per-card checker the builder's add path uses (NDA-395).
   for (const card of cards) {
-    if (card.basicEnergy) continue;
-    const mark = card.regulationMark;
-    if (mark && !STANDARD_REGULATION_MARKS.has(mark.toUpperCase())) {
-      issues.push({
-        rule: "format-legality",
-        message: `Not Standard-legal: ${card.name} (regulation mark ${mark.toUpperCase()} has rotated out).`,
-      });
-    }
+    const issue = cardFormatIssue("pokemon", card, "standard");
+    if (issue) issues.push(issue);
   }
 
   return issues;

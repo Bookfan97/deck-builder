@@ -79,7 +79,16 @@ describe("getDeckPrices", () => {
         });
       }
       if (url.endsWith("/sve-013")) return Response.json({}); // energy: no pricing
-      if (url.endsWith("/sv06-025")) return new Response(null, { status: 404 });
+      // Every era-shaped candidate for sv6-25 must miss the same way; a 500
+      // on a fallback candidate would degrade the whole deck (by design).
+      if (
+        url.endsWith("/sv06-025") ||
+        url.endsWith("/sv6-25") ||
+        url.endsWith("/sv6-025") ||
+        url.endsWith("/sv06-25")
+      ) {
+        return new Response(null, { status: 404 });
+      }
       return new Response(null, { status: 500 });
     });
 
@@ -87,7 +96,10 @@ describe("getDeckPrices", () => {
     expect(result.prices.get("sv6-130")).toBe(1.52);
     expect(result.prices.get("sve-13")).toBeNull();
     expect(result.prices.get("sv6-25")).toBeNull();
-    expect(spy).toHaveBeenCalledTimes(3);
+    // Bounded work, not one-per-id: each id may walk its era candidates
+    // (NDA-434), at most 4 per id.
+    expect(spy.mock.calls.length).toBeLessThanOrEqual(12);
+    expect(spy.mock.calls.filter((c) => String(c[0]).endsWith("/sv06-130"))).toHaveLength(1);
     expect(result.fetchedAt).toBeTruthy();
   });
 

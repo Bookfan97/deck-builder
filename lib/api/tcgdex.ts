@@ -65,6 +65,37 @@ export function toTcgdexId(pokeId: string): string | null {
   return `${set}-${num.padStart(3, "0")}`;
 }
 
+/**
+ * Ordered id candidates for one stored card id (NDA-434). Live-probed
+ * 2026-12-26: TCGdex keeps 91 classic set codes unpadded (`base1`, `xy1`,
+ * `bw1`, `swsh1` … every set through SWSH) with raw localIds (`base1-6`,
+ * `xy1-5` → 200; `base1-006`, `xy1-005` → 404), while modern sets are
+ * padded both ways (`sv01-005` → 200, `sv01-5` → 404) and a few legacy
+ * pokemontcg sets map to padded TCGdex forms (`me1` → `me01`, `sv1` →
+ * `sv01`; `me1`/`sv1` are absent upstream). Shape alone cannot tell the
+ * eras apart, so callers walk these candidates until one resolves: the
+ * legacy mapping first (right for modern ids), then the raw stored id
+ * (right for classic native ids), then each mixed padding. Invalid input
+ * still yields no candidates at all — never a fetch on garbage.
+ */
+export function tcgdexIdCandidates(pokeId: string): string[] {
+  const primary = toTcgdexId(pokeId);
+  if (!primary) return [];
+  const out: string[] = [];
+  const push = (v: string) => {
+    if (!out.includes(v)) out.push(v);
+  };
+  push(primary);
+  push(pokeId);
+  const split = pokeId.lastIndexOf("-");
+  const num = pokeId.slice(split + 1);
+  if (split > 0 && /^\d+$/.test(num)) {
+    push(`${pokeId.slice(0, split)}-${num.padStart(3, "0")}`);
+    push(`${primary.slice(0, primary.lastIndexOf("-"))}-${num}`);
+  }
+  return out;
+}
+
 /** Set segments already in TCGdex form: pass through instead of re-mapping. */
 function isTcgdexSetForm(s: string): boolean {
   return (
@@ -141,14 +172,17 @@ export async function getUsdPrices(
     const chunk = unique.slice(i, i + MAX_IN_FLIGHT);
     const prices = await Promise.all(
       chunk.map(async (id) => {
-        const tcgId = toTcgdexId(id);
-        if (!tcgId) return null;
-        const res = await fetch(`${BASE_URL}/cards/${tcgId}`, {
-          headers: HEADERS,
-        });
-        if (res.status === 404) return null;
-        if (!res.ok) throw new Error(`TCGdex ${res.status} for ${tcgId}`);
-        return priceOf((await res.json()) as TcgdexCard);
+        // Same era failover as getCard (NDA-434): classic stored ids only
+        // resolve under their raw TCGdex shape.
+        for (const tcgId of tcgdexIdCandidates(id)) {
+          const res = await fetch(`${BASE_URL}/cards/${tcgId}`, {
+            headers: HEADERS,
+          });
+          if (res.status === 404) continue;
+          if (!res.ok) throw new Error(`TCGdex ${res.status} for ${tcgId}`);
+          return priceOf((await res.json()) as TcgdexCard);
+        }
+        return null;
       }),
     );
     chunk.forEach((id, index) => out.set(id, prices[index]));
@@ -267,15 +301,17 @@ export async function searchCardsPaged(
  * not fetched — the detail page renders no set data.
  */
 export async function getCard(id: string): Promise<TcgdexCard | null> {
-  const tcgId = toTcgdexId(id);
-  if (!tcgId) return null;
-  const res = await fetch(`${BASE_URL}/cards/${tcgId}`, {
-    headers: HEADERS,
-    next: { revalidate: 86400 },
-  });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`TCGdex ${res.status} for ${tcgId}`);
-  return (await res.json()) as TcgdexCard;
+  // Try each era's id shape until one resolves (NDA-434, NDA candidates).
+  for (const tcgId of tcgdexIdCandidates(id)) {
+    const res = await fetch(`${BASE_URL}/cards/${tcgId}`, {
+      headers: HEADERS,
+      next: { revalidate: 86400 },
+    });
+    if (res.status === 404) continue;
+    if (!res.ok) throw new Error(`TCGdex ${res.status} for ${tcgId}`);
+    return (await res.json()) as TcgdexCard;
+  }
+  return null;
 }
 
 /**

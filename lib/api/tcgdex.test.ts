@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { toTcgdexId, getUsdPrices, searchCards, findByName, getCard } from "./tcgdex";
+import { toTcgdexId, tcgdexIdCandidates, getUsdPrices, searchCards, findByName, getCard } from "./tcgdex";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -61,7 +61,15 @@ describe("getUsdPrices", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url.endsWith("/sve-013")) return Response.json({}); // basic energy
-      if (url.endsWith("/sv06-025")) return new Response(null, { status: 404 });
+      // Every era-shaped candidate for sv6-25 resolves to the same miss.
+      if (
+        url.endsWith("/sv06-025") ||
+        url.endsWith("/sv6-25") ||
+        url.endsWith("/sv6-025") ||
+        url.endsWith("/sv06-25")
+      ) {
+        return new Response(null, { status: 404 });
+      }
       return new Response(null, { status: 500 });
     });
 
@@ -276,5 +284,82 @@ describe("getCard (detail, dual-shape AC-2)", () => {
       new Response(null, { status: 503 }),
     );
     await expect(getCard("sv6-130")).rejects.toThrow("TCGdex 503");
+  });
+});
+
+// Live probe record, api.tcgdex.net on 2026-12-26 (NDA-434):
+//   base1-6 → 200, base1-006 → 404, base01-6 → 404
+//   xy1-5   → 200, xy1-005   → 404
+//   swsh1-5 → 200, sm9-5     → 200 (every classic era is raw)
+//   sv01-005 → 200, sv01-5   → 404 (modern is padded)
+//   set ids: 91 single-digit classics exist (base1, xy1, bw1, swsh1 …);
+//   xy01/sm01/bw01 absent; me01 and sv01 exist while me1/sv1 are absent.
+describe("tcgdexIdCandidates (NDA-434 era failover)", () => {
+  it("orders candidates from the live probe record", () => {
+    expect(tcgdexIdCandidates("base1-6")).toEqual([
+      "base01-006", // legacy mapping first (wrong for this era)
+      "base1-6", // raw stored id — the shape that resolves (200)
+      "base1-006",
+      "base01-6",
+    ]);
+    expect(tcgdexIdCandidates("xy1-12")).toEqual([
+      "xy01-012",
+      "xy1-12",
+      "xy1-012",
+      "xy01-12",
+    ]);
+  });
+
+  it("keeps modern ids on the first candidate", () => {
+    expect(tcgdexIdCandidates("sv01-005")).toEqual(["sv01-005"]);
+    expect(tcgdexIdCandidates("sv6-130")[0]).toBe("sv06-130");
+    expect(tcgdexIdCandidates("sv1-5")[0]).toBe("sv01-005");
+  });
+
+  it("yields nothing for unmappable ids (never fetches garbage)", () => {
+    expect(tcgdexIdCandidates("not-a-card")).toEqual([]);
+    expect(tcgdexIdCandidates("nope")).toEqual([]);
+    expect(tcgdexIdCandidates("bad-id")).toEqual([]);
+  });
+});
+
+describe("getCard classic-era failover (NDA-434)", () => {
+  it("walks past the mapped shape's 404 to the raw stored id", async () => {
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.endsWith("/cards/base1-6")) {
+        return Response.json({ id: "base1-6", name: "Gyarados" });
+      }
+      return new Response(null, { status: 404 });
+    });
+    const card = await getCard("base1-6");
+    expect(card?.name).toBe("Gyarados");
+    expect(calls[0]).toContain("/cards/base01-006");
+    expect(calls[1]).toContain("/cards/base1-6");
+  });
+
+  it("still returns null when every candidate misses", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () => new Response(null, { status: 404 }),
+    );
+    expect(await getCard("base1-999")).toBeNull();
+  });
+});
+
+describe("getUsdPrices classic-era failover (NDA-434)", () => {
+  it("prices a classic id through its raw candidate", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/cards/base1-6")) {
+        return Response.json({
+          pricing: { tcgplayer: { normal: { marketPrice: 12.5 } } },
+        });
+      }
+      return new Response(null, { status: 404 });
+    });
+    const out = await getUsdPrices(["base1-6"]);
+    expect(out.get("base1-6")).toBe(12.5);
   });
 });

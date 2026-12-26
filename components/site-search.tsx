@@ -1,0 +1,97 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+
+// Site-wide scoped search with the "/" hotkey (NDA-392, Limitless pattern).
+// Scopes route to each surface's own server-side name/q filtering.
+const SCOPES = [
+  {
+    v: "cards",
+    l: "Cards",
+    href: (q: string) => `/cards?q=${encodeURIComponent(q)}`,
+  },
+  {
+    v: "decks",
+    l: "Decks",
+    href: (q: string) => `/decks?q=${encodeURIComponent(q)}`,
+  },
+  {
+    v: "community",
+    l: "Community",
+    href: (q: string) => `/decks/community?q=${encodeURIComponent(q)}`,
+  },
+] as const;
+
+type Scope = (typeof SCOPES)[number]["v"];
+
+export function SiteSearch() {
+  const router = useRouter();
+  const [scope, setScope] = useState<Scope>("cards");
+  const [q, setQ] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (
+        t &&
+        (t.tagName === "INPUT" ||
+          t.tagName === "TEXTAREA" ||
+          t.tagName === "SELECT" ||
+          t.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const term = q.trim();
+    if (!term) return;
+    const target = SCOPES.find((s) => s.v === scope);
+    if (target) router.push(target.href(term));
+  }
+
+  return (
+    <form
+      role="search"
+      onSubmit={submit}
+      className="flex flex-wrap items-center gap-1"
+    >
+      <select
+        id="site-search-scope"
+        aria-label="Search scope"
+        value={scope}
+        onChange={(e) => setScope(e.target.value as Scope)}
+        className="rounded-md border px-1.5 py-1 text-sm"
+      >
+        {SCOPES.map((s) => (
+          <option key={s.v} value={s.v}>
+            {s.l}
+          </option>
+        ))}
+      </select>
+      <input
+        id="site-search-input"
+        ref={inputRef}
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Search…"
+        aria-label="Site search"
+        className="w-32 rounded-md border px-2 py-1 text-base sm:text-sm"
+      />
+      <button type="submit" className="sr-only">
+        Search
+      </button>
+    </form>
+  );
+}

@@ -7,7 +7,7 @@ test("save → edit → update → share link stays read-only", async ({ page })
   // Build and save
   await page.goto("/decks/new");
   await page.getByLabel("Search cards").fill("sol ring");
-  const addSolRing = page.getByRole("button", { name: "Add Sol Ring to deck" });
+  const addSolRing = page.getByRole("option", { name: "Sol Ring" });
   await expect(addSolRing).toBeVisible({ timeout: 10_000 });
   await addSolRing.click();
   await page.getByLabel("Deck name").fill("Edit Test Deck");

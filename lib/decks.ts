@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { decks } from "@/db/schema";
 import { validateDeck } from "@/lib/validation";
@@ -245,7 +245,10 @@ export async function claimDeck(
   return { ok: true };
 }
 
-export async function listDecksByOwner(ownerId: string): Promise<
+export async function listDecksByOwner(
+  ownerId: string,
+  q?: string,
+): Promise<
   Array<{
     id: string;
     editToken: string;
@@ -256,6 +259,8 @@ export async function listDecksByOwner(ownerId: string): Promise<
     updatedAt: Date;
   }>
 > {
+  const conds = [eq(decks.ownerId, ownerId)];
+  if (q?.trim()) conds.push(ilike(decks.name, nameLike(q.trim())));
   const rows = await getDb()
     .select({
       id: decks.id,
@@ -267,7 +272,7 @@ export async function listDecksByOwner(ownerId: string): Promise<
       updatedAt: decks.updatedAt,
     })
     .from(decks)
-    .where(eq(decks.ownerId, ownerId))
+    .where(and(...conds))
     .orderBy(desc(decks.updatedAt));
   return rows.map((r) => ({ ...r, game: r.game as "mtg" | "pokemon" }));
 }
@@ -407,6 +412,8 @@ export interface DirectoryFilters {
   game?: "mtg" | "pokemon";
   format?: string;
   page?: number;
+  /** Case-insensitive deck-name contains filter (site search, NDA-392). */
+  q?: string;
 }
 
 export const DIRECTORY_PAGE_SIZE = 24;
@@ -452,19 +459,26 @@ export async function listPublishedDecks(filters: DirectoryFilters): Promise<
   }));
 }
 
+// LIKE-contains pattern; %, _ and \ are escaped so user input stays literal.
+// Exported for tests — this is the injection surface for q (NDA-392).
+export function nameLike(q: string) {
+  return `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+}
+
 // Shared predicates for the published-deck directory (list + count must
 // never drift apart — NDA-391).
-function publishedConds(filters: Pick<DirectoryFilters, "game" | "format">) {
+function publishedConds(filters: Pick<DirectoryFilters, "game" | "format" | "q">) {
   const conds = [isNotNullColumn()];
   if (filters.game) conds.push(eq(decks.game, filters.game));
   if (filters.format) conds.push(eq(decks.format, filters.format));
+  if (filters.q?.trim()) conds.push(ilike(decks.name, nameLike(filters.q.trim())));
   return conds;
 }
 
 // True directory total: the first page's length silently caps at
 // DIRECTORY_PAGE_SIZE (NDA-391).
 export async function countPublishedDecks(
-  filters: Pick<DirectoryFilters, "game" | "format"> = {},
+  filters: Pick<DirectoryFilters, "game" | "format" | "q"> = {},
 ): Promise<number> {
   const rows = await getDb()
     .select({ n: count() })

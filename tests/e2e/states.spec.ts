@@ -10,8 +10,8 @@ const SEARCH = "**/api/cards?**";
 
 async function search(page: Page, text: string) {
   await page.goto("/decks/new");
-  // input[type=search] maps to the ARIA searchbox role, not textbox.
-  await page.getByRole("searchbox", { name: "Search cards" }).fill(text);
+  // role="combobox" (NDA-392) overrides the implicit searchbox role.
+  await page.getByRole("combobox", { name: "Search cards" }).fill(text);
 }
 
 test("slow search shows an announced pending state", async ({ page }) => {
@@ -52,7 +52,7 @@ test("failed search announces an alert and retry recovers", async ({ page }) => 
   await expect(alert).toBeVisible();
   await alert.getByRole("button", { name: "Try again" }).click();
   // Retry re-runs the same query against the now-working service.
-  await expect(page.getByRole("list").first()).toBeVisible();
+  await expect(page.getByRole("listbox").first()).toBeVisible();
   await expect(alert).toBeHidden();
   await page.unroute(SEARCH);
 });

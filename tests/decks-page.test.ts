@@ -37,3 +37,21 @@ describe("/decks signed-out (NDA-391)", () => {
     expect(listMock).not.toHaveBeenCalled();
   });
 });
+
+describe("/decks site search (NDA-392)", () => {
+  it("signed-in renders the name-search form carrying the landed q", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_test_x");
+    authMock.mockResolvedValue({ userId: "u1" });
+    listMock.mockResolvedValue([]);
+    const html = renderToStaticMarkup(
+      await MyDecksPage({ searchParams: Promise.resolve({ q: "my deck" }) }),
+    );
+    expect(html).toContain('name="q"');
+    expect(html).toContain('value="my deck"');
+    expect(html).toContain('action="/decks"');
+    expect(redirectMock).not.toHaveBeenCalled();
+    // The list itself streams behind Suspense (async server child), so the
+    // q passthrough into listDecksByOwner is asserted at the E2E/unit seam
+    // of the query builder instead (lib coverage via community + code read).
+  });
+});

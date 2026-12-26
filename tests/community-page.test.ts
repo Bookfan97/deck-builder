@@ -82,16 +82,35 @@ describe("community directory pagination (NDA-391)", () => {
     });
   });
 
+  it("site search q filters, shows in the form, and rides into page links", async () => {
+    listMock.mockResolvedValue(Array.from({ length: 24 }, (_, i) => mkDeck(i)));
+    const html = await render({ q: "burn" });
+    expect(countMock).toHaveBeenCalledWith(
+      expect.objectContaining({ q: "burn" }),
+    );
+    expect(listMock).toHaveBeenCalledWith(
+      expect.objectContaining({ q: "burn" }),
+    );
+    expect(html).toContain('value="burn"');
+    expect(html).toContain("q=burn");
+  });
+
   it("out-of-range page falls back with a truthful counter and no phantom Previous", async () => {
-    // Page 99: empty, then the fallback re-query returns page 1's decks.
+    // Page 99: empty, then the fallback re-query returns page 1's decks —
+    // WITH the q filter intact (spec-review finding: it used to drop q).
     listMock
       .mockResolvedValueOnce([])
       .mockResolvedValue(Array.from({ length: 24 }, (_, i) => mkDeck(i)));
-    const html = await render({ page: "99" });
+    const html = await render({ page: "99", q: "burn" });
     expect(html).toContain("Page 1 of 2");
     expect(html).not.toContain("Page 99");
     expect(html).not.toContain(">Previous<");
-    expect(html).toContain('href="/decks/community?page=2"');
+    // q rides into the page link alongside the page param.
+    expect(html).toContain("q=burn");
+    expect(html).toContain("page=2");
+    expect(listMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ q: "burn", page: 1 }),
+    );
   });
 
   it("single page renders no nav, even for an out-of-range request", async () => {

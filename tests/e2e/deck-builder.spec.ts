@@ -5,7 +5,7 @@ test("MTG deck build happy path: search, add, adjust, count", async ({ page }) =
 
   await page.getByLabel("Search cards").fill("sol ring");
 
-  const addSolRing = page.getByRole("button", { name: "Add Sol Ring to deck" });
+  const addSolRing = page.getByRole("option", { name: "Sol Ring" });
   await expect(addSolRing).toBeVisible({ timeout: 10_000 });
   await addSolRing.click();
 
@@ -34,7 +34,7 @@ test("Pokemon search on TCGdex: hydrated rows render and add to deck", async ({
   await page.getByLabel("Game").selectOption("pokemon");
   await page.getByLabel("Search cards").fill("dragapult");
 
-  const add = page.getByRole("button", { name: /Add Dragapult/ }).first();
+  const add = page.getByRole("option", { name: /Dragapult/ }).first();
   await expect(add).toBeVisible({ timeout: 15_000 });
 
   // Subtitle only exists on a hydrated full card (CardBrief has none)

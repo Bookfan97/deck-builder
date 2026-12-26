@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SiteSearch } from "@/components/site-search";
 import { ClerkGate, AuthButtonSlot } from "@/components/clerk-slots";
 import { billingConfig } from "@/lib/billing/checkout";
 import Link from "next/link";
@@ -81,6 +82,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </nav>
         </div>
         <div className="flex items-center gap-3">
+          <SiteSearch />
           <AuthButtonSlot />
           <ThemeToggle />
         </div>

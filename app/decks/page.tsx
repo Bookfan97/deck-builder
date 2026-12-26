@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listDecksByOwner } from "@/lib/decks";
 
-type SearchParams = Promise<{ claim?: string }>;
+type SearchParams = Promise<{ claim?: string; q?: string }>;
 
 // auth() is request-bound; without Clerk keys this page shows a setup hint
 // instead (middleware only guards the route when keys exist).
@@ -26,7 +26,8 @@ export default async function MyDecksPage({
   // Per-request rendering: owner decks must never bake into a prerender
   // (same pattern as the collection page).
   await connection();
-  const { claim } = await searchParams;
+  const { claim, q: rawQ } = await searchParams;
+  const q = rawQ?.trim() || undefined;
 
   if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
     return (
@@ -75,6 +76,30 @@ export default async function MyDecksPage({
         </p>
       )}
 
+      <form
+        action="/decks"
+        method="get"
+        className="mb-4 flex items-center gap-2"
+      >
+        <label htmlFor="my-decks-q" className="sr-only">
+          Search your decks
+        </label>
+        <input
+          id="my-decks-q"
+          type="search"
+          name="q"
+          defaultValue={q ?? ""}
+          placeholder="Search my decks…"
+          className="rounded-md border px-3 py-1.5 text-base sm:text-sm"
+        />
+        <button
+          type="submit"
+          className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+        >
+          Search
+        </button>
+      </form>
+
       {/* Skeleton lives in-page, not in a segment loading.tsx: a loading
           file at this segment would stream a 200 shell for every descendant
           (/decks/[id], history, edit) ahead of their notFound gates. */}
@@ -87,17 +112,23 @@ export default async function MyDecksPage({
           </div>
         }
       >
-        <DecksList userId={userId} />
+        <DecksList userId={userId} q={q} />
       </Suspense>
     </div>
   );
 }
 
-async function DecksList({ userId }: { userId: string }) {
-  const myDecks = await listDecksByOwner(userId);
+async function DecksList({ userId, q }: { userId: string; q?: string }) {
+  const myDecks = await listDecksByOwner(userId, q);
   if (myDecks.length === 0) {
     return (
-      <EmptyState message="You haven't saved a deck to your account yet. Build one, save it, then use “Save to my decks” on its share page." />
+      <EmptyState
+        message={
+          q
+            ? `No decks match “${q}”.`
+            : "You haven't saved a deck to your account yet. Build one, save it, then use “Save to my decks” on its share page."
+        }
+      />
     );
   }
   return (

@@ -24,7 +24,9 @@ Living document. Updated after every component is built. Read before building an
 ### Deck builder (client: `components/deck-builder.tsx`, page: `/decks/new`)
 
 - Two-pane grid: `grid grid-cols-1 gap-6 lg:grid-cols-2` (stacked on mobile)
-- Search result row: `flex w-full items-center gap-3 rounded-md border p-2 text-left hover:bg-muted`, thumbnail `w-10`, `+` glyph via `ml-auto text-lg text-muted-foreground`
+- Search result row (`ResultRow`): `flex w-full items-center gap-3 rounded-md border p-2 text-left hover:bg-muted`, thumbnail `w-10`, `+` glyph via `ml-auto text-lg`. Two render modes (NDA-392): in the search **listbox** it is presentational (the parent `role="option"` owns click/focus/name — nested interactive inside an option is invalid); in synergy suggestions it renders as a button with `aria-label="Add <card> to deck"`. Active/highlighted row adds `bg-muted` and promotes subtitle + `+` to `text-foreground` (muted pair measures 4.34:1 on `bg-muted`)
+- Builder search is an **ARIA combobox** (NDA-392): input `role="combobox"` (overrides implicit searchbox), `aria-expanded` / `aria-controls="card-search-listbox"` / `aria-activedescendant` / `aria-autocomplete="list"`; results in `role="listbox"` (`aria-label="Card search results"`) > `role="option"` `id="card-option-<i>"` with accessible name from visible content + clipped `add to deck` hint (no aria-label — Label in Name); arrows wrap, Enter commits highlight-or-first, Escape clears the query; `activeIndex` resets only in handlers (never an effect)
+- One persistent `role="status"` region cycles `Searching…` → `N cards found.` → `No cards found.` (errors keep `role="alert"` via `ErrorState`)
 - Deck pane: `rounded-lg border` card with `border-b px-4 py-3` header (`aria-live` count) and `divide-y` list
 - Deck row controls: `rounded border px-2 py-0.5 text-sm hover:bg-muted` for −/+
 - Debounced search (300ms) with AbortController; state resets happen in the change handler, never in the effect (react-hooks/set-state-in-effect)
@@ -50,6 +52,12 @@ Living document. Updated after every component is built. Read before building an
 - Theme toggle (`components/theme-toggle.tsx`): `aria-label={\`Toggle theme: <visible label>\`}` — the suffix must equal the visible text (SC 2.5.3 Label in Name); callers target the stable `"Toggle theme"` substring
 - QR toggle (`components/share-buttons.tsx`): disclosure button carries `aria-expanded={Boolean(qr)}`
 - Contrast guard: `tests/contrast.test.ts` computes WCAG ratios from the oklch tokens (ring ≥3:1, control-border ≥3:1, tile ≥4.5:1, both themes) plus a source-level pin on the tile's class pair
+
+### Site search (header, `components/site-search.tsx`, NDA-392)
+
+- Scope select `#site-search-scope` (`aria-label="Search scope"`, options Cards/Decks/Community) + input `#site-search-input` (`aria-label="Site search"`, `text-base sm:text-sm`) + sr-only submit, wrapped in `role="search"`; sits in the header cluster before the auth slot
+- `/` hotkey focuses it from any route (guarded: never hijacks keys typed inside input/textarea/select/contenteditable; `preventDefault` + `focus()` + `select()`)
+- Enter routes by scope: `/cards?q=` (catalog defaults `game=mtg`), `/decks?q=`, `/decks/community?q=`; each directory page carries its own GET search form (`name="q"`, `text-base sm:text-sm`) and threads `q` through list + count + filter/pagination hrefs via `nameLike` (LIKE-escaped) — see also the community `communityHref` single URL builder
 
 ### Loading / empty / error states
 

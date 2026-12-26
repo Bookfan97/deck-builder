@@ -99,7 +99,7 @@ test("deck view shows the price total and as-of line (AC-5)", async ({ page }) =
 
   await page.goto("/decks/new");
   await page.getByLabel("Search cards").fill("sol ring");
-  const add = page.getByRole("button", { name: "Add Sol Ring to deck" });
+  const add = page.getByRole("option", { name: "Sol Ring" });
   await expect(add).toBeVisible({ timeout: 10_000 });
   await add.click();
   await page.getByLabel("Deck name").fill("Price Line Test");
@@ -162,7 +162,7 @@ test("deck view keeps the disclosure immediately after the buy link (AC-11)", as
 
   await page.goto("/decks/new");
   await page.getByLabel("Search cards").fill("sol ring");
-  const add = page.getByRole("button", { name: "Add Sol Ring to deck" });
+  const add = page.getByRole("option", { name: "Sol Ring" });
   await expect(add).toBeVisible({ timeout: 10_000 });
   await add.click();
   await page.getByLabel("Deck name").fill("Disclosure Order Test");

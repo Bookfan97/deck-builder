@@ -16,20 +16,28 @@ export const metadata: Metadata = {
     "Decks published by players: Standard legal Magic and Pokémon lists you can open a copy of in the builder.",
 };
 
-type SearchParams = Promise<{ game?: string; format?: string; page?: string }>;
+type SearchParams = Promise<{
+  game?: string;
+  format?: string;
+  page?: string;
+  q?: string;
+}>;
 
 const BADGE = "rounded border px-1.5 py-0.5 text-xs text-muted-foreground";
 
-function filterHref(
-  game: string | undefined,
-  format: string | undefined,
-  patch: { game?: string; format?: string },
-): string {
+// One URL builder for every directory link — filters, page and q always
+// compose (NDA-392: the q clause had to be added twice before this).
+function communityHref(opts: {
+  game: string | undefined;
+  format: string | undefined;
+  q?: string;
+  page?: number;
+}): string {
   const params = new URLSearchParams();
-  const g = patch.game ?? game;
-  const f = patch.format ?? format;
-  if (g && g !== "all") params.set("game", g);
-  if (f && f !== "all") params.set("format", f);
+  if (opts.game && opts.game !== "all") params.set("game", opts.game);
+  if (opts.format && opts.format !== "all") params.set("format", opts.format);
+  if (opts.q) params.set("q", opts.q);
+  if (opts.page && opts.page > 1) params.set("page", String(opts.page));
   const qs = params.toString();
   return `/decks/community${qs ? `?${qs}` : ""}`;
 }
@@ -42,18 +50,19 @@ export default async function CommunityPage({
   const sp = await searchParams;
   const game = sp.game === "mtg" || sp.game === "pokemon" ? sp.game : undefined;
   const format = sp.format === "standard" ? sp.format : undefined;
+  const q = sp.q?.trim() || undefined;
   const requestedPage = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
 
-  let decks = await listPublishedDecks({ game, format, page: requestedPage });
+  let decks = await listPublishedDecks({ game, format, page: requestedPage, q });
   // Out of range page falls back to the first page (ADR 0002 AC-2). Capture
   // the fallback BEFORE reassigning decks, or the counter below keeps the
   // phantom requested page (found by NDA-391 verify: "Page 2 of 1").
   const fellBack = decks.length === 0 && requestedPage > 1;
   if (fellBack) {
-    decks = await listPublishedDecks({ game, format, page: 1 });
+    decks = await listPublishedDecks({ game, format, page: 1, q });
   }
   const totalPublished = await countPublishedDecks({});
-  const filteredTotal = await countPublishedDecks({ game, format });
+  const filteredTotal = await countPublishedDecks({ game, format, q });
   // Pagination reports the page actually shown.
   const effectivePage = fellBack ? 1 : requestedPage;
   const totalPages = Math.max(
@@ -62,14 +71,7 @@ export default async function CommunityPage({
   );
   const hasPrev = effectivePage > 1;
   const hasNext = effectivePage < totalPages;
-  const pageHref = (n: number) => {
-    const params = new URLSearchParams();
-    if (game) params.set("game", game);
-    if (format) params.set("format", format);
-    if (n > 1) params.set("page", String(n));
-    const qs = params.toString();
-    return `/decks/community${qs ? `?${qs}` : ""}`;
-  };
+  const pageHref = (n: number) => communityHref({ game, format, q, page: n });
 
   // Price the page: one batched lookup per game over every card id shown,
   // then a per-deck estimate with the ADR 0001 partial rules.
@@ -148,7 +150,11 @@ export default async function CommunityPage({
               ].map((o) => (
                 <Link
                   key={o.v}
-                  href={filterHref(game, format, { game: o.v })}
+                  href={communityHref({
+                    game: o.v,
+                    format,
+                    q,
+                  })}
                   aria-current={(game ?? "all") === o.v ? "page" : undefined}
                   className={
                     (game ?? "all") === o.v
@@ -167,7 +173,11 @@ export default async function CommunityPage({
               ].map((o) => (
                 <Link
                   key={o.v}
-                  href={filterHref(game, format, { format: o.v })}
+                  href={communityHref({
+                    game,
+                    format: o.v,
+                    q,
+                  })}
                   aria-current={(format ?? "all") === o.v ? "page" : undefined}
                   className={
                     (format ?? "all") === o.v
@@ -179,6 +189,31 @@ export default async function CommunityPage({
                 </Link>
               ))}
             </span>
+            <form
+              action="/decks/community"
+              method="get"
+              className="flex items-center gap-1"
+            >
+              {game && <input type="hidden" name="game" value={game} />}
+              {format && <input type="hidden" name="format" value={format} />}
+              <label htmlFor="community-q" className="sr-only">
+                Search deck names
+              </label>
+              <input
+                id="community-q"
+                type="search"
+                name="q"
+                defaultValue={q ?? ""}
+                placeholder="Search names…"
+                className="rounded-md border px-2 py-1 text-base sm:text-sm"
+              />
+              <button
+                type="submit"
+                className="rounded-md border px-2 py-1 text-sm hover:bg-muted"
+              >
+                Search
+              </button>
+            </form>
           </div>
 
           {decks.length === 0 ? (

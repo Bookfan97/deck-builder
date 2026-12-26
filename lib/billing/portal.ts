@@ -4,6 +4,18 @@ import type { SubscriptionRow } from "./entitlement";
 
 export type PortalResult = { url: string } | { error: "signin" | "no_subscription" | "failed" };
 
+// Defense in depth (QA report 2026-12-25): the URL comes from Paddle's own
+// response, never from request input, but it must still be an https origin
+// under paddle.com before we hand it to the user as a portal link.
+function isPaddleOrigin(url: string): boolean {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return protocol === "https:" && hostname.endsWith(".paddle.com");
+  } catch {
+    return false;
+  }
+}
+
 export async function portalUrlFor(args: {
   userId: string | null;
   row: Pick<SubscriptionRow, "userId" | "paddleCustomerId" | "paddleSubscriptionId"> | null;
@@ -14,7 +26,9 @@ export async function portalUrlFor(args: {
   // Only ever the caller's own row — the id is the session's, never client input.
   if (!row || row.userId !== userId) return { error: "no_subscription" };
   try {
-    return { url: await createSession(row.paddleCustomerId, [row.paddleSubscriptionId]) };
+    const url = await createSession(row.paddleCustomerId, [row.paddleSubscriptionId]);
+    if (!isPaddleOrigin(url)) return { error: "failed" };
+    return { url };
   } catch {
     return { error: "failed" };
   }

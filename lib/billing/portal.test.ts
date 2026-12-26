@@ -27,6 +27,27 @@ describe("portalUrlFor (AC-6: link to Paddle's page only)", () => {
     };
     expect(await portalUrlFor({ userId: "u1", row, createSession })).toEqual({ error: "failed" });
   });
+  // Defense in depth (QA report 2026-12-25): the URL comes from Paddle's
+  // response, never from request input, but a redirected or compromised
+  // response must not become an open redirect on our button.
+  it.each([
+    "https://evil.example.com/portal",
+    "http://customer-portal.paddle.com/x",
+    "https://customer-portal.paddle.com.evil.example.com/x",
+    "https://evilcustomer-portal.paddle.com.example.com/x",
+    "not a url",
+  ])("rejects a non-Paddle portal origin: %s", async (url) => {
+    const createSession = vi.fn(async () => url);
+    expect(await portalUrlFor({ userId: "u1", row, createSession })).toEqual({
+      error: "failed",
+    });
+  });
+  it("keeps any https subdomain of paddle.com", async () => {
+    const createSession = vi.fn(async () => "https://customer-portal.paddle.com/x");
+    expect(await portalUrlFor({ userId: "u1", row, createSession })).toEqual({
+      url: "https://customer-portal.paddle.com/x",
+    });
+  });
 });
 
 describe("isAdFree", () => {

@@ -265,6 +265,7 @@ function BuyRow({
           className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
         >
           Buy on TCGplayer
+          <span className="sr-only"> (opens in new tab)</span>
         </a>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">

@@ -122,7 +122,10 @@ export default async function CardDetailPage({ params }: { params: Params }) {
                   }`}
                 >
                   {b.format.charAt(0).toUpperCase() + b.format.slice(1)}{" "}
-                  {b.legal ? "✔" : "✘"}
+                  <span aria-hidden="true">{b.legal ? "✓" : "✗"}</span>
+                  <span className="sr-only">
+                    {b.legal ? "legal" : "not legal"}
+                  </span>
                   {b.reason && (
                     <span className="ml-1 text-muted-foreground">
                       — {b.reason}

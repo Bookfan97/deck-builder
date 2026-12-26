@@ -3,8 +3,8 @@ import AxeBuilder from "@axe-core/playwright";
 
 // Card detail rules text + per-format badges (NDA-394). Card ids verified
 // live against TCGdex/Scryfall at build time:
-//   sv6-130   Dragapult ex — attacks w/ damage + effect, mark H (Standard ✔)
-//   sv03-125  Charizard ex — Ability w/ rules text, mark G (rotated → ✘ + reason)
+//   sv6-130   Dragapult ex — attacks w/ damage + effect, mark H (Standard ✓)
+//   sv03-125  Charizard ex — Ability w/ rules text, mark G (rotated → ✗ + reason)
 
 test("Pokemon card page renders attacks with cost/damage/effect and a legal badge", async ({
   page,
@@ -20,7 +20,7 @@ test("Pokemon card page renders attacks with cost/damage/effect and a legal badg
     page.getByText("Put 6 damage counters", { exact: false }),
   ).toBeVisible();
   // Regulation mark H is inside the window → Standard badge passes.
-  await expect(page.getByText(/Standard\s*✔/)).toBeVisible();
+  await expect(page.getByText(/Standard\s*✓/)).toBeVisible();
 });
 
 test("Pokemon card page shows abilities and a rotation reason on an illegal badge", async ({
@@ -33,7 +33,7 @@ test("Pokemon card page shows abilities and a rotation reason on an illegal badg
   await expect(
     page.getByText("Infernal Reign", { exact: false }),
   ).toBeVisible();
-  await expect(page.getByText(/Standard\s*✘/)).toBeVisible();
+  await expect(page.getByText(/Standard\s*✗/)).toBeVisible();
   await expect(
     page.getByText(/Regulation mark G has rotated out/),
   ).toBeVisible();
@@ -52,9 +52,9 @@ test("MTG card page keeps oracle text and badges every supported format, axe cle
   // Oracle box (mana cost line) still renders.
   await expect(page.getByText(/\{1\}/)).toBeVisible();
   // All three supported formats badge; reason visible on the illegal one.
-  await expect(page.getByText(/Standard\s*[✔✘]/)).toBeVisible();
-  await expect(page.getByText(/Pioneer\s*[✔✘]/)).toBeVisible();
-  await expect(page.getByText(/Modern\s*[✔✘]/)).toBeVisible();
+  await expect(page.getByText(/Standard\s*[✓✗]/)).toBeVisible();
+  await expect(page.getByText(/Pioneer\s*[✓✗]/)).toBeVisible();
+  await expect(page.getByText(/Modern\s*[✓✗]/)).toBeVisible();
   // The resolved printing may be illegal in all three (Commander-only
   // printing) — reason text appears on every illegal badge.
   await expect(page.getByText(/This printing is/).first()).toBeVisible();

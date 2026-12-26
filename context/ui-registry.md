@@ -59,6 +59,12 @@ Living document. Updated after every component is built. Read before building an
 - `/` hotkey focuses it from any route (guarded: never hijacks keys typed inside input/textarea/select/contenteditable; `preventDefault` + `focus()` + `select()`)
 - Enter routes by scope: `/cards?q=` (catalog defaults `game=mtg`), `/decks?q=`, `/decks/community?q=`; each directory page carries its own GET search form (`name="q"`, `text-base sm:text-sm`) and threads `q` through list + count + filter/pagination hrefs via `nameLike` (LIKE-escaped) — see also the community `communityHref` single URL builder
 
+### Card detail (`app/cards/[game]/[id]/page.tsx`, NDA-394)
+
+- **Format badges** row directly under the `h1`: `mt-2 flex flex-wrap gap-2 text-xs`, each chip `rounded border px-1.5 py-0.5` colored `text-success` (legal) / `text-destructive` (illegal) — glyph `✓`/`✗` wrapped `aria-hidden` + `sr-only` "legal"/"not legal" (registry glyph convention), format label before it, and when illegal the reason follows inline muted (`— This printing is not legal.` / `— Regulation mark G has rotated out of Standard.`)
+- Badge data comes from `lib/validation`: `mtgFormatBadges(legalities)` (MTG_FORMATS trio, per-printing Scryfall map, anything !== `legal` = illegal) and `pokemonStandardBadge(mark)` (shared `STANDARD_REGULATION_MARKS` window with `validatePokemon`; **no captured mark → no badge** — validator stays permissive)
+- Pokémon rules text: top-level `effect` box, `abilities[]` rows (`type: name — rules`), attacks as `rounded-md border p-3` rows (cost `text-xs text-muted-foreground`, name `font-medium`, damage `tabular-nums`, attack `effect` below) — fields live on `TcgdexCard` now (they were always served, just undeclared)
+
 ### Loading / empty / error states
 
 - **Shared primitives (NDA-389)**: `components/ui/skeleton.tsx` → `Skeleton` (`animate-pulse rounded-md bg-muted`, `aria-hidden`); `components/ui/feedback.tsx` → `ErrorState` (`role="alert"`, `text-destructive text-sm`, optional `onRetry` "Try again" button + children) and `EmptyState` (`role="status"`, `text-sm text-muted-foreground`)

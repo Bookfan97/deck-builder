@@ -1,4 +1,6 @@
 // Deck validation engines — pure functions, the correctness core of the app.
+// Also home to the card-level format badge readers (NDA-394): same rules,
+// read at one card instead of a deck.
 // Standard-format rules for MTG and Pokémon.
 
 export interface DeckCardInput {
@@ -40,7 +42,10 @@ export function validateDeck(
   return game === "mtg" ? validateMtg(cards, format) : validatePokemon(cards);
 }
 
-function validateMtg(cards: DeckCardInput[], format: string): ValidationIssue[] {
+function validateMtg(
+  cards: DeckCardInput[],
+  format: string,
+): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const total = cards.reduce((sum, c) => sum + c.count, 0);
 

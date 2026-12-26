@@ -69,7 +69,7 @@ export function DeckStats({
                   className="flex h-full flex-1 flex-col items-center justify-end gap-0.5"
                 >
                   {bar.count > 0 && (
-                    <span className="text-[10px] tabular-nums">
+                    <span className="text-xs tabular-nums">
                       {bar.count}
                     </span>
                   )}
@@ -79,7 +79,7 @@ export function DeckStats({
                       height: `${Math.max((bar.count / maxCurve) * 100, bar.count > 0 ? 4 : 0)}%`,
                     }}
                   />
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {bar.label}
                   </span>
                 </div>

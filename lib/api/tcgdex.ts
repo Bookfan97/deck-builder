@@ -65,6 +65,25 @@ export function toTcgdexId(pokeId: string): string | null {
   return `${set}-${num.padStart(3, "0")}`;
 }
 
+/**
+ * Candidate TCGdex ids for one app id, in TRY ORDER (NDA-434): the raw form
+ * first — proven live to be the native id for unpadded eras (base2-1,
+ * swsh4-1) and case-insensitive ones (A1-036) — then the ADR 0003
+ * padded/override conversion for shapes like sv6-130 → sv06-130. Both forms
+ * are probed with encodeURIComponent (NDA-396's exu-%3F lesson); unresolvable
+ * shapes return [] (no fetch, same degradation as before).
+ */
+export function tcgdexIdCandidates(pokeId: string): string[] {
+  const split = pokeId.lastIndexOf("-");
+  if (split <= 0) return [];
+  const num = pokeId.slice(split + 1);
+  const out: string[] = [];
+  if (/^\d+$/.test(num)) out.push(pokeId);
+  const converted = toTcgdexId(pokeId);
+  if (converted) out.push(converted);
+  return [...new Set(out)];
+}
+
 /** Set segments already in TCGdex form: pass through instead of re-mapping. */
 function isTcgdexSetForm(s: string): boolean {
   return (
@@ -141,14 +160,10 @@ export async function getUsdPrices(
     const chunk = unique.slice(i, i + MAX_IN_FLIGHT);
     const prices = await Promise.all(
       chunk.map(async (id) => {
-        const tcgId = toTcgdexId(id);
-        if (!tcgId) return null;
-        const res = await fetch(`${BASE_URL}/cards/${tcgId}`, {
-          headers: HEADERS,
-        });
-        if (res.status === 404) return null;
-        if (!res.ok) throw new Error(`TCGdex ${res.status} for ${tcgId}`);
-        return priceOf((await res.json()) as TcgdexCard);
+        // Same candidate resolution as getCard (NDA-434): pre-SWSH ids
+        // price from their raw form, not the padded one that 404s.
+        const card = await fetchCard(id);
+        return card ? priceOf(card) : null;
       }),
     );
     chunk.forEach((id, index) => out.set(id, prices[index]));
@@ -266,16 +281,35 @@ export async function searchCardsPaged(
  * failures throw so the page shows its honest error state. Set codes are
  * not fetched — the detail page renders no set data.
  */
+/**
+ * Fetch one full card, trying tcgdexIdCandidates in order (NDA-434): raw/
+ * native first — pre-SWSH and tcgp ids only resolve raw — then the ADR 0003
+ * conversion for sv-era pokemontcg shapes. 404 → next candidate; any other
+ * failure throws with context; no candidates or all-404 → null. Shared by
+ * getCard and getUsdPrices so the whole module resolves both id shapes.
+ */
+async function fetchCard(
+  id: string,
+  revalidate?: number,
+): Promise<TcgdexCard | null> {
+  for (const candidate of tcgdexIdCandidates(id)) {
+    const res = await fetch(
+      `${BASE_URL}/cards/${encodeURIComponent(candidate)}`,
+      {
+        headers: HEADERS,
+        ...(revalidate ? { next: { revalidate } } : {}),
+      },
+    );
+    if (res.ok) return (await res.json()) as TcgdexCard;
+    if (res.status !== 404) {
+      throw new Error(`TCGdex ${res.status} for ${candidate}`);
+    }
+  }
+  return null;
+}
+
 export async function getCard(id: string): Promise<TcgdexCard | null> {
-  const tcgId = toTcgdexId(id);
-  if (!tcgId) return null;
-  const res = await fetch(`${BASE_URL}/cards/${tcgId}`, {
-    headers: HEADERS,
-    next: { revalidate: 86400 },
-  });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`TCGdex ${res.status} for ${tcgId}`);
-  return (await res.json()) as TcgdexCard;
+  return fetchCard(id, 86400);
 }
 
 /**

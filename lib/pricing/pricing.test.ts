@@ -3,11 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 // `use cache` is an inert string under Vitest; cacheLife needs Next's runtime.
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
 
-import {
-  getDeckPrices,
-  summarizeDeckPrices,
-  formatPricesAsOf,
-} from "./index";
+import { getDeckPrices, summarizeDeckPrices, formatPricesAsOf } from "./index";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -32,26 +28,32 @@ describe("getDeckPrices", () => {
   });
 
   it("dedupes and sorts ids so one id set shares a cache entry", async () => {
-    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json({ data: [] }),
-    );
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(Response.json({ data: [] }));
 
     await getDeckPrices("mtg", ["z", "a", "z"]);
-    const body = JSON.parse((spy.mock.calls[0][1] as RequestInit).body as string);
+    const body = JSON.parse(
+      (spy.mock.calls[0][1] as RequestInit).body as string,
+    );
     expect(body.identifiers).toEqual([{ id: "a" }, { id: "z" }]);
   });
 
   it("chunks batches over 100 ids", async () => {
-    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json({ data: [] }),
-    );
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(Response.json({ data: [] }));
     const ids = Array.from({ length: 150 }, (_, i) => `id-${i}`);
 
     await getDeckPrices("mtg", ids);
 
     expect(spy).toHaveBeenCalledTimes(2);
-    const first = JSON.parse((spy.mock.calls[0][1] as RequestInit).body as string);
-    const second = JSON.parse((spy.mock.calls[1][1] as RequestInit).body as string);
+    const first = JSON.parse(
+      (spy.mock.calls[0][1] as RequestInit).body as string,
+    );
+    const second = JSON.parse(
+      (spy.mock.calls[1][1] as RequestInit).body as string,
+    );
     expect(first.identifiers).toHaveLength(100);
     expect(second.identifiers).toHaveLength(50);
   });
@@ -66,28 +68,43 @@ describe("getDeckPrices", () => {
   });
 
   it("prices Pokemon through TCGdex: normal first, gaps to null", async () => {
-    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-      const url = String(input);
-      if (url.endsWith("/sv06-130")) {
-        return Response.json({
-          pricing: {
-            tcgplayer: {
-              normal: { marketPrice: 1.52 },
-              holofoil: { marketPrice: 9.99 },
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input) => {
+        const url = String(input);
+        // Raw-first (NDA-434): raw probes 404, converted forms serve.
+        if (
+          url.endsWith("/sv6-130") ||
+          url.endsWith("/sve-13") ||
+          url.endsWith("/sv6-25")
+        ) {
+          return new Response(null, { status: 404 });
+        }
+        if (url.endsWith("/sv06-130")) {
+          return Response.json({
+            pricing: {
+              tcgplayer: {
+                normal: { marketPrice: 1.52 },
+                holofoil: { marketPrice: 9.99 },
+              },
             },
-          },
-        });
-      }
-      if (url.endsWith("/sve-013")) return Response.json({}); // energy: no pricing
-      if (url.endsWith("/sv06-025")) return new Response(null, { status: 404 });
-      return new Response(null, { status: 500 });
-    });
+          });
+        }
+        if (url.endsWith("/sve-013")) return Response.json({}); // energy: no pricing
+        if (url.endsWith("/sv06-025"))
+          return new Response(null, { status: 404 });
+        return new Response(null, { status: 500 });
+      });
 
-    const result = await getDeckPrices("pokemon", ["sv6-130", "sve-13", "sv6-25"]);
+    const result = await getDeckPrices("pokemon", [
+      "sv6-130",
+      "sve-13",
+      "sv6-25",
+    ]);
     expect(result.prices.get("sv6-130")).toBe(1.52);
     expect(result.prices.get("sve-13")).toBeNull();
     expect(result.prices.get("sv6-25")).toBeNull();
-    expect(spy).toHaveBeenCalledTimes(3);
+    expect(spy).toHaveBeenCalledTimes(6); // raw 404 + converted per dual-shape id
     expect(result.fetchedAt).toBeTruthy();
   });
 
@@ -101,7 +118,9 @@ describe("getDeckPrices", () => {
   it("prices decks stored with TCGdex-shaped ids (dual-shape, ADR 0003)", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
       String(input).endsWith("/sv06.5-018")
-        ? Response.json({ pricing: { tcgplayer: { normal: { marketPrice: 0.55 } } } })
+        ? Response.json({
+            pricing: { tcgplayer: { normal: { marketPrice: 0.55 } } },
+          })
         : new Response(null, { status: 500 }),
     );
 

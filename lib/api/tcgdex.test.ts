@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { toTcgdexId, getUsdPrices, searchCards, findByName, getCard } from "./tcgdex";
+import {
+  toTcgdexId,
+  tcgdexIdCandidates,
+  getUsdPrices,
+  searchCards,
+  findByName,
+  getCard,
+} from "./tcgdex";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -38,13 +45,52 @@ describe("toTcgdexId", () => {
   });
 });
 
+// Candidate order is the getCard contract (NDA-434): native raw first,
+// ADR 0003 conversion second — verified live: base2-1/swsh4-1/A1-036 → 200
+// raw (converter's padded forms 404), sv6-130 → 404 raw / 200 converted.
+describe("tcgdexIdCandidates", () => {
+  it("tries the raw/native form first, then the padded conversion", () => {
+    expect(tcgdexIdCandidates("base2-1")).toEqual(["base2-1", "base02-001"]);
+    expect(tcgdexIdCandidates("swsh4-1")).toEqual(["swsh4-1", "swsh04-001"]);
+    expect(tcgdexIdCandidates("sv6-130")).toEqual(["sv6-130", "sv06-130"]);
+    expect(tcgdexIdCandidates("sv6pt5-18")).toEqual([
+      "sv6pt5-18",
+      "sv06.5-018",
+    ]);
+  });
+
+  it("dedupes ids the converter passes through unchanged", () => {
+    expect(tcgdexIdCandidates("sv03-125")).toEqual(["sv03-125"]);
+    expect(tcgdexIdCandidates("sv06-130")).toEqual(["sv06-130"]);
+  });
+
+  it("uppercase tcgp sets keep their raw form (converter cannot map them)", () => {
+    expect(tcgdexIdCandidates("A1-036")).toEqual(["A1-036"]);
+  });
+
+  it("unmappable shapes yield no candidates (no fetch happens)", () => {
+    expect(tcgdexIdCandidates("nope")).toEqual([]);
+    expect(tcgdexIdCandidates("bad-id")).toEqual([]);
+    expect(tcgdexIdCandidates("-5")).toEqual([]);
+  });
+});
+
 describe("getUsdPrices", () => {
   it("prefers normal marketPrice, falls back to holofoil", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
+      // Raw-first order (NDA-434): raw probes 404, converted forms serve.
+      if (url.endsWith("/sv6-130") || url.endsWith("/sv5-123")) {
+        return new Response(null, { status: 404 });
+      }
       if (url.endsWith("/sv06-130")) {
         return Response.json({
-          pricing: { tcgplayer: { normal: { marketPrice: 1.52 }, holofoil: { marketPrice: 9 } } },
+          pricing: {
+            tcgplayer: {
+              normal: { marketPrice: 1.52 },
+              holofoil: { marketPrice: 9 },
+            },
+          },
         });
       }
       return Response.json({
@@ -57,11 +103,36 @@ describe("getUsdPrices", () => {
     expect(out.get("sv5-123")).toBe(2.01);
   });
 
+  it("prices pre-SWSH ids from their raw form (NDA-434)", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.endsWith("/base2-1")) {
+          return Response.json({
+            pricing: { tcgplayer: { normal: { marketPrice: 12.5 } } },
+          });
+        }
+        return new Response(null, { status: 404 }); // padded base02-001 404s
+      });
+    const out = await getUsdPrices(["base2-1"]);
+    expect(out.get("base2-1")).toBe(12.5);
+    expect(spy).toHaveBeenCalledTimes(1); // raw candidate resolves first try
+  });
+
   it("treats 404 and pricing-less cards as null, source errors as throws", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url.endsWith("/sve-013")) return Response.json({}); // basic energy
-      if (url.endsWith("/sv06-025")) return new Response(null, { status: 404 });
+      // Raw-first: raw probes 404 (or 404 like their converted form) so the
+      // loop moves on; sv6-145's raw probe hits the 500 catch-all → throw.
+      if (
+        url.endsWith("/sve-13") ||
+        url.endsWith("/sv6-25") ||
+        url.endsWith("/sv06-025")
+      ) {
+        return new Response(null, { status: 404 });
+      }
       return new Response(null, { status: 500 });
     });
 
@@ -79,7 +150,9 @@ describe("getUsdPrices", () => {
       max = Math.max(max, active);
       await new Promise((r) => setTimeout(r, 5));
       active--;
-      return Response.json({ pricing: { tcgplayer: { normal: { marketPrice: 1 } } } });
+      return Response.json({
+        pricing: { tcgplayer: { normal: { marketPrice: 1 } } },
+      });
     });
 
     const ids = Array.from({ length: 12 }, (_, i) => `sv6-${100 + i}`);
@@ -90,7 +163,9 @@ describe("getUsdPrices", () => {
 
   it("skips unmapped ids without fetching them", async () => {
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json({ pricing: { tcgplayer: { normal: { marketPrice: 1 } } } }),
+      Response.json({
+        pricing: { tcgplayer: { normal: { marketPrice: 1 } } },
+      }),
     );
 
     const out = await getUsdPrices(["bad-id", "sv6-130"]);
@@ -147,9 +222,9 @@ describe("searchCards (ADR 0003 AC-1)", () => {
   });
 
   it("builds a name query with the item-per-page cap", async () => {
-    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json([]),
-    );
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(Response.json([]));
     await searchCards("  raging bolt  ");
     const params = new URL(String(spy.mock.calls[0][0])).searchParams;
     expect(params.get("name")).toBe("raging bolt"); // trimmed, not quoted
@@ -157,9 +232,9 @@ describe("searchCards (ADR 0003 AC-1)", () => {
   });
 
   it("sends a custom User-Agent (the API 500s on default UAs)", async () => {
-    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json([]),
-    );
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(Response.json([]));
     await searchCards("pikachu");
     const init = spy.mock.calls[0][1] as RequestInit;
     expect((init.headers as Record<string, string>)["User-Agent"]).toContain(
@@ -251,11 +326,24 @@ describe("getCard (detail, dual-shape AC-2)", () => {
     });
   }
 
-  it("resolves pokemontcg-shaped ids through the converter", async () => {
+  it("resolves pokemontcg-shaped ids: raw first, padded fallback (NDA-434)", async () => {
     const spy = mockCard();
     const card = await getCard("sv6-130"); // pre-migration stored shape
     expect(card?.id).toBe("sv06-130");
-    expect(String(spy.mock.calls[0][0])).toContain("/cards/sv06-130");
+    expect(String(spy.mock.calls[0][0])).toContain("/cards/sv6-130");
+    expect(String(spy.mock.calls[1][0])).toContain("/cards/sv06-130");
+  });
+
+  it("resolves native unpadded ids on the FIRST try (NDA-434)", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        Response.json({ id: "base2-1", name: "Clefable", category: "Pokemon" }),
+      );
+    const card = await getCard("base2-1");
+    expect(card?.name).toBe("Clefable");
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(String(spy.mock.calls[0][0])).toContain("/cards/base2-1");
   });
 
   it("passes TCGdex-shaped ids through unchanged", async () => {

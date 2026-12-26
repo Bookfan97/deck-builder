@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Tool state written by the .remember agent hook — not project source.
+    ".remember/**",
   ]),
 ]);
 

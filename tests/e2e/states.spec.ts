@@ -57,13 +57,34 @@ test("failed search announces an alert and retry recovers", async ({ page }) => 
   await page.unroute(SEARCH);
 });
 
-test("empty search result announces politely on the builder", async ({
+test("empty search only announces after the request resolves", async ({
   page,
 }) => {
-  await page.route(SEARCH, (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ cards: [] }) }),
-  );
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(SEARCH, async (route) => {
+    await held;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ cards: [] }),
+    });
+  });
   await search(page, "zzzz-not-a-real-card-zzzz");
+  // One immediate read, no retrying: with zero completed requests the
+  // region must never have shown "none" (the premature announcement the
+  // full-check caught three times on 2026-12-25). An expect() here would
+  // poll straight past the flash.
+  const atTyping = (
+    await page.getByRole("status").allTextContents()
+  ).join(" ");
+  expect(atTyping).not.toContain("No cards found.");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Searching…" }),
+  ).toBeVisible();
+  release();
   await expect(
     page.getByRole("status").filter({ hasText: "No cards found." }),
   ).toBeVisible();

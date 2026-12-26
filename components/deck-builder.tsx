@@ -145,6 +145,8 @@ export function DeckBuilder({
     abortRef.current?.abort();
     abortRef.current = controller;
     const timer = setTimeout(async () => {
+      // Re-asserted here for any future non-handler trigger; the instant
+      // pending state is set by the handlers below the lint-clean path.
       setSearching(true);
       setSearchError(null);
       try {
@@ -179,6 +181,12 @@ export function DeckBuilder({
       setResults([]);
       setSearchError(null);
       setSearching(false);
+    } else {
+      // Pending from the keystroke, not when the debounce fires: the polite
+      // region must never announce "none" before the request exists
+      // (premature announcement, QA report 2026-12-25).
+      setSearching(true);
+      setSearchError(null);
     }
   }
 
@@ -350,6 +358,9 @@ export function DeckBuilder({
               setGame(e.target.value as Game);
               setActiveIndex(-1);
               setAddAlert(null);
+              // A game switch re-runs the same query: announce pending now,
+              // not when the debounce fires (see handleQueryChange).
+              if (query.trim()) setSearching(true);
             }}
             aria-label="Game"
             className="rounded-md border px-2 py-2 text-sm"
@@ -384,7 +395,13 @@ export function DeckBuilder({
         {searchError && (
           <ErrorState
             message={searchError}
-            onRetry={() => setSearchRetry((n) => n + 1)}
+            onRetry={() => {
+              setSearchRetry((n) => n + 1);
+              // Pending + error cleared at click time, so the region says
+              // "Searching…" before the debounced refetch fires.
+              setSearchError(null);
+              setSearching(true);
+            }}
           />
         )}
         <p role="status" className="text-muted-foreground text-sm">

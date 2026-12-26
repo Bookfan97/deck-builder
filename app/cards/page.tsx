@@ -2,11 +2,16 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { searchCards as searchMtg } from "@/lib/api/scryfall";
 import { searchCards as searchPokemon } from "@/lib/api/tcgdex";
+import { SCRYFALL_PAGE_SIZE, searchCardsPaged } from "@/lib/api/scryfall";
+import {
+  buildScryfallQuery,
+  hasAnyFacet,
+  parseMtgFacets,
+} from "@/lib/api/scryfall-query";
 import { toResult } from "@/lib/cards/normalize";
 
-type SearchParams = Promise<{ q?: string; game?: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export const metadata: Metadata = {
   title: "Card Catalog — Deck Builder",
@@ -25,6 +30,67 @@ interface SearchResult {
   image?: string;
 }
 
+interface CardsParams {
+  q: string;
+  game: string;
+  type?: string;
+  not?: string;
+  ci?: string;
+  set?: string;
+  rarity?: string;
+  usdMin?: string;
+  usdMax?: string;
+  page?: number;
+}
+
+// Every catalog link composes the same way (NDA-393): filters + term + page.
+function cardsHref(p: CardsParams): string {
+  const params = new URLSearchParams();
+  if (p.q) params.set("q", p.q);
+  if (p.game) params.set("game", p.game);
+  if (p.type) params.set("type", p.type);
+  if (p.not) params.set("not", p.not);
+  if (p.ci) params.set("ci", p.ci);
+  if (p.set) params.set("set", p.set);
+  if (p.rarity) params.set("rarity", p.rarity);
+  if (p.usdMin) params.set("usdMin", p.usdMin);
+  if (p.usdMax) params.set("usdMax", p.usdMax);
+  if (p.page && p.page > 1) params.set("page", String(p.page));
+  const qs = params.toString();
+  return `/cards${qs ? `?${qs}` : ""}`;
+}
+
+const TYPE_OPTIONS = [
+  ["", "Any type"],
+  ["creature", "Creature"],
+  ["instant", "Instant"],
+  ["sorcery", "Sorcery"],
+  ["artifact", "Artifact"],
+  ["enchantment", "Enchantment"],
+  ["land", "Land"],
+  ["planeswalker", "Planeswalker"],
+  ["battle", "Battle"],
+  ["token", "Token"],
+] as const;
+
+const CI_OPTIONS = [
+  ["", "Any identity"],
+  ["w", "White"],
+  ["u", "Blue"],
+  ["b", "Black"],
+  ["r", "Red"],
+  ["g", "Green"],
+  ["multi", "Multicolor (2+)"],
+] as const;
+
+const RARITY_OPTIONS = [
+  ["", "Any rarity"],
+  ["common", "Common"],
+  ["uncommon", "Uncommon"],
+  ["rare", "Rare"],
+  ["mythic", "Mythic"],
+] as const;
+
 export default async function CardsPage({
   searchParams,
 }: {
@@ -33,31 +99,61 @@ export default async function CardsPage({
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q : "";
   const game = params.game === "pokemon" ? "pokemon" : "mtg";
+  const facets = game === "mtg" ? parseMtgFacets(params) : { page: 1 };
+  const { page } = facets;
+  const anyFacet = game === "mtg" && hasAnyFacet(facets);
+  // Facets alone search too — a filtered browse needs no typed term.
+  const shouldSearch = game === "mtg" ? Boolean(q) || anyFacet : Boolean(q);
 
   let results: SearchResult[] = [];
   let error: string | null = null;
+  let total = 0;
 
-  if (q) {
+  if (shouldSearch) {
     try {
-      results =
-        game === "mtg"
-          ? (await searchMtg(q)).map((c) => ({
-              id: c.id,
-              name: c.name,
-              subtitle: c.type_line,
-              image: c.image_uris?.small,
-            }))
-          : (await searchPokemon(q)).map((c) => toResult(c, "pokemon"));
+      if (game === "mtg") {
+        const query = buildScryfallQuery(q, facets);
+        const paged = await searchCardsPaged(query, page);
+        total = paged.total;
+        results = paged.cards.map((c) => ({
+          id: c.id,
+          name: c.name,
+          subtitle: c.type_line,
+          image: c.image_uris?.small,
+        }));
+      } else {
+        results = (await searchPokemon(q)).map((c) => toResult(c, "pokemon"));
+        total = results.length;
+      }
     } catch {
-      error = "Card search failed — the data service may be unavailable. Try again shortly.";
+      error =
+        "Card search failed — the data service may be unavailable. Try again shortly.";
     }
   }
+
+  const totalPages = Math.max(1, Math.ceil(total / SCRYFALL_PAGE_SIZE));
+  const hasPrev = page > 1;
+  const hasNext = game === "mtg" && page < totalPages;
+  // parseMtgFacets returns typeExclude as a boolean; cardsHref reads the
+  // URL-shaped `not` param — map it across or page links drop the negation
+  // (spec-review HIGH: page 2 would show the excluded cards).
+  const base: CardsParams = {
+    q,
+    game,
+    ...facets,
+    not: facets.typeExclude ? "1" : undefined,
+  };
+  const emptyMessage = anyFacet
+    ? q
+      ? `No cards found for “${q}” with these filters.`
+      : "No cards match these filters."
+    : `No cards found for “${q}”.`;
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
       <h1 className="mb-6 text-2xl font-semibold">Card Catalog</h1>
 
-      <form action="/cards" method="get" className="mb-8 flex flex-wrap gap-2">
+      <form action="/cards" method="get" className="mb-4 flex flex-wrap gap-2">
         <input
           type="search"
           name="q"
@@ -81,18 +177,152 @@ export default async function CardsPage({
         >
           Search
         </button>
+
+        {game === "mtg" && (
+          <div className="flex w-full flex-wrap items-end gap-3 rounded-lg border p-3">
+            <span className="text-sm font-medium text-muted-foreground">
+              Filters
+            </span>
+            <span className="flex items-center gap-1">
+              <label htmlFor="f-type" className="text-sm">
+                Type
+              </label>
+              <select
+                id="f-type"
+                name="type"
+                defaultValue={facets.type ?? ""}
+                className="rounded-md border px-2 py-1 text-base sm:text-sm"
+              >
+                {TYPE_OPTIONS.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+              <label className="flex items-center gap-1 text-sm">
+                <input
+                  type="checkbox"
+                  name="not"
+                  value="1"
+                  defaultChecked={facets.typeExclude}
+                  aria-label="Exclude type"
+                />
+                Exclude
+              </label>
+            </span>
+            <span className="flex items-center gap-1">
+              <label htmlFor="f-ci" className="text-sm">
+                Color identity
+              </label>
+              <select
+                id="f-ci"
+                name="ci"
+                defaultValue={facets.ci ?? ""}
+                className="rounded-md border px-2 py-1 text-base sm:text-sm"
+              >
+                {CI_OPTIONS.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </span>
+            <span className="flex items-center gap-1">
+              <label htmlFor="f-set" className="text-sm">
+                Set
+              </label>
+              <input
+                id="f-set"
+                type="text"
+                name="set"
+                defaultValue={facets.set ?? ""}
+                placeholder="code, e.g. khm"
+                aria-label="Set code"
+                className="w-28 rounded-md border px-2 py-1 text-base sm:text-sm"
+              />
+            </span>
+            <span className="flex items-center gap-1">
+              <label htmlFor="f-rarity" className="text-sm">
+                Rarity
+              </label>
+              <select
+                id="f-rarity"
+                name="rarity"
+                defaultValue={facets.rarity ?? ""}
+                className="rounded-md border px-2 py-1 text-base sm:text-sm"
+              >
+                {RARITY_OPTIONS.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </span>
+            <span className="flex items-center gap-1">
+              <label htmlFor="f-usd-min" className="text-sm">
+                USD
+              </label>
+              <input
+                id="f-usd-min"
+                type="number"
+                name="usdMin"
+                min={0}
+                step={0.01}
+                defaultValue={facets.usdMin ?? ""}
+                placeholder="min"
+                aria-label="Minimum price USD"
+                className="w-20 rounded-md border px-2 py-1 text-base sm:text-sm"
+              />
+              <span
+                aria-hidden="true"
+                className="text-sm text-muted-foreground"
+              >
+                –
+              </span>
+              <input
+                id="f-usd-max"
+                type="number"
+                name="usdMax"
+                min={0}
+                step={0.01}
+                defaultValue={facets.usdMax ?? ""}
+                placeholder="max"
+                aria-label="Maximum price USD"
+                className="w-20 rounded-md border px-2 py-1 text-base sm:text-sm"
+              />
+            </span>
+          </div>
+        )}
       </form>
 
-      {error && <ErrorState message={error} />}
-
-      {!q && !error && (
-        <p className="text-muted-foreground text-sm">
-          Search for a card by name to get started.
+      {anyFacet && (
+        <p className="mb-4 text-sm">
+          <Link
+            href={cardsHref({ q, game })}
+            className="underline underline-offset-4"
+          >
+            Clear filters
+          </Link>
         </p>
       )}
 
-      {q && !error && results.length === 0 && (
-        <EmptyState message={`No cards found for “${q}”.`} />
+      {error && <ErrorState message={error} />}
+
+      {!shouldSearch && !error && (
+        <p className="text-muted-foreground text-sm">
+          Search for a card by name — or pick a filter — to get started.
+        </p>
+      )}
+
+      {shouldSearch && !error && (
+        <p className="mb-4 text-sm text-muted-foreground">
+          {total} card{total === 1 ? "" : "s"}
+          {totalPages > 1 ? ` · Page ${page} of ${totalPages}` : ""}
+        </p>
+      )}
+
+      {shouldSearch && !error && results.length === 0 && (
+        <EmptyState message={emptyMessage} />
       )}
 
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
@@ -119,7 +349,10 @@ export default async function CardsPage({
                   No image
                 </div>
               )}
-              <p className="mt-2 truncate text-sm font-medium" title={card.name}>
+              <p
+                className="mt-2 truncate text-sm font-medium"
+                title={card.name}
+              >
                 {card.name}
               </p>
               <p className="truncate text-xs text-muted-foreground">
@@ -129,6 +362,34 @@ export default async function CardsPage({
           </li>
         ))}
       </ul>
+
+      {shouldSearch && !error && (hasPrev || hasNext) && (
+        <nav
+          className="mt-6 flex items-center justify-between text-sm"
+          aria-label="Card pages"
+        >
+          {hasPrev ? (
+            <Link
+              href={cardsHref({ ...base, page: page - 1 })}
+              className="underline underline-offset-4"
+            >
+              Previous
+            </Link>
+          ) : (
+            <span aria-hidden="true" />
+          )}
+          {hasNext ? (
+            <Link
+              href={cardsHref({ ...base, page: page + 1 })}
+              className="underline underline-offset-4"
+            >
+              Next
+            </Link>
+          ) : (
+            <span aria-hidden="true" />
+          )}
+        </nav>
+      )}
     </div>
   );
 }

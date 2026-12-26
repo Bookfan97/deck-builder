@@ -485,7 +485,7 @@ export function DeckBuilder({
                 type="text"
                 value={deckName}
                 onChange={(e) => setDeckName(e.target.value)}
-                placeholder="Deck name"
+                placeholder="Untitled deck"
                 aria-label="Deck name"
                 maxLength={100}
                 className="min-w-0 flex-1 rounded-md border px-3 py-1.5 text-base sm:text-sm"

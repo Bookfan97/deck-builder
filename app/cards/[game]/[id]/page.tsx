@@ -5,6 +5,7 @@ import { ErrorState } from "@/components/ui/feedback";
 import { getCard as getMtgCard, type ScryfallCard } from "@/lib/api/scryfall";
 import { getCard as getPokemonCard, type TcgdexCard } from "@/lib/api/tcgdex";
 import { toResult } from "@/lib/cards/normalize";
+import { mtgFormatBadges, pokemonStandardBadge } from "@/lib/validation";
 import {
   tcgplayerProductUrl,
   tcgplayerSearchUrl,
@@ -66,7 +67,9 @@ export default async function CardDetailPage({ params }: { params: Params }) {
   } catch {
     return (
       <div className="mx-auto max-w-3xl px-4 py-8">
-        <h1 className="mb-3 text-2xl font-semibold">Couldn&apos;t load this card</h1>
+        <h1 className="mb-3 text-2xl font-semibold">
+          Couldn&apos;t load this card
+        </h1>
         <ErrorState message="The data service may be unavailable." />
         <p className="mt-4 text-sm">
           <Link href="/cards" className="underline underline-offset-4">
@@ -82,6 +85,14 @@ export default async function CardDetailPage({ params }: { params: Params }) {
     game === "mtg"
       ? (card as ScryfallCard).image_uris?.normal
       : pokeImage(card as TcgdexCard);
+
+  const badges =
+    game === "mtg"
+      ? mtgFormatBadges((card as ScryfallCard).legalities)
+      : (() => {
+          const b = pokemonStandardBadge((card as TcgdexCard).regulationMark);
+          return b ? [b] : [];
+        })();
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
@@ -100,6 +111,27 @@ export default async function CardDetailPage({ params }: { params: Params }) {
         )}
         <div>
           <h1 className="text-2xl font-semibold">{card.name}</h1>
+
+          {badges.length > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-2 text-xs">
+              {badges.map((b) => (
+                <li
+                  key={b.format}
+                  className={`rounded border px-1.5 py-0.5 ${
+                    b.legal ? "text-success" : "text-destructive"
+                  }`}
+                >
+                  {b.format.charAt(0).toUpperCase() + b.format.slice(1)}{" "}
+                  {b.legal ? "✔" : "✘"}
+                  {b.reason && (
+                    <span className="ml-1 text-muted-foreground">
+                      — {b.reason}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
 
           {game === "mtg" ? (
             <MtgDetails card={card as ScryfallCard} />
@@ -143,6 +175,52 @@ function PokemonDetails({ card }: { card: TcgdexCard }) {
         <p className="mt-2 text-sm">Types: {card.types.join(", ")}</p>
       )}
       {hp && <p className="mt-2 text-sm">HP: {hp}</p>}
+
+      {/* Rules text (NDA-394): TCGdex always served these; the type never
+          declared them before. */}
+      {card.effect && (
+        <p className="mt-4 whitespace-pre-line rounded-md border p-3 text-sm">
+          {card.effect}
+        </p>
+      )}
+      {card.abilities && card.abilities.length > 0 && (
+        <div className="mt-4 space-y-2 rounded-md border p-3 text-sm">
+          {card.abilities.map((a, i) => (
+            <p key={`${a.name}-${i}`} className="whitespace-pre-line">
+              <span className="font-medium">
+                {a.type ? `${a.type}: ` : ""}
+                {a.name}
+              </span>
+              {(a.effect ?? a.text) ? ` — ${a.effect ?? a.text}` : ""}
+            </p>
+          ))}
+        </div>
+      )}
+      {card.attacks && card.attacks.length > 0 && (
+        <ul className="mt-4 space-y-3">
+          {card.attacks.map((a, i) => (
+            <li
+              key={`${a.name}-${i}`}
+              className="rounded-md border p-3 text-sm"
+            >
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                {a.cost && a.cost.length > 0 && (
+                  <span className="text-xs text-muted-foreground">
+                    {a.cost.join(" ")}
+                  </span>
+                )}
+                <span className="font-medium">{a.name}</span>
+                {a.damage != null && (
+                  <span className="tabular-nums">{a.damage}</span>
+                )}
+              </p>
+              {a.effect && (
+                <p className="mt-1 whitespace-pre-line">{a.effect}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }
@@ -150,9 +228,18 @@ function PokemonDetails({ card }: { card: TcgdexCard }) {
 // Affiliate CTA (NDA-276): MTG gets Scryfall's TCGplayer USD price + product
 // link; Pokémon has no verified price source, so it gets a search link.
 // Disclosure line is mandatory under every CTA (FTC proximity + Impact contract).
-function BuyRow({ game, card }: { game: "mtg" | "pokemon"; card: ScryfallCard | TcgdexCard }) {
+function BuyRow({
+  game,
+  card,
+}: {
+  game: "mtg" | "pokemon";
+  card: ScryfallCard | TcgdexCard;
+}) {
   const mtg = card as ScryfallCard;
-  const prices = (mtg.prices ?? {}) as { usd?: string | null; usd_foil?: string | null };
+  const prices = (mtg.prices ?? {}) as {
+    usd?: string | null;
+    usd_foil?: string | null;
+  };
   const tcgplayerId = (mtg as { tcgplayer_id?: number }).tcgplayer_id;
 
   const href =

@@ -11,6 +11,8 @@ export interface ScryfallCard {
   mana_cost?: string;
   type_line: string;
   image_uris?: { small: string; normal: string };
+  /** Per-printing, per-format legality map (NDA-394 badges). */
+  legalities?: Record<string, string>;
   [key: string]: unknown;
 }
 

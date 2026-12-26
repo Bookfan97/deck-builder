@@ -91,6 +91,58 @@ function validateMtg(cards: DeckCardInput[], format: string): ValidationIssue[] 
 // and Turny standard-rotation pages,2026-11.
 const STANDARD_REGULATION_MARKS = new Set(["H", "I", "J"]);
 
+/** One card-level format badge for the detail page (NDA-394). */
+export interface FormatBadge {
+  format: string;
+  legal: boolean;
+  reason?: string;
+}
+
+/**
+ * Card-level MTG badges from a Scryfall per-printing legalities map —
+ * the same data deck validation consumes, read at the card, not the deck.
+ * Formats: MTG_FORMATS (standard/pioneer/modern). Anything that is not
+ * exactly "legal" renders illegal with a visible reason.
+ */
+export function mtgFormatBadges(
+  legalities?: Record<string, string>,
+): FormatBadge[] {
+  if (!legalities) return [];
+  return MTG_FORMATS.flatMap((f): FormatBadge[] => {
+    const status = legalities[f];
+    if (!status) return [];
+    if (status === "legal") return [{ format: f, legal: true }];
+    return [
+      {
+        format: f,
+        legal: false,
+        reason: `This printing is ${status.replace(/_/g, " ")}.`,
+      },
+    ];
+  });
+}
+
+/**
+ * Card-level Pokémon Standard badge from the regulation mark — the same
+ * window validatePokemon uses. No captured mark (older printings, sources
+ * that omit the field) returns null: the validator is permissive there, so
+ * the badge must not claim either way.
+ */
+export function pokemonStandardBadge(
+  regulationMark?: string | null,
+): FormatBadge | null {
+  if (!regulationMark) return null;
+  const mark = regulationMark.toUpperCase();
+  if (STANDARD_REGULATION_MARKS.has(mark)) {
+    return { format: "standard", legal: true };
+  }
+  return {
+    format: "standard",
+    legal: false,
+    reason: `Regulation mark ${mark} has rotated out of Standard.`,
+  };
+}
+
 function validatePokemon(cards: DeckCardInput[]): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const total = cards.reduce((sum, c) => sum + c.count, 0);

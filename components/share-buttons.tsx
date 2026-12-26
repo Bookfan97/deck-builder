@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-// QRCode (~20 KB) only matters once someone asks for the QR — keep it out of
-// the deck view's first load.
+// The QR encoder (~24 KB) only matters once someone asks for the QR — keep it
+// out of the deck view's first load.
 async function makeQr(shareUrl: string): Promise<string> {
   const QRCode = (await import("qrcode")).default;
   return QRCode.toDataURL(shareUrl, {

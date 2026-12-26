@@ -321,6 +321,7 @@ export default async function DeckPage({
             className="text-sm text-primary underline-offset-4 hover:underline"
           >
             Find these cards on TCGplayer
+            <span className="sr-only"> (opens in new tab)</span>
           </a>
           <Link
             href="/decks/new"

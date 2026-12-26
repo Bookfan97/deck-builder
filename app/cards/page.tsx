@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
+import { FilterPersistence } from "@/components/filter-persistence";
 import {
   POKEMON_PAGE_SIZE,
   searchCardsPaged as searchPokemonPaged,
@@ -54,6 +55,8 @@ interface CardsParams {
 }
 
 // Every catalog link composes the same way (NDA-393): filters + term + page.
+// Facet keys are catalogued in lib/facet-keys.ts — add new facets there
+// first so filter persistence (hasFacetKeys) never silently misses them.
 function cardsHref(p: CardsParams): string {
   const params = new URLSearchParams();
   if (p.q) params.set("q", p.q);
@@ -200,7 +203,17 @@ export default async function CardsPage({
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
       <h1 className="mb-6 text-2xl font-semibold">Card Catalog</h1>
 
-      <form action="/cards" method="get" className="mb-4 flex flex-wrap gap-2">
+      <form
+        action="/cards"
+        method="get"
+        // Remount on every URL change: React never re-applies defaultValue
+        // to uncontrolled inputs after client-side navigation, so restored/
+        // applied filter values would otherwise show stale selects (found by
+        // NDA-397 E2E). Order-sensitive stringify is harmless here — params
+        // come from one parse site.
+        key={JSON.stringify(params)}
+        className="mb-4 flex flex-wrap gap-2"
+      >
         <input
           type="search"
           name="q"
@@ -423,6 +436,15 @@ export default async function CardsPage({
           </Link>
         </p>
       )}
+
+      {/* Persistence + named sets (NDA-397): client-only, localStorage. */}
+      <FilterPersistence />
+
+      <p className="mb-4 text-sm">
+        <Link href="/cards/syntax" className="underline underline-offset-4">
+          Query syntax guide
+        </Link>
+      </p>
 
       {error && <ErrorState message={error} />}
 

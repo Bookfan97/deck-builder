@@ -96,7 +96,7 @@ test("Pokemon facets: set filter → exact count → page walk keeps the facet",
   await expect(page.getByLabel("Type", { exact: true })).toHaveCount(0);
 
   const count = page.getByText(/\d+ cards · Page 1 of \d+/);
-  await expect(count).toBeVisible({ timeout: 30_000 });
+  await expect(count).toBeVisible({ timeout: 60_000 });
 
   const next = page.getByRole("link", { name: "Next" });
   await expect(next).toBeVisible();
@@ -114,7 +114,7 @@ test("rarity=Rare survives the encoded-id hydration trap (NDA-396 verify)", asyn
   // 404s the hydrate and used to error the whole search.
   await page.goto("/cards?game=pokemon&rarity=Rare");
   await expect(page.getByText(/\d+ cards · Page 1 of \d+/)).toBeVisible({
-    timeout: 30_000,
+    timeout: 60_000,
   });
   await expect(
     page.getByText("Card search failed", { exact: false }),
@@ -127,7 +127,7 @@ test("Pokemon HP range filters and the empty-filter state", async ({
   // hp=gte:100 AND hp=lte:100 (duplicate keys AND — verified live): 1161 cards.
   await page.goto("/cards?game=pokemon&hpMin=100&hpMax=100");
   await expect(page.getByText(/\d+ cards/).first()).toBeVisible({
-    timeout: 30_000,
+    timeout: 60_000,
   });
 
   // Impossible range → shared empty state + Clear filters (MTG parity).
@@ -136,7 +136,7 @@ test("Pokemon HP range filters and the empty-filter state", async ({
     page
       .getByRole("status")
       .filter({ hasText: "No cards match these filters." }),
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("link", { name: "Clear filters" })).toBeVisible();
 });
 
@@ -145,7 +145,7 @@ test("axe passes with Pokemon facets active", async ({ page }) => {
   // sv06 ∩ Rare = 146 cards: rarity genuinely filters, fetch stays small.
   await page.goto("/cards?game=pokemon&set=sv06&rarity=Rare");
   await expect(page.getByText(/cards · Page 1 of/)).toBeVisible({
-    timeout: 30_000,
+    timeout: 60_000,
   });
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa"])

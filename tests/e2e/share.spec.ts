@@ -34,4 +34,9 @@ test("deck view offers share link, QR, and a real share image", async ({
 
   // SEO metadata carries the deck name
   await expect(page).toHaveTitle(/Share Test Deck/);
+
+  // og:image must be absolute (metadataBase) or social crawlers get a
+  // relative URL they cannot fetch.
+  const ogImage = page.locator('meta[property="og:image"]');
+  await expect(ogImage).toHaveAttribute("content", /^https?:\/\//);
 });

@@ -149,6 +149,7 @@ Living document. Updated after every component is built. Read before building an
 
 - Shared by the builder pane and the saved-deck view; expects a bordered container
 - Owns validation issues (`text-destructive` list), success line (`text-success`), mana curve, and balance bars — see the pattern notes above for exact classes
+- Also owns **Opening hand odds** (MTG only; `lib/analysis/odds.ts`, never gated): one `li` per copy-count tier, most copies first, `{count} copies` left and `NN.N% in 7 · NN.N% in first 10` (`tabular-nums`) right, alphabetical names below in `text-muted-foreground`; hidden for Pokémon until the prize-card variant exists (walkthrough NDA-372)
 - Returns `null` for an empty deck
 
 ### Deck save controls (in `components/deck-builder.tsx`)

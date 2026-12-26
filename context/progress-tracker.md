@@ -31,7 +31,7 @@ Update this file after every completed feature. Any AI agent reading this should
 - [x] Card catalog search + detail (both games) — `/cards`, `/cards/[game]/[id]`
 - [x] Deck builder UI (two-pane / stacked mobile) — `/decks/new`, `/api/cards`
 - [x] Standard-format deck validation (MTG + Pokémon) — `lib/validation/`, live feedback in deck pane
-- [x] Deck analysis (type balance, mana/energy curve) — `lib/analysis/`, bars in deck pane
+- [x] Deck analysis (type balance, mana/energy curve) — `lib/analysis/`, bars in deck pane; plus opening-hand odds (MTG, `lib/analysis/odds.ts`, hypergeometric per copy-count tier, free forever per strategy §4)
 - [x] Deck persistence + shareable URLs — `/decks/[id]`, `saveDeckAction`, `lib/decks.ts`
 
 ### Phase 3 — Polish

@@ -115,6 +115,10 @@ test("deck view shows the price total and as-of line (AC-5)", async ({ page }) =
   ).toBeVisible();
   // Per-card price cell exists (price or the muted unavailable dash)
   await expect(page.getByText("×1")).toBeVisible();
+  // Free analysis: grouped opening-hand odds render on the deck view (MTG).
+  await expect(
+    page.getByRole("heading", { name: "Opening hand odds" }),
+  ).toBeVisible();
 });
 
 test("zero coverage deck renders Price unavailable with links intact (AC-6, AC-8)", async ({

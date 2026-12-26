@@ -16,7 +16,9 @@ export function VersionsList({
       {versions.map((v) => (
         <li key={v.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
           <div className="min-w-0">
-            <div className="truncate font-medium">{v.name}</div>
+            {/* Wrap, don't truncate: the full name is how you recognise a
+                restore point (full-check HIGH, open since 2026-12-25). */}
+            <div className="font-medium">{v.name}</div>
             <div className="text-muted-foreground tabular-nums">
               {v.createdAt.toLocaleString("en-US", {
                 timeZone: "UTC",

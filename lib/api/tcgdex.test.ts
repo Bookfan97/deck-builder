@@ -366,3 +366,32 @@ describe("getCard (detail, dual-shape AC-2)", () => {
     await expect(getCard("sv6-130")).rejects.toThrow("TCGdex 503");
   });
 });
+
+// Live probe record, salvaged from the 2026-12-26 AFK run (api.tcgdex.net/v2/en,
+// probed id-by-id). The census: 91 set codes are single-digit and exist
+// UNPADDED — every era through SWSH:
+//   base1-5 gym1 gym2 neo1-4 si1 ecard1-3 ex1-9 pop1-9 dp1-7 pl1-4 ru1
+//   hgss1-4 col1 bw1-9 dv1 xy0-9 g1 sm1-9 det1 swsh1-9
+// — while padded twins are ABSENT (xy01, sm01, bw01) and the reverse holds
+// for modern forms (me01 and sv01 exist; me1 and sv1 do not). LocalIds are
+// raw through SWSH (base1-6 → 200, base1-006 → 404; xy1-5 → 200,
+// xy1-005 → 404; swsh1-5 → 200) and padded only for modern sets
+// (sv01-005 → 200, sv01-5 → 404). This table pins one representative per
+// era: whichever order candidates are tried in, the shape upstream answers
+// 200 for must be among them. (Ordering and logic are covered by the
+// describes above.)
+describe("era shapes from the 2026-12-26 live probe record (NDA-434 breadth)", () => {
+  it.each([
+    ["base1-6", "base1-6"], // WotC base: raw set + raw localId
+    ["pl1-2", "pl1-2"], // Platinum era, raw
+    ["xy1-12", "xy1-12"], // XY era, raw
+    ["sm9-5", "sm9-5"], // Sun/Moon, raw
+    ["swsh1-5", "swsh1-5"], // Sword/Shield: last raw era
+    ["sv01-005", "sv01-005"], // modern native, padded both ways
+    ["sv6-130", "sv06-130"], // legacy pokemontcg modern id → padded conversion
+    ["sv6pt5-18", "sv06.5-018"], // fractional pt set
+    ["me1-60", "me01-060"], // pokemontcg set with no unpadded twin upstream
+  ])("%s resolves through %s", (id, working) => {
+    expect(tcgdexIdCandidates(id)).toContain(working);
+  });
+});

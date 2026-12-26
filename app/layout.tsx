@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       >
         Skip to main content
       </a>
-      <header className="flex flex-wrap items-center justify-between gap-3 p-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 p-4 print:hidden">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Link
             href="/"
@@ -90,7 +90,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
-      <footer className="border-t px-4 py-4 text-center">
+      <footer className="border-t px-4 py-4 text-center print:hidden">
         <Link
           href="/affiliate-disclosure"
           className="text-xs text-muted-foreground underline-offset-4 hover:underline"

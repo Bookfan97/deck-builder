@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/feedback";
 import { DIRECTORY_PAGE_SIZE, countPublishedDecks, listPublishedDecks } from "@/lib/decks";
+import { jsonLdHtml } from "@/lib/json-ld";
 import {
   getDeckPrices,
   summarizeDeckPrices,
@@ -265,7 +266,7 @@ export default async function CommunityPage({
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(itemListJsonLd) }}
       />
     </div>
   );

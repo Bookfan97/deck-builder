@@ -21,7 +21,17 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Same base URL logic as app/sitemap.ts and app/robots.ts: social crawlers
+// need absolute image URLs, and without metadataBase Next falls back to
+// localhost (the "metadataBase ... not set" warning on every boot).
+function baseUrl(): string {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return "http://localhost:3000";
+}
+
 export const metadata: Metadata = {
+  metadataBase: new URL(baseUrl()),
   title: "Deck Builder",
   description: "Build and validate trading card decks — MTG and Pokémon",
 };
@@ -37,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       >
         Skip to main content
       </a>
-      <header className="flex flex-wrap items-center justify-between gap-3 p-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 p-4 print:hidden">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Link
             href="/"
@@ -90,7 +100,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
-      <footer className="border-t px-4 py-4 text-center">
+      <footer className="border-t px-4 py-4 text-center print:hidden">
         <Link
           href="/affiliate-disclosure"
           className="text-xs text-muted-foreground underline-offset-4 hover:underline"

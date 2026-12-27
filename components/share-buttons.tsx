@@ -1,7 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import QRCode from "qrcode";
+
+// The QR encoder (~24 KB) only matters once someone asks for the QR — keep it
+// out of the deck view's first load.
+async function makeQr(shareUrl: string): Promise<string> {
+  const QRCode = (await import("qrcode")).default;
+  return QRCode.toDataURL(shareUrl, {
+    width: 320,
+    margin: 1,
+    color: { dark: "#000000", light: "#ffffff" },
+  });
+}
 
 export function ShareButtons({
   shareUrl,
@@ -18,11 +28,7 @@ export function ShareButtons({
       setQr(null);
       return;
     }
-    const dataUrl = await QRCode.toDataURL(shareUrl, {
-      width: 320,
-      margin: 1,
-      color: { dark: "#000000", light: "#ffffff" },
-    });
+    const dataUrl = await makeQr(shareUrl);
     setQr(dataUrl);
   }
 

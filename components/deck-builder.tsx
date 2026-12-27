@@ -145,6 +145,8 @@ export function DeckBuilder({
     abortRef.current?.abort();
     abortRef.current = controller;
     const timer = setTimeout(async () => {
+      // Re-asserted here for any future non-handler trigger; the instant
+      // pending state is set by the handlers below the lint-clean path.
       setSearching(true);
       setSearchError(null);
       try {
@@ -179,6 +181,12 @@ export function DeckBuilder({
       setResults([]);
       setSearchError(null);
       setSearching(false);
+    } else {
+      // Pending from the keystroke, not when the debounce fires: the polite
+      // region must never announce "none" before the request exists
+      // (premature announcement, QA report 2026-12-25).
+      setSearching(true);
+      setSearchError(null);
     }
   }
 
@@ -289,30 +297,37 @@ export function DeckBuilder({
       cards: deck,
     };
 
-    if (editing) {
-      const result = await updateDeckAction({
-        id: deckId,
-        editToken,
-        deck: input,
-      });
-      setSaving(false);
+    try {
+      if (editing) {
+        const result = await updateDeckAction({
+          id: deckId,
+          editToken,
+          deck: input,
+        });
+        setSaving(false);
+        if ("error" in result) {
+          setSaveError(result.error);
+        } else {
+          setJustSaved(true);
+          setTimeout(() => setJustSaved(false), 2000);
+        }
+        return;
+      }
+
+      const result = await saveDeckAction(input);
       if ("error" in result) {
         setSaveError(result.error);
+        setSaveUpgrade("upgrade" in result && result.upgrade === true);
+        setSaving(false);
       } else {
-        setJustSaved(true);
-        setTimeout(() => setJustSaved(false), 2000);
+        // The edit token rides along so the creator can edit; share links omit it.
+        router.push(`/decks/${result.id}?edit=${result.editToken}`);
       }
-      return;
-    }
-
-    const result = await saveDeckAction(input);
-    if ("error" in result) {
-      setSaveError(result.error);
-      setSaveUpgrade("upgrade" in result && result.upgrade === true);
+    } catch {
+      // A rejected action (offline, server down) must not strand the button
+      // on "Saving…" — surface it and let the person try again.
+      setSaveError("Saving failed — check your connection and try again.");
       setSaving(false);
-    } else {
-      // The edit token rides along so the creator can edit; share links omit it.
-      router.push(`/decks/${result.id}?edit=${result.editToken}`);
     }
   }
 
@@ -343,6 +358,9 @@ export function DeckBuilder({
               setGame(e.target.value as Game);
               setActiveIndex(-1);
               setAddAlert(null);
+              // A game switch re-runs the same query: announce pending now,
+              // not when the debounce fires (see handleQueryChange).
+              if (query.trim()) setSearching(true);
             }}
             aria-label="Game"
             className="rounded-md border px-2 py-2 text-sm"
@@ -377,7 +395,13 @@ export function DeckBuilder({
         {searchError && (
           <ErrorState
             message={searchError}
-            onRetry={() => setSearchRetry((n) => n + 1)}
+            onRetry={() => {
+              setSearchRetry((n) => n + 1);
+              // Pending + error cleared at click time, so the region says
+              // "Searching…" before the debounced refetch fires.
+              setSearchError(null);
+              setSearching(true);
+            }}
           />
         )}
         <p role="status" className="text-muted-foreground text-sm">
@@ -485,7 +509,7 @@ export function DeckBuilder({
                 type="text"
                 value={deckName}
                 onChange={(e) => setDeckName(e.target.value)}
-                placeholder="Deck name"
+                placeholder="Untitled deck"
                 aria-label="Deck name"
                 maxLength={100}
                 className="min-w-0 flex-1 rounded-md border px-3 py-1.5 text-base sm:text-sm"

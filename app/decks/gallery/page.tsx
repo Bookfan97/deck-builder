@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { galleryDecks } from "@/content/gallery";
+import { jsonLdHtml } from "@/lib/json-ld";
 import { GalleryIndex } from "@/components/gallery-index";
 import {
   getDeckPrices,
@@ -65,7 +66,7 @@ export default async function GalleryPage() {
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd()) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(itemListJsonLd()) }}
       />
     </div>
   );

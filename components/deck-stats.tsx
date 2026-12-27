@@ -1,5 +1,6 @@
 import { validateDeck, type DeckCardInput } from "@/lib/validation";
 import { analyzeDeck } from "@/lib/analysis";
+import { openingHandOdds } from "@/lib/analysis/odds";
 
 export interface StatsCard extends DeckCardInput {
   subtitle?: string;
@@ -39,6 +40,9 @@ export function DeckStats({
   );
   const maxCurve = Math.max(...(analysis.curve ?? []).map((b) => b.count), 1);
   const maxBalance = Math.max(...analysis.balance.map((b) => b.count), 1);
+  // Opening-hand odds model an MTG opener only; Pokémon prizes six cards
+  // before the hand (walkthrough NDA-372 — variant later).
+  const odds = game === "mtg" ? openingHandOdds(cards) : [];
 
   return (
     <>
@@ -69,7 +73,7 @@ export function DeckStats({
                   className="flex h-full flex-1 flex-col items-center justify-end gap-0.5"
                 >
                   {bar.count > 0 && (
-                    <span className="text-[10px] tabular-nums">
+                    <span className="text-xs tabular-nums">
                       {bar.count}
                     </span>
                   )}
@@ -79,7 +83,7 @@ export function DeckStats({
                       height: `${Math.max((bar.count / maxCurve) * 100, bar.count > 0 ? 4 : 0)}%`,
                     }}
                   />
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {bar.label}
                   </span>
                 </div>
@@ -110,6 +114,31 @@ export function DeckStats({
             ))}
           </ul>
         </div>
+        {odds.length > 0 && (
+          <div>
+            <H className="mb-1 text-xs font-medium text-muted-foreground">
+              Opening hand odds
+            </H>
+            <ul className="space-y-1">
+              {odds.map((tier) => (
+                <li key={tier.count} className="text-xs">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-muted-foreground">
+                      {tier.count} {tier.count === 1 ? "copy" : "copies"}
+                    </span>
+                    <span className="tabular-nums">
+                      {(tier.inOpening * 100).toFixed(1)}% in 7 ·{" "}
+                      {(tier.inTen * 100).toFixed(1)}% in first 10
+                    </span>
+                  </div>
+                  <div className="text-muted-foreground">
+                    {tier.names.join(", ")}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </>
   );

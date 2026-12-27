@@ -27,13 +27,15 @@ async function currentUserId(): Promise<string | null> {
 type SearchParams = Promise<{ page?: string }>;
 
 export default async function CollectionPage({ searchParams }: { searchParams: SearchParams }) {
-  // Per-request rendering: the gate decision (billing env + entitlement)
-  // must never be baked into a static prerender. connection() stops the
-  // prerender here — auth() alone could be swallowed by its try/catch.
-  await connection();
   // Dormant without billing: the route does not exist (ADR 0004 pattern,
-  // same as deck history).
+  // same as deck history). Checked before the first await: notFound() found
+  // after streaming starts keeps HTTP 200 (soft 404), which breaks the
+  // dormant contract test against `next start`.
   if (!billingConfig()) notFound();
+  // Per-request rendering: auth and the database must never be baked into a
+  // static prerender. connection() stops the prerender here — auth() alone
+  // could be swallowed by its try/catch.
+  await connection();
   const userId = await currentUserId();
   // Born inside Pro: signed-out and free accounts get the prompt, never rows.
   if (!userId || !(await collectionEnabledFor(userId))) {

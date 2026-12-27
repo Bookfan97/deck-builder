@@ -89,6 +89,11 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+/* Dark mode is screen-only: on paper the light palette from :root must win,
+   or a dark-theme visit prints light-on-white ink. Custom properties ignore
+   `all: unset`, so the .dark rules simply must not match in print media.
+   Verified by tests/e2e/print.spec.ts. */
+@media screen {
 .dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
@@ -123,6 +128,7 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
 }
 
 @layer base {

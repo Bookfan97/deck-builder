@@ -39,6 +39,15 @@ test("deck history does not exist without billing configured (ADR 0005)", async 
   expect(res?.status()).toBe(404);
 });
 
+test("the version diff does not exist without billing configured (NDA-361)", async ({ page }) => {
+  // Dormant gate: same 404 as the history page, with or without query params.
+  const base = "/decks/11111111-1111-1111-1111-111111111111/history/diff";
+  expect((await page.goto(base))?.status()).toBe(404);
+  expect(
+    (await page.goto(`${base}?from=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa&to=bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb`))?.status(),
+  ).toBe(404);
+});
+
 test("collection does not exist without billing configured (NDA-319)", async ({ page }) => {
   // Born inside Pro: dormant route + no nav affordance without billing env.
   const res = await page.goto("/collection");

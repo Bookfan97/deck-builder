@@ -10,7 +10,7 @@ The audit covers 15 routes using local renders at 320, 768, and 1280 CSS pixels 
 
 ## Runtime coverage gaps
 
-- Build wizard. Keyboard navigation and the MTG workflow were exercised. Screen-reader announcements still need verification. Pokémon search, keyboard add, and deck-list import were verified at 320px; Pokémon save and its share URL remain unverified against the configured Neon database.
+- Build wizard. Keyboard navigation and the MTG workflow were exercised. Screen-reader announcements still need verification. Pokémon search, keyboard add, deck-list import, save, and the query-free share URL were all verified (save on December 28 against the configured Neon database: redirect to the deck URL, detail render, and HTTP 200 for an anonymous open of the share link; the test row was deleted afterwards).
 - 200% browser zoom: verified December 28 on all ten rendered routes (`/`, community, gallery, catalog, build wizard, deck detail, pro, collection, disclosure, syntax guide) by doubling the root font size at a 1280px viewport — no horizontal overflow and no element crossed the viewport on any route.
 - Collection: verified live December 28 by starting the dev server with dummy Paddle variables — the route renders the Pro upsell empty state with no overflow at 320px and passes the 200% zoom probe. Populated list, skeleton and pagination states still need a subscribed account and remain source-inspected.
 - Deck history and version comparison: cannot render in this environment even with billing variables set — `isDeckOwner` (`lib/history.ts:17`) requires a signed-in user and no Clerk keys are configured, and the `deck_versions` table is absent from the configured database. Both remain source-inspected; verify them in a configured environment.
@@ -113,7 +113,7 @@ STATUS: OK
 
 ### Scope and coverage
 
-The review covered the rendered MTG build wizard at `/decks/new`. Keyboard checks covered 16 focus stops with visible focus indicators and arrow-key, Enter, and Escape behavior in the search combobox. The 320px layout fit before and after the tested interactions. The theme toggle and recovery from junk import input were exercised. In a follow-up at 320px, Pokémon mode returned 30 Pikachu matches. Arrow Down and Enter added one card, and the deck showed the expected 59-card shortfall and a Pokémon balance count of one. The document width stayed at 320px. A second 320px run imported `1 Pikachu SVI 138` from a Pokémon deck list, resolved the card, added it to the deck, showed the expected 59-card shortfall, and enabled Save. All 25 import and deck unit tests passed. The import check started in the default Magic builder. The dialog detected Pokémon and added Pikachu, but the Game selection stayed on Magic and the subsequent save submitted a Magic deck. Select Pokémon before importing. With Pokémon selected and Pikachu added through search, Save displayed “Saving failed — try again” against disposable local PostgreSQL using a temporary Neon HTTP adapter. No row was inserted. This fixture did not verify save or the shareable URL on the configured Neon database.
+The review covered the rendered MTG build wizard at `/decks/new`. Keyboard checks covered 16 focus stops with visible focus indicators and arrow-key, Enter, and Escape behavior in the search combobox. The 320px layout fit before and after the tested interactions. The theme toggle and recovery from junk import input were exercised. In a follow-up at 320px, Pokémon mode returned 30 Pikachu matches. Arrow Down and Enter added one card, and the deck showed the expected 59-card shortfall and a Pokémon balance count of one. The document width stayed at 320px. A second 320px run imported `1 Pikachu SVI 138` from a Pokémon deck list, resolved the card, added it to the deck, showed the expected 59-card shortfall, and enabled Save. All 25 import and deck unit tests passed. The import check started in the default Magic builder. The dialog detected Pokémon and added Pikachu, but the Game selection stayed on Magic and the subsequent save submitted a Magic deck. Select Pokémon before importing. With Pokémon selected and Pikachu added through search, Save displayed “Saving failed — try again” against disposable local PostgreSQL using a temporary Neon HTTP adapter. No row was inserted. That local fixture did not verify save; the follow-up below does.
 
 ### Findings
 
@@ -125,6 +125,8 @@ The review covered the rendered MTG build wizard at `/decks/new`. Keyboard check
 | Medium | `components/legality-flag.tsx:20` | At 320px a truncated legality label relies on a hover tooltip. Allow wrapping or make the full value available to touch and keyboard users. |
 | Low | `components/deck-builder.tsx:496`, `:554` | Use tabular numerals for the card counter and input-neutral wording in the empty state. |
 | Low | `components/import-dialog.tsx:183` | The status region mounts with its message already present. Screen-reader announcement behavior remains unverified. |
+
+- Pokémon save and share URL (December 28): with Pikachu added via keyboard, Save redirected to `/decks/<id>?edit=<token>`, the detail page rendered h1 "Pokémon save check", and a fresh browser context opening the query-free share path got HTTP 200 with the same heading and a Pokémon badge. The test deck row was deleted from Neon immediately after.
 
 ### Verdict
 

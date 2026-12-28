@@ -29,6 +29,8 @@ test("Cards scope routes to the catalog with the query", async ({ page }) => {
 });
 
 test("Community scope filters the directory by name", async ({ page }) => {
+  test.skip(!!process.env.CI, "DATABASE_URL not configured in CI");
+
   await page.goto("/");
   await page.keyboard.press("/");
   await page.locator("#site-search-scope").selectOption("community");

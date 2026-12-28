@@ -1,22 +1,17 @@
 import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/site-url";
 
-// Absolute base URL: production domain via env, Vercel preview URLs
-// automatically, localhost as the last resort (dev only).
-function baseUrl(): string {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return "http://localhost:3000";
-}
-
+// lastModified is omitted on purpose: these are dynamic pages with no
+// reliable per-page change date, and a render-time stamp on every URL teaches
+// crawlers to ignore the field.
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = baseUrl();
-  const now = new Date();
+  const base = siteUrl();
   return [
-    { url: base, lastModified: now, priority: 1 },
-    { url: `${base}/cards`, lastModified: now, priority: 0.9 },
-    { url: `${base}/decks/gallery`, lastModified: now, priority: 0.9 },
-    { url: `${base}/decks/community`, lastModified: now, priority: 0.9 },
-    { url: `${base}/decks/new`, lastModified: now, priority: 0.8 },
-    { url: `${base}/affiliate-disclosure`, lastModified: now, priority: 0.2 },
+    { url: base, priority: 1 },
+    { url: `${base}/cards`, priority: 0.9 },
+    { url: `${base}/decks/gallery`, priority: 0.9 },
+    { url: `${base}/decks/community`, priority: 0.9 },
+    { url: `${base}/decks/new`, priority: 0.8 },
+    { url: `${base}/affiliate-disclosure`, priority: 0.2 },
   ];
 }

@@ -89,7 +89,12 @@ export function SiteSearch() {
         aria-label="Site search"
         className="w-32 rounded-md border px-2 py-1 text-base sm:text-sm"
       />
-      <button type="submit" className="sr-only">
+      {/* sr-only + reveal-on-focus (skip-link pattern): a focusable control
+          must become visible when it takes focus (WCAG 2.4.7). */}
+      <button
+        type="submit"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:border focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg"
+      >
         Search
       </button>
     </form>

@@ -45,15 +45,17 @@ function ResultRow({
   // suggestions keep their own add button.
   onAdd?: (card: SearchResult) => void;
 }) {
-  const cls = `flex w-full items-center gap-3 rounded-md border p-2 text-left hover:bg-muted${
+  const cls = `group flex w-full items-center gap-3 rounded-md border p-2 text-left hover:bg-muted${
     active ? " bg-muted" : ""
   }`;
-  // On the active (bg-muted) row the muted text would drop to 4.34:1 —
-  // promote it to foreground there (measured pair, same as UX-10).
+  // On a muted bg (active or hover) the muted text drops to 4.34:1 —
+  // promote it to foreground (measured pair, same as UX-10).
   const sub = active
-    ? "block truncate text-xs text-foreground"
-    : "block truncate text-xs text-muted-foreground";
-  const plus = active ? "text-foreground" : "text-muted-foreground";
+    ? "block text-xs text-foreground"
+    : "block text-xs text-muted-foreground group-hover:text-foreground";
+  const plus = active
+    ? "text-foreground"
+    : "text-muted-foreground group-hover:text-foreground";
   const inner = (
     <>
       {card.image ? (
@@ -70,7 +72,7 @@ function ResultRow({
         <div className="aspect-[5/7] w-10 shrink-0 rounded bg-muted" />
       )}
       <span className="min-w-0">
-        <span className="block truncate text-sm font-medium">{card.name}</span>
+        <span className="block break-words text-sm font-medium">{card.name}</span>
         <span className={sub}>{card.subtitle}</span>
         <LegalityFlag issue={flag} promote={active} />
       </span>
@@ -389,7 +391,12 @@ export function DeckBuilder({
 
         <ImportDialog
           game={game}
-          onImport={(cards) => cards.forEach(addCard)}
+          onImport={(cards, g) => {
+            // Commit the detected game with the cards — a Pokémon list
+            // imported into the default Magic builder must not save as Magic.
+            setGame(g);
+            cards.forEach(addCard);
+          }}
         />
 
         {searchError && (
@@ -562,8 +569,8 @@ export function DeckBuilder({
                   className="flex items-center gap-3 px-4 py-2"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm">{entry.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <span className="block break-words text-sm">{entry.name}</span>
+                    <span className="block break-words text-xs text-muted-foreground">
                       {entry.subtitle}
                     </span>
                   </span>

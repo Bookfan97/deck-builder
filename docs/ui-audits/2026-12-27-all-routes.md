@@ -10,8 +10,10 @@ The audit covers 15 routes using local renders at 320, 768, and 1280 CSS pixels 
 
 ## Runtime coverage gaps
 
-- Build wizard. Keyboard navigation and the MTG workflow were exercised. Screen-reader announcements and actual 200% browser zoom still need verification. Pokémon search, keyboard add, and deck-list import were verified at 320px.
-- Deck history, version comparison, and collection. The captured environment returned 404 for these gated pages. The individual reviews identify the source inspected and the behavior that remains unverified.
+- Build wizard. Keyboard navigation and the MTG workflow were exercised. Screen-reader announcements still need verification. Pokémon search, keyboard add, and deck-list import were verified at 320px; Pokémon save and its share URL remain unverified against the configured Neon database.
+- 200% browser zoom: verified December 28 on all ten rendered routes (`/`, community, gallery, catalog, build wizard, deck detail, pro, collection, disclosure, syntax guide) by doubling the root font size at a 1280px viewport — no horizontal overflow and no element crossed the viewport on any route.
+- Collection: verified live December 28 by starting the dev server with dummy Paddle variables — the route renders the Pro upsell empty state with no overflow at 320px and passes the 200% zoom probe. Populated list, skeleton and pagination states still need a subscribed account and remain source-inspected.
+- Deck history and version comparison: cannot render in this environment even with billing variables set — `isDeckOwner` (`lib/history.ts:17`) requires a signed-in user and no Clerk keys are configured, and the `deck_versions` table is absent from the configured database. Both remain source-inspected; verify them in a configured environment.
 
 ## Home
 
@@ -639,9 +641,10 @@ No HIGH findings. Nothing excluded by the cap.
 - Rendered 404 artifacts inspected (`collection-320/768/1280.png`, `collection-dom.html`, `collection-a11y.yaml`): route renders the app's not-found state as expected for the env gate; screenshots used as orientation only — no finding cites them.
 - Token/convention cross-check: page uses only semantic utilities (`text-muted-foreground`, `border`, `text-2xl`/`text-sm`/`text-xs`, `font-medium`/`font-semibold` ≤600, Tailwind 4px spacing steps) — no hardcoded hex, matching `context/ui-rules.md`.
 - Design-language pass: 4px-scale spacing, ≤3 weights, 1px `border`, single `rounded-lg` radius family, no AI-slop signatures → Clear.
+- Live render of the enabled route (December 28, dev server started with dummy Paddle variables): h1 "My collection", Pro upsell empty state, zero horizontal overflow at 320px, and a pass on the 200% zoom probe at 1280px.
 
 **Not verified**
-- Live render of the *enabled* route (env-gated; only the 404 state was capturable) — collection list, skeleton, empty/error states, pagination: **Not verified** at runtime.
+- Collection list, skeleton, populated pagination and error states — need a subscribed account and owned cards: **Not verified** at runtime, so the pagination target-size and truncation findings remain source-derived.
 - Contrast of rendered pixels (oklch values read from tokens, not measured in-browser): **Not verified**.
 - `components/collection-import.tsx` (import control, its labels/focus/error states): **Not inspected** (file over read limit) — outside the stated boundary.
 - The six `better-*` sub-skill guides were not individually loaded in this run; domain judgments rest on the `better-interface` core (triggers/severity), `design-language.md`, and the project convention docs.

@@ -24,7 +24,8 @@ export function ImportDialog({
   onImport,
 }: {
   game: Game;
-  onImport: (cards: NormalizedCard[]) => void;
+  /** The second argument is the game sniffed from the list itself. */
+  onImport: (cards: NormalizedCard[], game: Game) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -81,15 +82,18 @@ export function ImportDialog({
 
   function handleImport() {
     if (!review) return;
+    // Cards were resolved as the sniffed game; tag and commit them with it
+    // so an import can't land in a deck of the wrong game.
+    const detected = parsed?.format ?? game;
     const cards: NormalizedCard[] = [];
     for (const row of review) {
       if (!row.card) continue;
-      const normalized = toResult(row.card, game);
+      const normalized = toResult(row.card, detected);
       if (row.foil) normalized.foil = true;
       for (let i = 0; i < row.count; i++) cards.push(normalized);
     }
     if (cards.length > 0) {
-      onImport(cards);
+      onImport(cards, detected);
       reset();
       setOpen(false);
     }

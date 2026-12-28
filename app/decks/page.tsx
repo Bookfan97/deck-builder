@@ -35,8 +35,8 @@ export default async function MyDecksPage({
         <h1 className="mb-4 text-2xl font-semibold">My decks</h1>
         <p className="text-muted-foreground text-sm">
           Accounts aren&apos;t set up yet — set{" "}
-          <code className="rounded bg-muted px-1">NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY</code>{" "}
-          and <code className="rounded bg-muted px-1">CLERK_SECRET_KEY</code> to
+          <code className="rounded bg-muted px-1 text-foreground">NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY</code>{" "}
+          and <code className="rounded bg-muted px-1 text-foreground">CLERK_SECRET_KEY</code> to
           enable sign-in. Decks keep working via share links in the meantime.
         </p>
       </div>

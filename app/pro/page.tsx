@@ -7,7 +7,7 @@ import { getEntitlement, isPro } from "@/lib/billing/entitlement";
 
 export const metadata: Metadata = {
   title: "Pro",
-  description: "Unlimited cloud-saved decks for $2.99/month or $24.99/year.",
+  description: "Unlimited cloud-saved decks, deck history, and deep analysis.",
 };
 
 // auth() is request-bound (same as /decks).
@@ -82,7 +82,6 @@ export default async function ProPage({ searchParams }: { searchParams: SearchPa
         </div>
       ) : (
         <>
-          <p className="mb-3 text-sm">$2.99 / month or $24.99 / year (about 30% off).</p>
           <CheckoutPanel
             clientToken={config.clientToken}
             environment={config.environment}

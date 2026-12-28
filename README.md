@@ -90,3 +90,11 @@ AGENTS.md             # read this first — AI agent entry point
 - Clerk keys not configured yet — sign-in, deck claiming, and publishing are built but dormant until `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`CLERK_SECRET_KEY` are set (the Clerk MCP connection is also currently unauthorized; see Linear NDA-332 for the manual key steps)
 - Pokémon Standard legality is checked by regulation mark for newly added cards; older saved cards without a captured mark stay permissive until re-edited
 - Not deployed — Vercel team account blocked pending billing review; GitHub Actions runs are billing-blocked (jobs never start), so CI has not run since the dependency bumps
+
+### Paddle sandbox fulfillment
+
+Apply the Drizzle migrations to the sandbox app database and deploy the app before registering its webhook. Use `NEXT_PUBLIC_PADDLE_ENV=sandbox`, a `test_` client-side token, a sandbox API key, and the six catalog prices in `.env.example`. Sign in before checking out from `/pricing`. The sandbox default payment link must be set to the deployed pricing page.
+
+In Paddle Sandbox → Events → Notifications, create a webhook destination at `https://<your-deployed-domain>/api/webhooks/paddle`. Store that destination’s signing secret as `PADDLE_WEBHOOK_SECRET`. Subscribe to `customer.created`, `customer.updated`, `transaction.completed`, `subscription.created`, `subscription.updated`, `subscription.canceled`, `subscription.activated`, `subscription.trialing`, `subscription.paused`, `subscription.resumed`, and `subscription.past_due`.
+
+Confirm 2xx deliveries in the notification log. Match the Paddle transaction, customer, and subscription IDs to the rows in `paddle_transactions`, `paddle_customers`, and `subscriptions`. On a plan change, confirm the price and product IDs change. For a scheduled cancellation, confirm `scheduled_change_action` is `cancel` and access remains active or trialing. After immediate cancellation, confirm the stored status is `canceled` and paid access ends. The signed-in buyer can open the hosted portal from `/account`.

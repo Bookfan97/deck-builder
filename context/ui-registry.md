@@ -213,3 +213,13 @@ Living document. Updated after every component is built. Read before building an
 `AuthButton` uses Clerk's `Show` inside `AuthButtonSlot`. Signed-out visitors see the Sign in modal trigger. Signed-in users see My decks and the account menu. Without a publishable key the slot stays hidden.
 
 My decks uses a native link to request the current session after modal sign-in. Client navigation could reuse the redirect cached during a previous signed-out visit. Signed out with Clerk keys present renders an explanation panel ("Sign in with the button in the header…") instead of redirecting home (NDA-391); the no-keys setup hint still comes first.
+
+### Sandbox pricing (`/pricing`)
+
+- `PricingPlans` uses a two-button billing interval group with pressed state, a responsive three-tier card grid, and the shared `Button`, `Skeleton`, and `ErrorState` primitives.
+- Pricing cards show Paddle's localized formatted totals. Subscribe uses the same price ID as the visible total.
+- `/welcome` is the checkout return page. It links to the deck builder.
+
+### Account billing (`/account`)
+
+- The account screen displays the signed-in user’s mirrored tier and subscription status. A server form action creates a Paddle portal session and redirects to Paddle.

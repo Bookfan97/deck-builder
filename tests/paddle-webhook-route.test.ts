@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // The route must be dormant without a secret (AC-4) and must reject an
 // unverifiable payload before any database access (AC-1) — the DB module is
 // mocked to throw so reaching it would fail the test.
-vi.mock("@/lib/billing/entitlement", () => ({
-  applySubscriptionEvent: vi.fn(async () => {
+vi.mock("@/db", () => ({
+  getDb: vi.fn(() => {
     throw new Error("database must not be touched");
   }),
 }));

@@ -36,19 +36,41 @@ export const decksPublishedIdx = index("decks_published_idx")
   .where(sql`published_at is not null`);
 
 // Pro entitlement (ADR 0004): one row per user, written only by the Paddle
-// webhook (webhook-as-truth). userId is the PK — an event can never create a
-// second entitlement for one account, and updates keep the row's userId
-// immutable. paddleSubscriptionId is unique so webhook events resolve to a
-// row. status stays plain text: Paddle may add statuses without a migration.
+// Paddle deliveries are independent. IDs join the mirrors even when the
+// subscription or transaction arrives before its customer event.
+export const paddleCustomers = pgTable("paddle_customers", {
+  paddleCustomerId: text("paddle_customer_id").primaryKey(),
+  email: text("email").notNull(),
+  status: text("status").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+});
+
 export const subscriptions = pgTable("subscriptions", {
-  userId: text("user_id").primaryKey(),
+  // Preserves ownership of subscriptions recorded before transaction tracking.
+  userId: text("user_id"),
   paddleCustomerId: text("paddle_customer_id").notNull(),
-  paddleSubscriptionId: text("paddle_subscription_id").notNull().unique(),
+  paddleSubscriptionId: text("paddle_subscription_id").primaryKey(),
   status: text("status").notNull(),
   interval: text("interval", { enum: ["month", "year"] }),
+  priceId: text("price_id"),
+  productId: text("product_id"),
+  scheduledChangeAction: text("scheduled_change_action"),
+  scheduledChangeAt: timestamp("scheduled_change_at", { withTimezone: true }),
   renewsAt: timestamp("renews_at"),
   updatedAt: timestamp("updated_at").notNull(),
-});
+}, (table) => [index("subscriptions_user_idx").on(table.userId)]);
+
+export const paddleTransactions = pgTable("paddle_transactions", {
+  paddleTransactionId: text("paddle_transaction_id").primaryKey(),
+  userId: text("user_id"),
+  expectedPriceId: text("expected_price_id"),
+  completedPriceId: text("completed_price_id"),
+  paddleCustomerId: text("paddle_customer_id"),
+  paddleSubscriptionId: text("paddle_subscription_id"),
+  status: text("status"),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+}, (table) => [index("paddle_transactions_owner_idx").on(table.userId, table.paddleSubscriptionId)]);
 
 // Card collection (NDA-319, strategy §4 "born inside Pro"): one row per
 // owner + card printing; `quantity` is the owned count. set_code and

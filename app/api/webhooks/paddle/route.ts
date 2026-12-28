@@ -1,4 +1,3 @@
-import { applySubscriptionEvent } from "@/lib/billing/entitlement";
 import { webhookSecret } from "@/lib/billing/checkout";
 import { handlePaddleWebhook } from "@/lib/billing/paddle-webhook";
 
@@ -16,7 +15,6 @@ export async function POST(request: Request): Promise<Response> {
     body,
     signature: request.headers.get("paddle-signature"),
     secret,
-    apply: applySubscriptionEvent,
   });
   return Response.json(payload, { status });
 }

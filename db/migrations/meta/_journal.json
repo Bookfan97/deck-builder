@@ -57,6 +57,13 @@
       "when": 1798081382352,
       "tag": "0007_material_mulholland_black",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798428126010,
+      "tag": "0008_paddle_fulfillment",
+      "breakpoints": true
     }
   ]
 }

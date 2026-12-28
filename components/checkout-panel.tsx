@@ -1,25 +1,11 @@
 "use client";
 
-import Script from "next/script";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { initializePaddle, type Paddle } from "@paddle/paddle-js";
 import { SignInButton } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/feedback";
 import { startCheckoutAction } from "@/app/pro/actions";
-
-// Minimal slice of Paddle.js we use (loaded from Paddle's CDN, no npm dep).
-interface PaddleJs {
-  Environment: { set(env: "sandbox" | "production"): void };
-  Initialize(opts: { token: string }): void;
-  Checkout: {
-    open(opts: { transaction_id: string; settings?: { successUrl?: string } }): void;
-  };
-}
-declare global {
-  interface Window {
-    Paddle?: PaddleJs;
-  }
-}
 
 const ERRORS: Record<string, string> = {
   signin: "Sign in first, then choose a plan.",
@@ -38,18 +24,27 @@ export function CheckoutPanel({
   environment: "sandbox" | "production";
   signedIn: boolean;
 }) {
-  const [ready, setReady] = useState(false);
+  const [paddle, setPaddle] = useState<Paddle>();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const clerkEnabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
 
-  function init() {
-    const paddle = window.Paddle;
-    if (!paddle) return;
-    paddle.Environment.set(environment);
-    paddle.Initialize({ token: clientToken });
-    setReady(true);
-  }
+  useEffect(() => {
+    let active = true;
+    void initializePaddle({ environment, token: clientToken })
+      .then((instance) => {
+        if (active) {
+          setPaddle(instance);
+          if (!instance) setError(ERRORS.unavailable);
+        }
+      })
+      .catch(() => {
+        if (active) setError(ERRORS.unavailable);
+      });
+    return () => {
+      active = false;
+    };
+  }, [clientToken, environment]);
 
   function choose(interval: "month" | "year") {
     setError(null);
@@ -60,8 +55,8 @@ export function CheckoutPanel({
         return;
       }
       // The success URL only shows a message — Pro is granted by the webhook.
-      window.Paddle?.Checkout.open({
-        transaction_id: result.transactionId,
+      paddle?.Checkout.open({
+        transactionId: result.transactionId,
         settings: { successUrl: `${window.location.origin}/pro?checkout=complete` },
       });
     });
@@ -69,18 +64,13 @@ export function CheckoutPanel({
 
   return (
     <div className="space-y-3">
-      <Script
-        src="https://cdn.paddle.com/paddle/v2/paddle.js"
-        strategy="lazyOnload"
-        onReady={init}
-      />
       {signedIn ? (
         <div className="flex flex-wrap gap-3">
-          <Button disabled={!ready || pending} onClick={() => choose("month")}>
-            $2.99 / month
+          <Button disabled={!paddle || pending} onClick={() => choose("month")}>
+            Monthly
           </Button>
-          <Button variant="outline" disabled={!ready || pending} onClick={() => choose("year")}>
-            $24.99 / year
+          <Button variant="outline" disabled={!paddle || pending} onClick={() => choose("year")}>
+            Yearly
           </Button>
         </div>
       ) : clerkEnabled ? (

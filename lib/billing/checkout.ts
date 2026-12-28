@@ -2,6 +2,7 @@
 // sign-in/attribution rules are pure or take their side effects as arguments,
 // so tests need neither Paddle nor Clerk. app/pro/actions.ts is the thin wiring.
 import { Environment, Paddle } from "@paddle/paddle-node-sdk";
+import { createTrackedCheckout } from "./paddle-server";
 
 export type BillingInterval = "month" | "year";
 
@@ -89,11 +90,8 @@ function paddleClient(config: BillingConfig): Paddle {
 /** Real Paddle call, bound to a config. Kept separate so tests inject a fake. */
 export function paddleTransactionCreator(config: BillingConfig) {
   const paddle = paddleClient(config);
-  return async ({ priceId, userId }: CreateTransactionInput) =>
-    paddle.transactions.create({
-      items: [{ priceId, quantity: 1 }],
-      customData: { user_id: userId },
-    });
+  return ({ priceId, userId }: CreateTransactionInput) =>
+    createTrackedCheckout(paddle, priceId, userId);
 }
 
 /** Paddle-hosted Customer Portal link for an existing customer. */

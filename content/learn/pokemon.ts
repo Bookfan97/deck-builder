@@ -5,7 +5,7 @@ export const pokemonLearn: LearnGameContent = {
   name: "Pokémon TCG",
   tagline: "Knock out your opponent's Pokémon to take all six Prize cards.",
   lastReviewed: "2026-12-29",
-  starterSlugs: ["raging-bolt-ancients", "dragapult-dusknoir"],
+  starterSlugs: ["festival-lead", "basic-box"],
   officialLinks: [
     { label: "Pokémon: Learn to play", href: "https://www.pokemon.com/us/pokemon-tcg/how-to-play" },
     { label: "Pokémon TCG Live (free tutorial)", href: "https://tcg.pokemon.com/en-us/tcg-live/" },

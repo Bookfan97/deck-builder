@@ -5,7 +5,7 @@ export const mtgLearn: LearnGameContent = {
   name: "Magic: The Gathering",
   tagline: "Two players, one goal: bring your opponent's life total to zero.",
   lastReviewed: "2026-12-29",
-  starterSlugs: ["boros-tokens", "mono-black-midrange"],
+  starterSlugs: ["boros-tokens", "mono-green-landfall"],
   officialLinks: [
     { label: "Wizards: How to play Magic", href: "https://magic.wizards.com/en/how-to-play" },
     { label: "Free MTG Arena tutorial", href: "https://magic.wizards.com/en/mtg-arena" },

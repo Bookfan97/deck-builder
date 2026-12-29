@@ -72,3 +72,8 @@ Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`a
 - Added free `/learn` hub, `/learn/[game]`, `/learn/[game]/[lesson]` (MTG and Pokémon, 6 lessons each) from typed content in `content/learn/`; nav link and sitemap entries added.
 - Starter decks reuse existing gallery decks (`starterSlugs`); dedicated beginner lists, glossary, cheat sheet and quiz are not built. Research: `reports/Learn to play and starter decks.md`.
 - Unverified: Pokémon rulebook currency (Mega Evolution era), Wizards Fan Content Policy fit with the Pro tier (keep all learn content free). Not run: `next build`, browser check.
+
+## Learn to play area (2026-12-29)
+- Added free `/learn` hub, `/learn/[game]`, `/learn/[game]/[lesson]` (MTG and Pokémon, 6 lessons each) from typed content in `content/learn/`; nav link and sitemap entries added.
+- Starter decks come from the gallery (`starterSlugs`): added Mono-Green Landfall, Festival Lead and Basic Box (3 new gallery decks, lists from Dec 2026 tournament results; Mono-Green swaps Fabled Passage for Forest to survive Jan 2027 rotation). Legality proven live by gallery.test.ts. Glossary, cheat sheet and quiz are not built. Research: `reports/Learn to play and starter decks.md`.
+- Unverified: Pokémon rulebook currency (Mega Evolution era), Wizards Fan Content Policy fit with the Pro tier (keep all learn content free). Not run: `next build`, browser check.

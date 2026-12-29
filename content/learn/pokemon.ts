@@ -45,6 +45,7 @@ export const pokemonLearn: LearnGameContent = {
           ],
         },
       ],
+      quiz: { question: "How many Prize cards do you set aside at the start?", options: ["Three", "Six", "Ten"], answer: 1, explanation: "You set aside six Prize cards and take one each time you Knock Out a Pokémon (more for bigger ones)." },
     },
     {
       slug: "card-types",
@@ -61,6 +62,7 @@ export const pokemonLearn: LearnGameContent = {
           ],
         },
       ],
+      quiz: { question: "Which of these is NOT one of the three card kinds?", options: ["Pokémon", "Trainer", "Stadium deck"], answer: 2, explanation: "Cards are Pokémon, Trainer or Energy. Stadium is a kind of Trainer." },
     },
     {
       slug: "turn-structure",
@@ -80,6 +82,7 @@ export const pokemonLearn: LearnGameContent = {
         },
       ],
       watchOut: ["Attacking ends your turn. The player who goes first cannot attack or play a Supporter on that first turn."],
+      quiz: { question: "How many Energy cards can you attach from your hand each turn?", options: ["One", "Two", "Unlimited"], answer: 0, explanation: "You may attach one Energy card from your hand per turn." },
     },
     {
       slug: "attacking",
@@ -96,6 +99,7 @@ export const pokemonLearn: LearnGameContent = {
         },
       ],
       watchOut: ["After a Knock Out, the owner promotes a Benched Pokémon to Active; with none left, they lose."],
+      quiz: { question: "What happens when a Pokémon's damage equals or exceeds its HP?", options: ["It is Knocked Out", "It is Confused", "Nothing yet"], answer: 0, explanation: "It is Knocked Out and its owner's opponent takes a Prize card." },
     },
     {
       slug: "special-conditions",
@@ -114,6 +118,7 @@ export const pokemonLearn: LearnGameContent = {
           ],
         },
       ],
+      quiz: { question: "When do Special Conditions end?", options: ["Never", "When the Pokémon moves to the Bench", "After one turn always"], answer: 1, explanation: "Moving to the Bench clears Special Conditions." },
     },
     {
       slug: "building-a-deck",
@@ -128,6 +133,7 @@ export const pokemonLearn: LearnGameContent = {
           ],
         },
       ],
+      quiz: { question: "What is the deck size?", options: ["40 cards", "60 cards", "Any size"], answer: 1, explanation: "Standard decks are exactly 60 cards." },
     },
   ],
 };

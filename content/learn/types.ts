@@ -1,5 +1,13 @@
 export type LearnGame = "mtg" | "pokemon";
 
+export interface QuizQuestion {
+  question: string;
+  options: string[];
+  /** Index into options */
+  answer: number;
+  explanation: string;
+}
+
 export interface Lesson {
   slug: string;
   title: string;
@@ -9,6 +17,8 @@ export interface Lesson {
   sections: { heading: string; body: string[]; bullets?: string[] }[];
   /** Beginner traps called out at the end of the lesson */
   watchOut?: string[];
+  /** One self-check question shown after the lesson */
+  quiz?: QuizQuestion;
 }
 
 export interface GlossaryTerm {

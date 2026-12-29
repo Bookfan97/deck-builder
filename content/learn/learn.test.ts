@@ -32,4 +32,16 @@ describe("learn content", () => {
       expect(g.lessons.some((l) => l.slug === "glossary")).toBe(false);
     }
   });
+
+  it("keeps every quiz answer index inside its options", () => {
+    for (const g of learnGames) {
+      for (const l of g.lessons) {
+        if (!l.quiz) continue;
+        expect(l.quiz.answer, `${g.game}/${l.slug}`).toBeGreaterThanOrEqual(0);
+        expect(l.quiz.answer, `${g.game}/${l.slug}`).toBeLessThan(
+          l.quiz.options.length,
+        );
+      }
+    }
+  });
 });

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findLesson, learnGames } from "@/content/learn";
+import { LessonQuiz } from "@/components/lesson-quiz";
 
 export function generateStaticParams() {
   return learnGames.flatMap((g) =>
@@ -83,6 +84,8 @@ export default async function LessonPage({
           </ul>
         </aside>
       )}
+
+      {l.quiz && <LessonQuiz quiz={l.quiz} />}
 
       <nav
         aria-label="Lesson navigation"

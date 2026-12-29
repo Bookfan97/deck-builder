@@ -229,3 +229,6 @@ Server-rendered pages only, no new components: hub, game page (lessons, starter 
 
 ### Learn to play (`app/learn/`, `content/learn/`)
 Server-rendered pages only, no new components: hub, game page (lessons, starter decks from the gallery, official links) lesson page (sections, watch-out aside, prev/next) and glossary page (`/learn/[game]/glossary`, definition list, print-friendly). Content is typed in `content/learn/{mtg,pokemon}.ts`; `generateStaticParams` lists every game and lesson. No root `loading.tsx` (soft-404 rule).
+
+### Learn to play (`app/learn/`, `content/learn/`)
+Server-rendered pages plus one client component, `components/lesson-quiz.tsx` (fieldset of radios, `text-success`/`text-destructive` feedback in an aria-live status, hidden in print, no storage): hub, game page (lessons, starter decks from the gallery, official links) lesson page (sections, watch-out aside, prev/next) and glossary page (`/learn/[game]/glossary`, definition list, print-friendly). Content is typed in `content/learn/{mtg,pokemon}.ts`; `generateStaticParams` lists every game and lesson. No root `loading.tsx` (soft-404 rule).

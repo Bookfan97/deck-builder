@@ -49,6 +49,7 @@ export const mtgLearn: LearnGameContent = {
         },
       ],
       watchOut: ["Constructed decks usually have at least 60 cards. Check the deck builder's legality chip before you play."],
+      quiz: { question: "How much life does each player start with?", options: ["10", "20", "30"], answer: 1, explanation: "Each player starts at 20 life and loses when it reaches 0." },
     },
     {
       slug: "lands-and-mana",
@@ -64,6 +65,7 @@ export const mtgLearn: LearnGameContent = {
         },
       ],
       watchOut: ["Only one land per turn, and only on your own turn."],
+      quiz: { question: "How many lands may you normally play in a turn?", options: ["One", "Two", "As many as you have"], answer: 0, explanation: "You get one land drop per turn, on your own turn." },
     },
     {
       slug: "turn-structure",
@@ -83,6 +85,7 @@ export const mtgLearn: LearnGameContent = {
         },
       ],
       watchOut: ["The player who goes first skips their first draw."],
+      quiz: { question: "When do you draw your card?", options: ["Beginning of the turn", "After combat", "End of the turn"], answer: 0, explanation: "You untap, then draw, in the beginning phase." },
     },
     {
       slug: "card-types",
@@ -101,6 +104,7 @@ export const mtgLearn: LearnGameContent = {
           ],
         },
       ],
+      quiz: { question: "Which card type can be cast on your opponent's turn?", options: ["Sorcery", "Instant", "Land"], answer: 1, explanation: "Instants can be cast almost any time; sorceries only on your main phase." },
     },
     {
       slug: "combat",
@@ -117,6 +121,7 @@ export const mtgLearn: LearnGameContent = {
         },
       ],
       watchOut: ["Damage wears off at end of turn; it does not accumulate across turns."],
+      quiz: { question: "A creature that just entered the battlefield this turn can attack.", options: ["Always", "Never, unless it has haste", "Only if it has flying"], answer: 1, explanation: "Without haste, a creature must wait until your next turn to attack." },
     },
     {
       slug: "keywords",
@@ -137,6 +142,7 @@ export const mtgLearn: LearnGameContent = {
           ],
         },
       ],
+      quiz: { question: "What does flying mean for blocking?", options: ["Only fliers and reach creatures can block it", "It cannot be blocked at all", "It can block anything"], answer: 0, explanation: "Flying creatures can be blocked only by creatures with flying or reach." },
     },
     {
       slug: "formats",
@@ -150,6 +156,7 @@ export const mtgLearn: LearnGameContent = {
           ],
         },
       ],
+      quiz: { question: "Which format rotates older sets out each year?", options: ["Standard", "Modern", "Pioneer"], answer: 0, explanation: "Standard rotates yearly; Pioneer and Modern do not." },
     },
   ],
 };

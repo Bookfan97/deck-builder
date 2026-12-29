@@ -10,6 +10,18 @@ export const pokemonLearn: LearnGameContent = {
     { label: "Pokémon: Learn to play", href: "https://www.pokemon.com/us/pokemon-tcg/how-to-play" },
     { label: "Pokémon TCG Live (free tutorial)", href: "https://tcg.pokemon.com/en-us/tcg-live/" },
   ],
+  glossary: [
+    { term: "Active Pokémon", meaning: "The one Pokémon in the front spot that attacks and takes attacks." },
+    { term: "Bench", meaning: "Up to five Pokémon waiting behind your Active Pokémon." },
+    { term: "Evolve", meaning: "Play a Stage 1 or Stage 2 card on the matching lower-stage Pokémon." },
+    { term: "Knock Out", meaning: "A Pokémon with damage at or above its HP; its owner's opponent takes a Prize card." },
+    { term: "Prize cards", meaning: "Six face-down cards set aside at setup; take them to win." },
+    { term: "Regulation mark", meaning: "The letter printed on a card that decides whether it is legal in Standard." },
+    { term: "Retreat", meaning: "Pay the retreat cost to swap your Active Pokémon with a Benched one." },
+    { term: "Special Condition", meaning: "Asleep, Burned, Confused, Paralyzed or Poisoned, affecting the Active Pokémon." },
+    { term: "Supporter", meaning: "A powerful Trainer card; you may play only one per turn." },
+    { term: "Weakness", meaning: "A type that makes the Pokémon take extra damage, usually doubled." },
+  ],
   lessons: [
     {
       slug: "goal-and-setup",

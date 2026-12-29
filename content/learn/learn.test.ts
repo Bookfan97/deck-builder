@@ -25,4 +25,11 @@ describe("learn content", () => {
     expect(findLesson("mtg", "nope")).toBeUndefined();
     expect(findLesson("yugioh", "combat")).toBeUndefined();
   });
+
+  it("has a glossary per game and never shadows the glossary route with a lesson", () => {
+    for (const g of learnGames) {
+      expect(g.glossary.length).toBeGreaterThan(5);
+      expect(g.lessons.some((l) => l.slug === "glossary")).toBe(false);
+    }
+  });
 });

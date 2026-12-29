@@ -11,6 +11,12 @@ export interface Lesson {
   watchOut?: string[];
 }
 
+export interface GlossaryTerm {
+  term: string;
+  /** Original-wording definition, one sentence */
+  meaning: string;
+}
+
 export interface LearnGameContent {
   game: LearnGame;
   name: string;
@@ -18,6 +24,8 @@ export interface LearnGameContent {
   /** Official sources to read next; links out instead of copying */
   officialLinks: { label: string; href: string }[];
   lessons: Lesson[];
+  /** Printable quick-reference terms, alphabetical */
+  glossary: GlossaryTerm[];
   /** Gallery deck slugs recommended for a first deck */
   starterSlugs: string[];
   /** ISO date the lesson content was last checked against the rules */

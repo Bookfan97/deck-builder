@@ -10,6 +10,20 @@ export const mtgLearn: LearnGameContent = {
     { label: "Wizards: How to play Magic", href: "https://magic.wizards.com/en/how-to-play" },
     { label: "Free MTG Arena tutorial", href: "https://magic.wizards.com/en/mtg-arena" },
   ],
+  glossary: [
+    { term: "Battlefield", meaning: "The shared area where permanents such as lands and creatures are in play." },
+    { term: "Deathtouch", meaning: "Any damage this creature deals to another creature is enough to destroy it." },
+    { term: "First strike", meaning: "Deals combat damage before creatures without it." },
+    { term: "Flying", meaning: "Can be blocked only by creatures with flying or reach." },
+    { term: "Graveyard", meaning: "Your face-up pile of used spells and destroyed permanents." },
+    { term: "Haste", meaning: "Can attack and use tap abilities the turn it enters." },
+    { term: "Lifelink", meaning: "Damage dealt by this creature also gains you that much life." },
+    { term: "Mana", meaning: "The resource, produced by lands, that pays for spells." },
+    { term: "Power and toughness", meaning: "The two numbers on a creature: damage it deals and damage it can take." },
+    { term: "Tap", meaning: "Turn a card sideways to use it; it untaps at the start of your turn." },
+    { term: "Trample", meaning: "Damage beyond what a blocker needs to be destroyed goes to the player." },
+    { term: "Vigilance", meaning: "Attacking does not cause this creature to tap." },
+  ],
   lessons: [
     {
       slug: "goal-and-setup",

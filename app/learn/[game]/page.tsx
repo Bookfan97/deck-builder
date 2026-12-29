@@ -95,6 +95,15 @@ export default async function LearnGamePage({
         </p>
       </section>
 
+      <p className="mt-8 text-sm">
+        <Link
+          href={`/learn/${content.game}/glossary`}
+          className="underline underline-offset-4"
+        >
+          Glossary and printable cheat sheet
+        </Link>
+      </p>
+
       <section aria-labelledby="official" className="mt-8">
         <h2 id="official" className="text-lg font-medium">
           Official resources

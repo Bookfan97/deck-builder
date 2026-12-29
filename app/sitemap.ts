@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/learn`, priority: 0.8 },
     ...learnGames.flatMap((g) => [
       { url: `${base}/learn/${g.game}`, priority: 0.7 },
+      { url: `${base}/learn/${g.game}/glossary`, priority: 0.5 },
       ...g.lessons.map((l) => ({
         url: `${base}/learn/${g.game}/${l.slug}`,
         priority: 0.6,

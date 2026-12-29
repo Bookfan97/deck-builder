@@ -226,3 +226,6 @@ My decks uses a native link to request the current session after modal sign-in. 
 
 ### Learn to play (`app/learn/`, `content/learn/`)
 Server-rendered pages only, no new components: hub, game page (lessons, starter decks from the gallery, official links) and lesson page (sections, watch-out aside, prev/next). Content is typed in `content/learn/{mtg,pokemon}.ts`; `generateStaticParams` lists every game and lesson. No root `loading.tsx` (soft-404 rule).
+
+### Learn to play (`app/learn/`, `content/learn/`)
+Server-rendered pages only, no new components: hub, game page (lessons, starter decks from the gallery, official links) lesson page (sections, watch-out aside, prev/next) and glossary page (`/learn/[game]/glossary`, definition list, print-friendly). Content is typed in `content/learn/{mtg,pokemon}.ts`; `generateStaticParams` lists every game and lesson. No root `loading.tsx` (soft-404 rule).

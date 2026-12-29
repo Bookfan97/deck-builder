@@ -3,6 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findLesson, learnGames } from "@/content/learn";
 import { LessonQuiz } from "@/components/lesson-quiz";
+import { jsonLdHtml } from "@/lib/json-ld";
+import { siteUrl } from "@/lib/site-url";
+import { breadcrumbJsonLd, lessonArticleJsonLd } from "@/lib/learn-json-ld";
 
 export function generateStaticParams() {
   return learnGames.flatMap((g) =>
@@ -35,6 +38,15 @@ export default async function LessonPage({
   const { content, lesson: l, index } = found;
   const prev = content.lessons[index - 1];
   const next = content.lessons[index + 1];
+  const base = siteUrl();
+  const ld = [
+    lessonArticleJsonLd(base, content, l),
+    breadcrumbJsonLd(base, [
+      { name: "Learn", path: "/learn" },
+      { name: content.name, path: `/learn/${content.game}` },
+      { name: l.title, path: `/learn/${content.game}/${l.slug}` },
+    ]),
+  ];
 
   return (
     <article className="mx-auto w-full max-w-3xl px-4 py-8">
@@ -121,6 +133,13 @@ export default async function LessonPage({
         Unofficial fan content, not approved or endorsed by Wizards of the Coast
         or The Pokémon Company. Reviewed {content.lastReviewed}.
       </p>
+      {ld.map((d) => (
+        <script
+          key={d["@type"]}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdHtml(d) }}
+        />
+      ))}
     </article>
   );
 }

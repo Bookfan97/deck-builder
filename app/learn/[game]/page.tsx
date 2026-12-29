@@ -3,6 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findLearnGame, learnGames } from "@/content/learn";
 import { findGalleryDeck } from "@/content/gallery";
+import { jsonLdHtml } from "@/lib/json-ld";
+import { siteUrl } from "@/lib/site-url";
+import { breadcrumbJsonLd } from "@/lib/learn-json-ld";
 
 export function generateStaticParams() {
   return learnGames.map((g) => ({ game: g.game }));
@@ -127,6 +130,17 @@ export default async function LearnGamePage({
           approved or endorsed by Wizards of the Coast or The Pokémon Company.
         </p>
       </section>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdHtml(
+            breadcrumbJsonLd(siteUrl(), [
+              { name: "Learn", path: "/learn" },
+              { name: content.name, path: `/learn/${content.game}` },
+            ]),
+          ),
+        }}
+      />
     </div>
   );
 }

@@ -58,6 +58,8 @@ test("Pokemon catalog flags rotated-out printings from the same contract (AC1)",
 test("save accepts an illegal deck and the view chip shows the same verdict (AC4)", async ({
   page,
 }) => {
+  test.skip(!!process.env.CI, "DATABASE_URL not configured in CI");
+
   await page.goto("/decks/new");
   const input = page.getByRole("combobox", { name: "Search cards" });
   await input.fill("skullclamp");

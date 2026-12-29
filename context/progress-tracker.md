@@ -67,3 +67,28 @@ Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`a
 - [x] Paddle fulfillment code: signed customer, subscription, and transaction events, tier access, and account billing portal. Migration 0008 is applied to Neon. Production (decklint.com) is deployed with the sandbox client token, webhook secret, and default payment link configured; signature verification is verified live (signed → 200, unsigned/tampered/stale → 400). Pending: end-to-end test purchase and subscription lifecycle verification.
 
 - [x] Crawl signals on the public domain (DEF-6777): `lib/site-url.ts` is the single origin (NEXT_PUBLIC_SITE_URL, else https://decklint.com in production, never VERCEL_URL) used by robots, sitemap and `metadataBase`; root layout adds `alternates.canonical: "./"` so each page self-canonicalizes; sitemap drops render-time `lastModified`. All six sitemap URLs return 200 on decklint.com. Unit tests, tsc, eslint green (2026-12-28). Live robots/sitemap output verifies only after deploy.
+
+## Learn to play area (2026-12-29)
+- Added free `/learn` hub, `/learn/[game]`, `/learn/[game]/[lesson]` (MTG and Pokémon, 6 lessons each) from typed content in `content/learn/`; nav link and sitemap entries added.
+- Starter decks reuse existing gallery decks (`starterSlugs`); dedicated beginner lists, glossary, cheat sheet and quiz are not built. Research: `reports/Learn to play and starter decks.md`.
+- Unverified: Pokémon rulebook currency (Mega Evolution era), Wizards Fan Content Policy fit with the Pro tier (keep all learn content free). Not run: `next build`, browser check.
+
+## Learn to play area (2026-12-29)
+- Added free `/learn` hub, `/learn/[game]`, `/learn/[game]/[lesson]` (MTG and Pokémon, 6 lessons each) from typed content in `content/learn/`; nav link and sitemap entries added.
+- Starter decks come from the gallery (`starterSlugs`): added Mono-Green Landfall, Festival Lead and Basic Box (3 new gallery decks, lists from Dec 2026 tournament results; Mono-Green swaps Fabled Passage for Forest to survive Jan 2027 rotation). Legality proven live by gallery.test.ts. Glossary, cheat sheet and quiz are not built. Research: `reports/Learn to play and starter decks.md`.
+- Unverified: Pokémon rulebook currency (Mega Evolution era), Wizards Fan Content Policy fit with the Pro tier (keep all learn content free). Not run: `next build`, browser check.
+
+## Learn to play area (2026-12-29)
+- Added free `/learn` hub, `/learn/[game]`, `/learn/[game]/[lesson]` (MTG and Pokémon, 6 lessons each) from typed content in `content/learn/`; nav link and sitemap entries added.
+- Starter decks come from the gallery (`starterSlugs`): added Mono-Green Landfall, Festival Lead and Basic Box (3 new gallery decks, lists from Dec 2026 tournament results; Mono-Green swaps Fabled Passage for Forest to survive Jan 2027 rotation). Legality proven live by gallery.test.ts. Added `/learn/[game]/glossary`, a printable glossary and cheat sheet per game. Quizzes and structured data are not built. Research: `reports/Learn to play and starter decks.md`.
+- Unverified: Pokémon rulebook currency (Mega Evolution era), Wizards Fan Content Policy fit with the Pro tier (keep all learn content free). Not run: `next build`, browser check.
+
+## Learn to play area (2026-12-29)
+- Added free `/learn` hub, `/learn/[game]`, `/learn/[game]/[lesson]` (MTG and Pokémon, 6 lessons each) from typed content in `content/learn/`; nav link and sitemap entries added.
+- Starter decks come from the gallery (`starterSlugs`): added Mono-Green Landfall, Festival Lead and Basic Box (3 new gallery decks, lists from Dec 2026 tournament results; Mono-Green swaps Fabled Passage for Forest to survive Jan 2027 rotation). Legality proven live by gallery.test.ts. Added `/learn/[game]/glossary`, a printable glossary and cheat sheet per game. Added one self-check quiz question per lesson (`components/lesson-quiz.tsx`, local state only). Structured data is not built. Research: `reports/Learn to play and starter decks.md`.
+- Unverified: Pokémon rulebook currency (Mega Evolution era), Wizards Fan Content Policy fit with the Pro tier (keep all learn content free). Not run: `next build`, browser check.
+
+## Learn to play area (2026-12-29)
+- Added free `/learn` hub, `/learn/[game]`, `/learn/[game]/[lesson]` (MTG and Pokémon, 6 lessons each) from typed content in `content/learn/`; nav link and sitemap entries added.
+- Starter decks come from the gallery (`starterSlugs`): added Mono-Green Landfall, Festival Lead and Basic Box (3 new gallery decks, lists from Dec 2026 tournament results; Mono-Green swaps Fabled Passage for Forest to survive Jan 2027 rotation). Legality proven live by gallery.test.ts. Added `/learn/[game]/glossary`, a printable glossary and cheat sheet per game. Added one self-check quiz question per lesson (`components/lesson-quiz.tsx`, local state only). Added Article and BreadcrumbList JSON-LD on lesson pages and BreadcrumbList on game pages (`lib/learn-json-ld.ts`; no HowTo/FAQ markup). `next build` and a browser check are still not run. Research: `reports/Learn to play and starter decks.md`.
+- Unverified: Pokémon rulebook currency (Mega Evolution era), Wizards Fan Content Policy fit with the Pro tier (keep all learn content free). Not run: `next build`, browser check.

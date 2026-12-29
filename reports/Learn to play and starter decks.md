@@ -1,0 +1,80 @@
+# Build a free, rotation-proof Learn hub
+
+Decklint should add a free, ungated `/learn` area with a short lesson track per game, a glossary and cheat sheet, and three or four starter decks per game that open in the existing builder. The area should be statically rendered typed content with original wording and links to official sources. Wizards' own beginner page runs only four steps (setup, casting, turn, combat), so eight short lessons per game is a sound scope ([Wizards How to Play](https://magic.wizards.com/en/how-to-play)). The deciding constraint is legal, not technical: Wizards' Fan Content Policy requires fan content to be free to access, which conflicts with putting any of this behind the Paddle-billed Pro tier ([Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy)). No Pokémon fan-content policy was found, so the safe posture there is original text, official links and a non-affiliation notice. Starter decks are the stale-risk item. Magic's Standard rotates around January 29, 2027, and Pokémon's last rotation was April 10, 2026, so decks need data-driven legality and a `lastReviewed` date. Several facts remain unverified and are listed at the end. The most important are the Pokémon legal terms, the Pokémon rulebook currency and the starter-deck lists.
+
+## Eight lessons per game, built on official backbones
+
+### Magic: The Gathering
+
+Wizards teaches in a fixed order: reading a card, card types, setup and mulligans, casting, the five-phase turn, combat, keywords, then counters and tokens ([Wizards How to Play](https://magic.wizards.com/en/how-to-play)). Decklint can follow that order in eight lessons. They are goal and setup, reading a card, zones and card types, lands and mana, the turn, combat, spells and the stack, and a keyword cheat sheet. The facts are straightforward. Players draw a 7-card hand, may mulligan, and win by reducing the opponent to zero life. The first player skips their first draw. You play one land per turn. The turn runs untap/upkeep/draw, main 1, combat, main 2, end. Combat has three steps: declare attackers, declare blockers, then damage ([Wizards How to Play](https://magic.wizards.com/en/how-to-play)).
+
+Keyword lessons can mirror the official glossary's coverage, for example flying, reach, trample, haste, first strike, deathtouch, lifelink, vigilance, flash, hexproof and menace ([Keyword Glossary](https://magic.wizards.com/en/keyword-glossary)). The wording must be original. One trap is the Foundations rules change, which removed damage assignment order for multiple blockers, so older guides teach a rule that no longer applies ([SCG Standard guide](https://articles.starcitygames.com/magic-the-gathering/mtg-standard-rotation-guide-2026/)). The official beginner page does not cover the stack or priority. That lesson must come from the Comprehensive Rules (current file dated 2026-11-06), which Wizards itself says is not meant to be read start to finish ([WotC Rules](https://magic.wizards.com/en/rules)). Frame it as an advanced note.
+
+### Pokémon TCG
+
+Pokémon's rulebook supplies a cleaner skeleton, and its structure explains why the game's rules are mostly about limits. A win comes from taking all 6 Prize cards, Knocking Out every opposing Pokémon, or the opponent being unable to draw at turn start ([Rulebook](https://media.pocketmonsters.net/pdf/TCG/ssp_rulebook_en.pdf)). Setup is eight steps, with a mulligan if the opening hand has no Basic Pokémon. A turn is "draw, do any of the following in any order, then attack," and the attack ends the turn. The "do" list is bench Basics, evolve, attach one Energy, play Trainers (one Supporter and one Stadium per turn), retreat once, and use Abilities ([Rulebook](https://media.pocketmonsters.net/pdf/TCG/ssp_rulebook_en.pdf)).
+
+Proposed lessons are the goal, cards and table layout, setup, the turn, evolving, attacking (Weakness, Resistance, Knock Out), Special Conditions and Pokémon Checkup, and special card labels plus going first. The once-per-turn limits form the highest-value cheat sheet. First-turn restrictions need their own callout. The first player cannot attack or play a Supporter, and nobody can evolve on their own first turn or on a Pokémon's arrival turn ([Rulebook](https://media.pocketmonsters.net/pdf/TCG/ssp_rulebook_en.pdf)). The rulebook's own advice is that the best way to learn is a ready-made ex Battle Deck.
+
+Two cautions apply. The only rulebook the researcher could read dates from the Surging Sparks era (July 2024). Mega Evolution ex works differently from the old XY-era mechanic, since evolving does not end the turn and the card is worth 3 Prizes. That comes only from secondary sources ([Serebii](https://serebii.net/card/dex/extra/megaevolution.shtml)). Pokémon TCG Pocket uses different rules and must not be mixed in ([Game8](https://game8.co/games/Pokemon-TCG-Pocket/archives/474412)).
+
+### Official resources to link, not copy
+
+For Magic, the official path is the How to Play page, the keyword glossary, the Foundations product and the free MTG Arena tutorial ([Arena Getting Started](https://magic.wizards.com/mtgarena/getting-started)). For Pokémon, it is the official rulebook PDFs hosted on assets.pokemon.com, the Pokémon TCG Live tutorial (six tutorial battles, Trainer Club account required) ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Tutorial_(TCGL))), and the Pokémon Club "learn to play in phases" PDF ([pokemon.com](https://www.pokemon.com/static-assets/content-assets/cms2/pdf/play-pokemon/pokemon-club/documents-and-instructions/pokemon-club-learn-to-play-in-phases-activity-guide.pdf)). No YouTube channels were verified, so none should be recommended yet.
+
+## Starter decks: official products first, three or four lists per game second
+
+### Official products as the "buy the real thing" ladder
+
+For Magic the ladder runs Beginner Box (about $30-35), Starter Kit (about $20, two 60-card decks plus Arena codes), Jumpstart, then Commander precons (about $50). One source calls Commander "one of the worst ways to learn MTG" ([MTG Rocks](https://mtgrocks.com/best-mtg-products-new-players/)). The Marvel Super Heroes Beginner Box is documented at ten 20-card half-decks plus playmats, tokens, dice and two guides ([Wizards](https://magic.wizards.com/en/news/announcements/marvel-super-heroes-beginner-box-contents)). For Pokémon the 2025 Trainer's Toolkit ($34.99) is the last toolkit. Its successor, the Deck Crafter's Collection 2026 (October 23, 2026), packs a Meowth ex, one booster pack, a guidebook and 39 tournament-staple Trainer cards, with no confirmed price ([Wargamer](https://www.wargamer.com/pokemon-trading-card-game/deck-crafters-collection-2026)). Prices vary by retailer, so show these as ranges.
+
+### Candidate decklists
+
+The researcher found only two verified complete lists per game, and all four come from tournament results, not teachers.
+
+| Deck | Game | Difficulty | Approx. cost | Rotation exposure |
+|---|---|---|---|---|
+| Mono-Green Landfall | MTG | easy-medium | about $249 | Survives; swap 4 Fabled Passage for Forest ([MTGGoldfish](https://www.mtggoldfish.com/deck/8083639)) |
+| Mono-Red Aggro | MTG | easy | $100-196 | 12 main-deck cards rotate ([MTGGoldfish](https://www.mtggoldfish.com/deck/8083642)) |
+| Festival Lead | Pokémon | medium | $13.59 | Not checked ([Limitless](https://limitlesstcg.com/decks/list/32058)) |
+| Basic Box | Pokémon | easy-medium | $78.85 | Not checked ([Limitless](https://limitlesstcg.com/decks/list/32026)) |
+
+The Mono-Red list suits beginners in play style (curve out, burn the face) but fails as a launch deck because its core rotates within weeks. A rotation-proof build from surviving cards such as Burst Lightning, Master of Barbs, Stadium Headliner and Nova Hellkite was only sketched and needs testing. Basic Box won a regional on December 3, 2026, so it is strong but not simple. Festival Lead is cheap but needs a stadium-driven engine. Neither is a precon-style teaching deck. Fastest route to better lists: extract the Foundations Starter Kit and Beginner Box half-decks, which sit in post-rotation sets, and add one Pokémon list built around the Deck Crafter's Collection staples. No source covered what teachers recommend or what to avoid. The advice that mono-color decks are cheapest and easiest to upgrade is secondary ([Card Shop Finder](https://thecardshopfinder.com/guides/mtg/budget-mtg-deck-building/)). Rank difficulty by the number of timing decisions, which is judgment rather than evidence.
+
+### Legality must be data, not copy
+
+Magic rotates six sets once a year; SCG reports Wilds of Eldraine, Lost Caverns, Murders at Karlov Manor, Outlaws of Thunder Junction, Bloomburrow and Duskmourn leaving on January 29, 2027, with Nauctis releasing February 5 ([SCG](https://articles.starcitygames.com/magic-the-gathering/mtg-standard-rotation-guide-2026/)). Pokémon's 2026 rotation made only H, I and J regulation marks legal ([Community letter](https://community.pokemon.com/en-us/discussion/23170/letter-to-the-community-march-19-2026)). The 2027 rotation was not yet announced as of late December. Store legal marks and sets as configuration, derive MTG legality from Scryfall, key Pokémon limits on card name, and avoid hard-coded phrases like "Standard has N sets."
+
+## A static, shallow route tree that avoids soft-404s
+
+Use `/learn`, `/learn/[game]`, `/learn/[game]/[lesson]`, `/learn/[game]/starter-decks`, an optional per-deck page, and `/learn/glossary`. This project runs Next.js 16.5.2 with `cacheComponents: true`. Under that setting an empty `generateStaticParams` is a build error, so every game and lesson pair must be listed, with `notFound()` for unknown slugs ([Next.js docs, local](https://nextjs.org/docs/app/api-reference/functions/generate-static-params)). The repo's AGENTS.md warns that a `loading.tsx` above a `notFound()` route converts 404s into soft-404s, so none belongs at `/learn`. Append the new routes to the existing `app/sitemap.ts`.
+
+Typed TypeScript content (title, summary, steps, glossary terms, `lastReviewed`) beats MDX for reusable structured lessons, quizzes and cheat sheets. MDX only pays off for long prose with embedded components. This is a judgment call.
+
+Order of engagement features by cost and benefit, all client-side: a glossary with keyboard-accessible term popovers, a print-styled cheat sheet, three-to-five-question quizzes, localStorage progress, and "open in deck builder" deep links. Defer an opening-hand simulator. Official lessons are four or five short chunks, and the web pages show no interactive practice, since that lives in Arena and TCG Live. Decklint's niche is a beginner area that hands off into a deck builder, which tools-first competitors such as Limitless do not offer ([Limitless](https://www.limitlesstcg.com/)). Accessibility basics follow WCAG: tooltips reachable by keyboard and dismissible with Esc, no color-only mana or Energy cues, large tap targets.
+
+### SEO
+
+Do not plan around rich results. Google removed HowTo results in 2023 and limited FAQ results to authoritative government and health sites ([Google Search Central](https://developers.google.com/search/blog/2023/08/howto-faq-changes)). Ship `Article` plus `BreadcrumbList` JSON-LD, one H1 per lesson, unique titles and descriptions, and canonicals on decklint.com. Next.js recommends sanitizing `JSON.stringify` output (replace `<`) when rendering JSON-LD in a script tag. `LearningResource` support was not verified, so treat it as optional markup. Write the FAQ-style content for readers and answer engines.
+
+## Free access and original wording are the legal conditions
+
+The Fan Content Policy's first rule is that fan content cannot require payment, subscription, survey, download or email registration, and cannot be sold. Ads, sponsorships and donations are allowed if they do not interfere with access. A disclaimer is required: "[Title] is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards..." The policy bans Wizards logos and trademarks and excludes verbatim copying of Wizards IP, and Wizards may demand takedown at any time ([Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy)). Scryfall adds that card data cannot be paywalled, images cannot be cropped, blurred or watermarked, and `art_crop` needs the artist and copyright shown elsewhere in the interface ([Scryfall Images](https://scryfall.com/docs/api/images); [Scryfall API](https://scryfall.com/docs/api)). Practical consequence: keep every lesson, glossary entry, starter deck and its card images outside Pro. Pro features such as saved decks or playtest tools can sit beside them.
+
+For Pokémon, no fan-content policy turned up, and the researcher could not read pokemon.com's legal pages. TCGdex states its site content is CC BY-SA 4.0 but that card information and images are licensed by The Pokémon Company ([TCGdex terms](https://tcgdex.net/terms-and-conditions)), so the card art grants no usable right through that route. Reporting suggests the Pokémon Company enforces against fan projects, with commercial use as the risk line ([Axios](https://www.axios.com/2022/01/24/fan-made-game-escapes-nintendo)). Decklint is commercial, so the posture should be conservative. Paraphrase rules, link to the official rulebook, hotlink card images from a source with stated terms rather than rehosting them, use text names and no logos, and add a non-affiliation line. Affiliate links near starter decks need a visible disclosure and a link to the existing `/affiliate-disclosure` page. That is general practice, not a sourced requirement. None of this is legal advice.
+
+## What remains unverified
+
+- **Pokémon legal terms.** The researcher never read TPCi's terms or legal page. Read them before launch or contact TPCi.
+- **Whether a freemium site counts as Fan Content.** No Wizards statement found either way. Ask Wizards or counsel.
+- **Rules currency.** The Pokémon rulebook read is from July 2024, and no post-2025 official rulebook was found. Stack, priority, starting life total (20, unsourced) and mana-pool emptying for Magic were not checked against the Comprehensive Rules. Whether the November 2026 rules reflect the Foundations combat change is unchecked. The beginner-mistake lists are derived from rule text, not usage data.
+- **Official pages not read.** The Pioneer, Modern and Commander format pages timed out. The pokemon.com learn-to-play pages, the Arena tutorial content and Battle Academy availability or price are unchecked. The "30-card, 3-Prize" simplified Pokémon format comes from a search snippet.
+- **Starter decks.** Only two lists per game exist, tournament-sourced and unreviewed for beginner skill. Pokémon legality was inferred from Limitless usage, not regulation marks. Neither the next Pokémon rotation nor the exact current legal marks is confirmed. Starter Kit and Beginner Box contents for the current period are unextracted. No Arena starter decks, no teacher or pro first-deck advice, and no YouTube channels were found.
+- **Dates and prices.** Rotation dates for Magic (January 29 and February 2, 2027) rest on secondary sources. Prices vary between MTGGoldfish, Scryfall and Limitless.
+- **Engagement evidence.** No completion, quiz or glossary-usage data from comparable sites. The feature ranking is judgment.
+
+## Conclusion
+
+The research reverses the obvious plan. The expensive part is not building lesson pages, because small typed content and static routes cover that. The hard parts are keeping starter decks legal through two rotations and putting a free-access promise next to a paid product. Treat the Learn hub as the free top of the funnel, with decks that open in the builder, and put Pro value in saving, testing and tuning those decks.
+
+Next steps: have the owner settle the Pokémon legal question and the Wizards freemium question, then ship the Magic lessons first, since Magic has the stronger official source material and the clearer fan policy. Build the first Magic starter decks from Foundations material, not from the tournament lists.

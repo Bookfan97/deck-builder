@@ -1,0 +1,121 @@
+import type { LearnGameContent } from "./types";
+
+export const pokemonLearn: LearnGameContent = {
+  game: "pokemon",
+  name: "Pokémon TCG",
+  tagline: "Knock out your opponent's Pokémon to take all six Prize cards.",
+  lastReviewed: "2026-12-29",
+  starterSlugs: ["raging-bolt-ancients", "dragapult-dusknoir"],
+  officialLinks: [
+    { label: "Pokémon: Learn to play", href: "https://www.pokemon.com/us/pokemon-tcg/how-to-play" },
+    { label: "Pokémon TCG Live (free tutorial)", href: "https://tcg.pokemon.com/en-us/tcg-live/" },
+  ],
+  lessons: [
+    {
+      slug: "goal-and-setup",
+      title: "The goal and setting up",
+      summary: "Know how you win and how a game starts.",
+      sections: [
+        {
+          heading: "How you win",
+          body: [
+            "Take your last Prize card, knock out your opponent's last Pokémon in play, or make them unable to draw at the start of their turn.",
+          ],
+        },
+        {
+          heading: "Setup",
+          body: ["Shuffle your 60-card deck and draw 7 cards."],
+          bullets: [
+            "Put one Basic Pokémon face down as your Active Pokémon.",
+            "Put up to five more Basics on your Bench.",
+            "Set aside six Prize cards.",
+            "No Basic Pokémon in your hand? Reshuffle and draw again (a mulligan).",
+          ],
+        },
+      ],
+    },
+    {
+      slug: "card-types",
+      title: "Card types",
+      summary: "Tell Pokémon, Trainers and Energy apart.",
+      sections: [
+        {
+          heading: "Three kinds",
+          body: ["Every card in your deck is a Pokémon, a Trainer or an Energy."],
+          bullets: [
+            "Pokémon: Basic, Stage 1 and Stage 2. Higher stages evolve from lower ones.",
+            "Trainer: Items, Supporters, Pokémon Tools and Stadiums.",
+            "Energy: pays the cost of attacks.",
+          ],
+        },
+      ],
+    },
+    {
+      slug: "turn-structure",
+      title: "The turn",
+      summary: "Know what you may do each turn.",
+      sections: [
+        {
+          heading: "In order",
+          body: ["Draw a card, then take any of these actions, then attack."],
+          bullets: [
+            "Bench any number of Basic Pokémon.",
+            "Evolve Pokémon (not on a Pokémon's first turn in play, and not on either player's first turn).",
+            "Attach one Energy card from your hand.",
+            "Play any number of Items, but only one Supporter and one Stadium.",
+            "Retreat your Active Pokémon once by paying its retreat cost.",
+          ],
+        },
+      ],
+      watchOut: ["Attacking ends your turn. The player who goes first cannot attack or play a Supporter on that first turn."],
+    },
+    {
+      slug: "attacking",
+      title: "Attacking and Knock Outs",
+      summary: "Work out damage, Weakness and Prize cards.",
+      sections: [
+        {
+          heading: "Damage",
+          body: [
+            "Pay the attack's Energy cost, name the attack, and put damage counters on the defender. A Pokémon is Knocked Out when its damage equals or exceeds its HP.",
+            "Weakness usually doubles damage from the matching type. Resistance subtracts damage.",
+            "When you Knock Out a Pokémon, take a Prize card. Bigger Pokémon (such as ex) give up more Prizes.",
+          ],
+        },
+      ],
+      watchOut: ["After a Knock Out, the owner promotes a Benched Pokémon to Active; with none left, they lose."],
+    },
+    {
+      slug: "special-conditions",
+      title: "Special Conditions",
+      summary: "Handle Asleep, Burned, Confused, Paralyzed and Poisoned.",
+      sections: [
+        {
+          heading: "Quick guide",
+          body: ["Special Conditions affect only the Active Pokémon and clear when it moves to the Bench."],
+          bullets: [
+            "Asleep: cannot attack or retreat; flip at checkup to wake.",
+            "Burned: damage at checkup; flip to heal.",
+            "Confused: flip to attack; tails means damage to itself.",
+            "Paralyzed: cannot attack or retreat until your next turn ends.",
+            "Poisoned: damage at every checkup.",
+          ],
+        },
+      ],
+    },
+    {
+      slug: "building-a-deck",
+      title: "Building your first deck",
+      summary: "Meet the deck rules the builder checks for you.",
+      sections: [
+        {
+          heading: "The rules",
+          body: [
+            "Decks have exactly 60 cards, at least one Basic Pokémon, and no more than four cards with the same name (Basic Energy excepted). Only one ACE SPEC card and one Radiant Pokémon are allowed.",
+            "Standard rotates by regulation mark, printed at the bottom of each card. The last rotation was April 10, 2026; the builder shows legality for the current mark set.",
+          ],
+        },
+      ],
+    },
+  ],
+};

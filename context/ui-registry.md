@@ -223,3 +223,6 @@ My decks uses a native link to request the current session after modal sign-in. 
 ### Account billing (`/account`)
 
 - The account screen displays the signed-in user’s mirrored tier and subscription status. A server form action creates a Paddle portal session and redirects to Paddle.
+
+### Learn to play (`app/learn/`, `content/learn/`)
+Server-rendered pages only, no new components: hub, game page (lessons, starter decks from the gallery, official links) and lesson page (sections, watch-out aside, prev/next). Content is typed in `content/learn/{mtg,pokemon}.ts`; `generateStaticParams` lists every game and lesson. No root `loading.tsx` (soft-404 rule).

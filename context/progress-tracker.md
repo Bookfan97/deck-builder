@@ -102,3 +102,8 @@ Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`a
 
 - `/privacy`, `/terms`, `/refund` added, linked in the footer and sitemap. Operator shown as "Decklint"; refunds 14 days.
 - **Open before merge:** contact method and governing law are placeholders in `components/legal-page.tsx`. Contact is planned through a dim feedback board (needs a dim project, a public key and a GitHub Packages token). The text has not had legal review.
+
+## Site name and link previews (2026-12-29)
+
+- Page titles, header and copy say "Decklint". Default Open Graph and Twitter tags plus a generated preview image (`app/opengraph-image.tsx`).
+- The policy pages use the new name in their titles.

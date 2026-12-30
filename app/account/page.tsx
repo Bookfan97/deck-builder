@@ -8,7 +8,7 @@ import { getEntitlement, grantsPaidAccess } from "@/lib/billing/entitlement";
 import { manageBilling } from "./actions";
 
 export const metadata: Metadata = {
-  title: "Account | Deck Builder",
+  title: "Account | Decklint",
   robots: { index: false },
 };
 

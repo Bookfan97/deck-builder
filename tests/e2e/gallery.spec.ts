@@ -80,7 +80,7 @@ test("copy CTA prefills the builder with the exact list (AC-3)", async ({
 test("header nav works at 320px (AC-9)", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/decks/gallery");
-  await expect(page.getByRole("link", { name: "Deck Builder home" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Decklint home" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Gallery" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Cards" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Build" })).toBeVisible();

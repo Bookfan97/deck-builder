@@ -7,7 +7,7 @@ import {
   OPERATOR,
 } from "@/components/legal-page";
 
-export const metadata: Metadata = { title: "Privacy Policy — Deck Builder" };
+export const metadata: Metadata = { title: "Privacy Policy — Decklint" };
 
 export default function PrivacyPage() {
   return (

@@ -5,7 +5,7 @@ import {
   LegalSection,
 } from "@/components/legal-page";
 
-export const metadata: Metadata = { title: "Refund Policy — Deck Builder" };
+export const metadata: Metadata = { title: "Refund Policy — Decklint" };
 
 export default function RefundPage() {
   return (

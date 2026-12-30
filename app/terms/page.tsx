@@ -8,7 +8,7 @@ import {
   OPERATOR,
 } from "@/components/legal-page";
 
-export const metadata: Metadata = { title: "Terms of Service — Deck Builder" };
+export const metadata: Metadata = { title: "Terms of Service — Decklint" };
 
 export default function TermsPage() {
   return (

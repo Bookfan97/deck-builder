@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import {
-  CONTACT_PLACEHOLDER,
-  GOVERNING_LAW_PLACEHOLDER,
+  ContactLine,
   LegalLink,
   LegalPage,
   LegalSection,
@@ -63,12 +62,11 @@ export default function TermsPage() {
           by law.
         </p>
       </LegalSection>
-      <LegalSection heading="Law and contact">
-        <p>These terms are governed by the law of {GOVERNING_LAW_PLACEHOLDER}.</p>
+      <LegalSection heading="Changes and contact">
         <p>
-          We will update the date above when these terms change. Contact:{" "}
-          {CONTACT_PLACEHOLDER}. See also our{" "}
-          <LegalLink href="/privacy">privacy policy</LegalLink>.
+          We will update the date above when these terms change. See also our{" "}
+          <LegalLink href="/privacy">privacy policy</LegalLink>. To contact us,{" "}
+          <ContactLine />
         </p>
       </LegalSection>
     </LegalPage>

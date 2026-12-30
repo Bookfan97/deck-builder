@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import {
-  CONTACT_PLACEHOLDER,
+  ContactLine,
   LegalLink,
   LegalPage,
   LegalSection,
@@ -79,7 +79,9 @@ export default function PrivacyPage() {
       </LegalSection>
       <LegalSection heading="Changes and contact">
         <p>We will update the date above when this policy changes.</p>
-        <p>Contact: {CONTACT_PLACEHOLDER}</p>
+        <p>
+          To contact us, <ContactLine />
+        </p>
       </LegalSection>
     </LegalPage>
   );

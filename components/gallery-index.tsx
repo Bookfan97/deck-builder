@@ -39,7 +39,7 @@ function DeckCard({
   const unavailable = price?.text === "Price unavailable";
   return (
     <article className="flex flex-col rounded-lg border p-4">
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
         <h2 className="text-base font-semibold">{deck.name}</h2>
         {price && (
           <span

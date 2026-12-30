@@ -352,7 +352,7 @@ export function DeckBuilder({
             }
             aria-autocomplete="list"
             placeholder="Search cards…"
-            className="flex-1 rounded-md border px-3 py-2 text-base sm:text-sm"
+            className="w-full rounded-md border px-3 py-2 text-base sm:w-auto sm:flex-1 sm:text-sm"
           />
           <select
             value={game}
@@ -365,7 +365,7 @@ export function DeckBuilder({
               if (query.trim()) setSearching(true);
             }}
             aria-label="Game"
-            className="rounded-md border px-2 py-2 text-sm"
+            className="flex-1 rounded-md border px-2 py-2 text-base sm:flex-none sm:text-sm"
           >
             <option value="mtg">Magic</option>
             <option value="pokemon">Pokémon</option>
@@ -378,7 +378,7 @@ export function DeckBuilder({
                 setAddAlert(null);
               }}
               aria-label="Format"
-              className="rounded-md border px-2 py-2 text-sm"
+              className="flex-1 rounded-md border px-2 py-2 text-base sm:flex-none sm:text-sm"
             >
               {MTG_FORMATS.map((f) => (
                 <option key={f} value={f}>

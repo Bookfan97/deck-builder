@@ -44,7 +44,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       >
         Skip to main content
       </a>
-      <header className="flex flex-wrap items-center justify-between gap-3 p-4 print:hidden">
+      <header className="border-b print:hidden">
+        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Link
             href="/"
@@ -94,10 +95,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             )}
           </nav>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex w-full flex-wrap items-center justify-end gap-2 lg:w-auto">
           <SiteSearch />
           <AuthButtonSlot />
           <ThemeToggle />
+        </div>
         </div>
       </header>
       <main id="main" tabIndex={-1} className="flex-1 outline-none">

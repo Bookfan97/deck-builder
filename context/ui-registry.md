@@ -237,3 +237,8 @@ Server-rendered pages plus one client component, `components/lesson-quiz.tsx` (f
 
 - `LegalPage` / `LegalSection` / `LegalLink`: text-page shell (`mx-auto max-w-3xl px-4 py-8`) used by `/privacy`, `/terms`, `/refund`.
 - Footer links wrap with `flex flex-wrap justify-center gap-x-4`.
+
+### Layout cleanup (2026-12-29)
+- Header: bordered bar, inner `max-w-5xl px-4` matching page content; one row at `lg`, otherwise nav then search/account. Header controls are `h-9`.
+- Filter panels: `fieldset` grid with labels stacked above `h-9 w-full` controls (`app/cards/page.tsx`).
+- Card rows with a title and price stack below `sm` (`components/gallery-index.tsx`).

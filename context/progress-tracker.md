@@ -107,3 +107,7 @@ Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`a
 
 - Page titles, header and copy say "Decklint". Default Open Graph and Twitter tags plus a generated preview image (`app/opengraph-image.tsx`).
 - The policy pages use the new name in their titles.
+
+## UI layout cleanup (2026-12-29)
+- Tidied header, card filters, builder search controls and gallery card headings. Type-check, lint and 416 tests pass; 2 live card-API tests could not reach the network. Playwright e2e and `next build` not run.
+- `.claude/launch.json` starts the dev server with `--webpack`, which renders without Tailwind styles (only the Turbopack Tailwind loader is installed).

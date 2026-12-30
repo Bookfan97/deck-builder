@@ -243,7 +243,7 @@ export default async function CardsPage({
           name="game"
           defaultValue={game}
           aria-label="Game"
-          className="rounded-md border px-2 py-2 text-sm"
+          className="flex-1 rounded-md border px-2 py-2 text-base sm:flex-none sm:text-sm"
         >
           <option value="mtg">Magic: The Gathering</option>
           <option value="pokemon">Pokémon</option>
@@ -256,26 +256,13 @@ export default async function CardsPage({
         </button>
 
         {game === "mtg" && (
-          <div className="flex w-full flex-wrap items-end gap-3 rounded-lg border p-3">
-            <span className="text-sm font-medium text-muted-foreground">
-              Filters
-            </span>
-            <span className="flex items-center gap-1">
+          <fieldset className="grid w-full min-w-0 grid-cols-2 items-end gap-3 rounded-lg border p-3 sm:grid-cols-3 lg:grid-cols-5">
+            <legend className="sr-only">Filters</legend>
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex items-center justify-between gap-2">
               <label htmlFor="f-type" className="text-sm">
                 Type
               </label>
-              <select
-                id="f-type"
-                name="type"
-                defaultValue={facets.type ?? ""}
-                className="rounded-md border px-2 py-1 text-base sm:text-sm"
-              >
-                {TYPE_OPTIONS.map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                ))}
-              </select>
               <label className="flex items-center gap-1 text-sm">
                 <input
                   type="checkbox"
@@ -286,8 +273,21 @@ export default async function CardsPage({
                 />
                 Exclude
               </label>
-            </span>
-            <span className="flex items-center gap-1">
+              </div>
+              <select
+                id="f-type"
+                name="type"
+                defaultValue={facets.type ?? ""}
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
+              >
+                {TYPE_OPTIONS.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
               <label htmlFor="f-ci" className="text-sm">
                 Color identity
               </label>
@@ -295,7 +295,7 @@ export default async function CardsPage({
                 id="f-ci"
                 name="ci"
                 defaultValue={facets.ci ?? ""}
-                className="rounded-md border px-2 py-1 text-base sm:text-sm"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
               >
                 {CI_OPTIONS.map(([v, l]) => (
                   <option key={v} value={v}>
@@ -303,8 +303,8 @@ export default async function CardsPage({
                   </option>
                 ))}
               </select>
-            </span>
-            <span className="flex items-center gap-1">
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
               <label htmlFor="f-set" className="text-sm">
                 Set
               </label>
@@ -315,10 +315,10 @@ export default async function CardsPage({
                 defaultValue={facets.set ?? ""}
                 placeholder="code, e.g. khm"
                 aria-label="Set code"
-                className="w-28 rounded-md border px-2 py-1 text-base sm:text-sm"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
               />
-            </span>
-            <span className="flex items-center gap-1">
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
               <label htmlFor="f-rarity" className="text-sm">
                 Rarity
               </label>
@@ -326,7 +326,7 @@ export default async function CardsPage({
                 id="f-rarity"
                 name="rarity"
                 defaultValue={facets.rarity ?? ""}
-                className="rounded-md border px-2 py-1 text-base sm:text-sm"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
               >
                 {RARITY_OPTIONS.map(([v, l]) => (
                   <option key={v} value={v}>
@@ -334,11 +334,12 @@ export default async function CardsPage({
                   </option>
                 ))}
               </select>
-            </span>
-            <span className="flex items-center gap-1">
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
               <label htmlFor="f-usd-min" className="text-sm">
                 USD
               </label>
+              <div className="flex items-center gap-1">
               <input
                 id="f-usd-min"
                 type="number"
@@ -348,7 +349,7 @@ export default async function CardsPage({
                 defaultValue={facets.usdMin ?? ""}
                 placeholder="min"
                 aria-label="Minimum price USD"
-                className="w-20 rounded-md border px-2 py-1 text-base sm:text-sm"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
               />
               <span
                 aria-hidden="true"
@@ -365,19 +366,18 @@ export default async function CardsPage({
                 defaultValue={facets.usdMax ?? ""}
                 placeholder="max"
                 aria-label="Maximum price USD"
-                className="w-20 rounded-md border px-2 py-1 text-base sm:text-sm"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
               />
-            </span>
-          </div>
+              </div>
+            </div>
+          </fieldset>
         )}
 
         {game === "pokemon" && (
-          <div className="flex w-full flex-wrap items-end gap-3 rounded-lg border p-3">
+          <fieldset className="grid w-full min-w-0 grid-cols-2 items-end gap-3 rounded-lg border p-3 sm:grid-cols-3 lg:grid-cols-5">
             {/* Price omitted on purpose — see lib/api/tcgdex-query.ts. */}
-            <span className="text-sm font-medium text-muted-foreground">
-              Filters
-            </span>
-            <span className="flex items-center gap-1">
+            <legend className="sr-only">Filters</legend>
+            <div className="flex min-w-0 flex-col gap-1">
               <label htmlFor="f-set" className="text-sm">
                 Set
               </label>
@@ -388,10 +388,10 @@ export default async function CardsPage({
                 defaultValue={pf?.set ?? ""}
                 placeholder="id, e.g. sv06"
                 aria-label="Set code"
-                className="w-28 rounded-md border px-2 py-1 text-base sm:text-sm"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
               />
-            </span>
-            <span className="flex items-center gap-1">
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
               <label htmlFor="f-rarity" className="text-sm">
                 Rarity
               </label>
@@ -399,7 +399,7 @@ export default async function CardsPage({
                 id="f-rarity"
                 name="rarity"
                 defaultValue={pf?.rarity ?? ""}
-                className="rounded-md border px-2 py-1 text-base sm:text-sm"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
               >
                 {POKEMON_RARITY_OPTIONS.map(([v, l]) => (
                   <option key={v} value={v}>
@@ -407,11 +407,12 @@ export default async function CardsPage({
                   </option>
                 ))}
               </select>
-            </span>
-            <span className="flex items-center gap-1">
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
               <label htmlFor="f-hp-min" className="text-sm">
                 HP
               </label>
+              <div className="flex items-center gap-1">
               <input
                 id="f-hp-min"
                 type="number"
@@ -420,7 +421,7 @@ export default async function CardsPage({
                 defaultValue={pf?.hpMin ?? ""}
                 placeholder="min"
                 aria-label="Minimum HP"
-                className="w-20 rounded-md border px-2 py-1 text-base sm:text-sm"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
               />
               <span
                 aria-hidden="true"
@@ -436,10 +437,11 @@ export default async function CardsPage({
                 defaultValue={pf?.hpMax ?? ""}
                 placeholder="max"
                 aria-label="Maximum HP"
-                className="w-20 rounded-md border px-2 py-1 text-base sm:text-sm"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
               />
-            </span>
-          </div>
+              </div>
+            </div>
+          </fieldset>
         )}
       </form>
 

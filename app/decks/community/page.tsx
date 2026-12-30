@@ -135,15 +135,15 @@ export default async function CommunityPage({
           <EmptyState message="No community decks yet — build one and publish it from its deck page." />
           <Link
             href="/decks/new"
-            className="mt-4 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+            className="mt-4 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/80"
           >
-            Build a Deck
+            Build a deck
           </Link>
         </div>
       ) : (
         <>
           <div className="mb-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <span className="flex gap-2" aria-label="Filter by game">
+            <span className="flex gap-2" role="group" aria-label="Filter by game">
               {[
                 { v: "all", l: "All games" },
                 { v: "mtg", l: "Magic" },
@@ -156,7 +156,7 @@ export default async function CommunityPage({
                     format,
                     q,
                   })}
-                  aria-current={(game ?? "all") === o.v ? "page" : undefined}
+                  aria-current={(game ?? "all") === o.v ? "true" : undefined}
                   className={
                     (game ?? "all") === o.v
                       ? "font-medium text-foreground underline underline-offset-4"
@@ -167,7 +167,7 @@ export default async function CommunityPage({
                 </Link>
               ))}
             </span>
-            <span className="flex gap-2" aria-label="Filter by format">
+            <span className="flex gap-2" role="group" aria-label="Filter by format">
               {[
                 { v: "all", l: "All formats" },
                 { v: "standard", l: "Standard" },
@@ -179,7 +179,7 @@ export default async function CommunityPage({
                     format: o.v,
                     q,
                   })}
-                  aria-current={(format ?? "all") === o.v ? "page" : undefined}
+                  aria-current={(format ?? "all") === o.v ? "true" : undefined}
                   className={
                     (format ?? "all") === o.v
                       ? "font-medium text-foreground underline underline-offset-4"
@@ -310,7 +310,7 @@ function CommunityCard({
       </div>
       <Link
         href={`/decks/new?copy=${encodeURIComponent(deck.id)}`}
-        className="mt-4 inline-flex w-fit rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground"
+        className="mt-4 inline-flex w-fit rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/80"
       >
         Open a copy in the builder
       </Link>

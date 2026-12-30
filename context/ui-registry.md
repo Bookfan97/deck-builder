@@ -14,6 +14,10 @@ Living document. Updated after every component is built. Read before building an
 
 ## Components
 
+### Page metadata (DEF-6777)
+
+The root layout supplies self-referencing canonicals through the shared site origin. Card and deck metadata inherit the canonical. This change introduces no visible UI components.
+
 ### Card result tile (inline in `app/cards/page.tsx`)
 
 - Link-wrapped tile: `rounded-lg border p-2 hover:bg-muted`
@@ -28,14 +32,14 @@ Living document. Updated after every component is built. Read before building an
 - Builder search is an **ARIA combobox** (NDA-392): input `role="combobox"` (overrides implicit searchbox), `aria-expanded` / `aria-controls="card-search-listbox"` / `aria-activedescendant` / `aria-autocomplete="list"`; results in `role="listbox"` (`aria-label="Card search results"`) > `role="option"` `id="card-option-<i>"` with accessible name from visible content + clipped `add to deck` hint (no aria-label — Label in Name); arrows wrap, Enter commits highlight-or-first, Escape clears the query; `activeIndex` resets only in handlers (never an effect)
 - One persistent `role="status"` region cycles `Searching…` → `N cards found.` → `No cards found.` (errors keep `role="alert"` via `ErrorState`)
 - Deck pane: `rounded-lg border` card with `border-b px-4 py-3` header (`aria-live` count) and `divide-y` list
-- Deck row controls: `rounded border px-2 py-0.5 text-sm hover:bg-muted` for −/+
+- Deck row controls: `rounded border px-3 py-1.5 text-sm hover:bg-muted active:translate-y-px` for −/+
 - Debounced search (300ms) with AbortController; state resets happen in the change handler, never in the effect (react-hooks/set-state-in-effect)
 
 ### Deck analysis block (inside deck pane, `lib/analysis/`)
 
 - Rendered between the validation issues and the card list, `space-y-3 border-b px-4 py-3`
 - Section heading: `text-xs font-medium text-muted-foreground` ("Mana curve" / "Balance") — element level via the `headingLevel` prop (h2 on the deck view under its h1, h3 in the builder under its h2; NDA-390)
-- Curve: `flex h-20 items-end gap-1` columns, bar `w-full rounded-t-sm bg-primary` with % height, counts `text-[10px] tabular-nums`
+- Curve: `flex h-20 items-end gap-1` columns, bar `w-full rounded-t-sm bg-primary` with % height, counts `text-xs tabular-nums`
 - Balance rows: `flex items-center gap-2 text-xs`, label `w-24 shrink-0 truncate`, track `h-2 flex-1 overflow-hidden rounded-full bg-muted`, fill `bg-muted-foreground`, count `w-6 shrink-0 text-right tabular-nums`
 
 ### Synergy suggestions (in `components/deck-builder.tsx`, logic in `lib/suggestions/`)
@@ -123,7 +127,7 @@ Living document. Updated after every component is built. Read before building an
 - Publish row on the deck view (owner area, next to Edit): outline "Publish to community" → success `text-success` "Published ✓" + Unpublish; validation failing → `text-muted-foreground` "Fix validation to publish" (disabled semantics, no button); signed out + edit link → "Sign in to publish" (Clerk modal). Delete is a two-step armed confirm (NDA-391): idle `Delete` button arms a `role="group"` "Confirm deck deletion" strip (destructive-styled question + `Cancel` + `Confirm delete` submit); the destructive submit exists only while armed, so canceling submits nothing — native `confirm()` is gone
 - `?pub=` status messages render as `role="status"` paragraphs (`text-success` / `text-destructive`), same pattern as `?claim=`
 - Directory cards: Showcase shape minus blurb — name + price (`text-sm tabular-nums`, muted when "Price unavailable"), badges row including a `tabular-nums` count chip, CTA `mt-4 inline-flex w-fit rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground` → `/decks/new?copy=<id>`
-- Filters are plain Links (`aria-current="page"` on the active one, `underline underline-offset-4` active style), never buttons: they must compose with `?page=`
+- Filters are plain Links (`aria-current="true"` on the active one, `underline underline-offset-4` active style), never buttons: they must compose with `?page=`
 - Directory pagination (NDA-391): `countPublishedDecks()` supplies the true total (a first-page length silently capped at 24); nav is `aria-label="Community pages"` — `Previous` / `Page X of Y · N decks` / `Next`, filter-preserving hrefs with `page` omitted at 1, hidden on a single page; out-of-range `?page=` falls back to page 1 **and the counter reports page 1** (`fellBack` captured before the list reassignment)
 - Publish UI renders only when `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is set (env-gated dormancy, same as the claim flow)
 
@@ -225,15 +229,29 @@ My decks uses a native link to request the current session after modal sign-in. 
 - The account screen displays the signed-in user’s mirrored tier and subscription status. A server form action creates a Paddle portal session and redirects to Paddle.
 
 ### Learn to play (`app/learn/`, `content/learn/`)
-Server-rendered pages only, no new components: hub, game page (lessons, starter decks from the gallery, official links) and lesson page (sections, watch-out aside, prev/next). Content is typed in `content/learn/{mtg,pokemon}.ts`; `generateStaticParams` lists every game and lesson. No root `loading.tsx` (soft-404 rule).
-
-### Learn to play (`app/learn/`, `content/learn/`)
-Server-rendered pages only, no new components: hub, game page (lessons, starter decks from the gallery, official links) lesson page (sections, watch-out aside, prev/next) and glossary page (`/learn/[game]/glossary`, definition list, print-friendly). Content is typed in `content/learn/{mtg,pokemon}.ts`; `generateStaticParams` lists every game and lesson. No root `loading.tsx` (soft-404 rule).
-
-### Learn to play (`app/learn/`, `content/learn/`)
 Server-rendered pages plus one client component, `components/lesson-quiz.tsx` (fieldset of radios, `text-success`/`text-destructive` feedback in an aria-live status, hidden in print, no storage): hub, game page (lessons, starter decks from the gallery, official links) lesson page (sections, watch-out aside, prev/next) and glossary page (`/learn/[game]/glossary`, definition list, print-friendly). Content is typed in `content/learn/{mtg,pokemon}.ts`; `generateStaticParams` lists every game and lesson. No root `loading.tsx` (soft-404 rule).
 
 ## LegalPage (`components/legal-page.tsx`)
 
 - `LegalPage` / `LegalSection` / `LegalLink`: text-page shell (`mx-auto max-w-3xl px-4 py-8`) used by `/privacy`, `/terms`, `/refund`.
 - Footer links wrap with `flex flex-wrap justify-center gap-x-4`.
+
+### Layout cleanup (2026-12-29)
+- Header: bordered bar, inner `max-w-5xl px-4` matching page content; one row at `lg`, otherwise nav then search/account. Header controls are `h-9`.
+- Filter panels: `fieldset` grid with labels stacked above `h-9 w-full` controls (`app/cards/page.tsx`).
+- Card rows with a title and price stack below `sm` (`components/gallery-index.tsx`).
+
+### Audit fixes (2026-12-30)
+- Hover promotion convention: any 12px meta text (`text-muted-foreground` subtitle, `text-destructive` legality flag) sitting on a row/tile with `hover:bg-muted` must carry `group-hover:text-foreground`, and the container must have `group`. Applied to `components/legality-flag.tsx` and the catalog tile (`app/cards/page.tsx`); builder rows already promoted their subtitle — the flag now matches.
+- Shared `Skeleton` always pairs `animate-pulse` with `motion-reduce:animate-none` (`components/ui/skeleton.tsx`).
+- `/pricing` config failures show visitor copy ("Pricing isn't available right now — check back soon."); env details go to server logs only.
+- `a` is in the `--control-border` element rule (`app/globals.css`): any border-bearing link (catalog tiles, link-styled buttons) renders its boundary at ≥3:1.
+- Primary CTAs use the house `hover:bg-primary/80` (or the `Button` primitive via `asChild`, as on card detail's Buy) — hand-rolled primaries without hover are a convention violation.
+- Legality flag wraps; it never `truncate`s (phone-width reason text must stay readable).
+- Money, dates and list plurals go through `Intl` (`lib/pricing/index.ts`) — no hand-rolled `$`/month arrays/`=== 1 ? "s"`.
+- Filter link groups are `role="group"` + `aria-label`; the current filter uses `aria-current="true"` (not `"page"` — filters aren't pages).
+- Empty/error copy always names a next step, and instructions inside it carry the affordance (e.g. `EmptyState` children can hold a `<Link>`)
+- `ErrorState` takes `announcement` (`alert` default, `status` for static notices); forms validate with `required` on the input, never by `disabled`-ing an sr-only submit
+- Header nav current-route cue lives in `components/nav-links.tsx` (exact-match `aria-current="page"` + rest underline)
+- A `loading.tsx` may never sit above a `notFound()`-bearing route (AGENTS.md): use in-page `Suspense` + `connection()` — `/cards`' results stream behind `ResultsSkeleton`; `tests/e2e/notfound.spec.ts` guards card-detail 404s
+- Personal deck list caps at `DECK_LIST_LIMIT` (50) with a "most recent" note (`lib/decks.ts`).

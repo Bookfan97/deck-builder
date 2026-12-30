@@ -1,20 +1,25 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { auth } from "@clerk/nextjs/server";
-import { EmptyState } from "@/components/ui/feedback";
+import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
-import { listDecksByOwner } from "@/lib/decks";
+import { listDecksByOwner, DECK_LIST_LIMIT } from "@/lib/decks";
 
 type SearchParams = Promise<{ claim?: string; q?: string }>;
+
+export const metadata: Metadata = {
+  title: "My decks — Decklint",
+};
 
 // auth() is request-bound; without Clerk keys this page shows a setup hint
 // instead (middleware only guards the route when keys exist).
 export const instant = false;
 
 const CLAIM_MESSAGES: Record<string, { text: string; bad?: boolean }> = {
-  ok: { text: "Saved to your decks ✓" },
-  error: { text: "This deck couldn't be claimed — invalid link or owned by another account.", bad: true },
+  ok: { text: "Saved to your decks" },
+  error: { text: "This deck couldn't be claimed — open a fresh share link, or sign in to the account that owns the deck.", bad: true },
   signin: { text: "Sign in first, then claim this deck.", bad: true },
 };
 
@@ -119,42 +124,69 @@ export default async function MyDecksPage({
 }
 
 async function DecksList({ userId, q }: { userId: string; q?: string }) {
-  const myDecks = await listDecksByOwner(userId, q);
+  let myDecks;
+  try {
+    myDecks = await listDecksByOwner(userId, q);
+  } catch (error) {
+    // Fall to an in-page state, not the root boundary (NDA-389).
+    console.error("decks: listDecksByOwner failed", error);
+    return (
+      <ErrorState message="Couldn't load your decks — refresh the page to try again." />
+    );
+  }
   if (myDecks.length === 0) {
     return (
       <EmptyState
         message={
-          q
-            ? `No decks match “${q}”.`
-            : "You haven't saved a deck to your account yet. Build one, save it, then use “Save to my decks” on its share page."
+          q ? `No decks match “${q}”.` : "You haven't saved a deck to your account yet. "
         }
-      />
+      >
+        {!q && (
+          <>
+            <Link
+              href="/decks/new"
+              className="text-primary underline underline-offset-4"
+            >
+              Build one
+            </Link>
+            , save it, then use “Save to my decks” on its share page.
+          </>
+        )}
+      </EmptyState>
     );
   }
   return (
-    <ul className="divide-y rounded-lg border">
-      {myDecks.map((deck) => (
-        <li key={deck.id} className="flex items-center justify-between gap-3 px-4 py-3">
-          <span className="min-w-0">
-            <Link
-              href={`/decks/${deck.id}?edit=${deck.editToken}`}
-              className="block truncate text-sm font-medium hover:underline"
-            >
-              {deck.name}
-            </Link>
-            <span className="block truncate text-xs text-muted-foreground">
-              {deck.cardCount} cards · {deck.game === "mtg" ? "Magic" : "Pokémon"} ·{" "}
-              {deck.format.charAt(0).toUpperCase() + deck.format.slice(1)}
+    <>
+      <ul className="divide-y rounded-lg border">
+        {myDecks.map((deck) => (
+          <li key={deck.id} className="flex items-center justify-between gap-3 px-4 py-3">
+            <span className="min-w-0">
+              <Link
+                href={`/decks/${deck.id}?edit=${deck.editToken}`}
+                className="block truncate text-sm font-medium hover:underline"
+              >
+                {deck.name}
+              </Link>
+              <span className="block truncate text-xs text-muted-foreground">
+                {deck.cardCount} cards · {deck.game === "mtg" ? "Magic" : "Pokémon"} ·{" "}
+                {deck.format.charAt(0).toUpperCase() + deck.format.slice(1)}
+              </span>
             </span>
-          </span>
-          <Link
-            href={`/decks/${deck.id}`}
-            className="shrink-0 text-xs text-primary underline-offset-4 hover:underline"
-          >
-            Share view
-          </Link>
-        </li>
-      ))}
-    </ul>
+            <Link
+              href={`/decks/${deck.id}`}
+              className="shrink-0 text-xs text-primary underline-offset-4 hover:underline"
+            >
+              Share view
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {myDecks.length >= DECK_LIST_LIMIT && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Showing your {DECK_LIST_LIMIT} most recent decks — use search to find
+          others.
+        </p>
+      )}
+    </>
   );
 }

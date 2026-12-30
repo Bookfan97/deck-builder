@@ -17,8 +17,8 @@ export function LegalityFlag({
   if (!issue) return null;
   return (
     <span
-      className={`mt-0.5 block truncate text-xs ${
-        promote ? "text-foreground" : "text-destructive"
+      className={`mt-0.5 block text-xs leading-[1.4] ${
+        promote ? "text-foreground" : "text-destructive group-hover:text-foreground"
       }`}
       title={issue.message}
     >

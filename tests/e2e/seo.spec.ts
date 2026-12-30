@@ -9,7 +9,7 @@ test("SEO: card detail metadata, robots.txt, and sitemap.xml", async ({
     .getByRole("link", { name: /Sol Ring/ })
     .first()
     .click({ timeout: 10_000 });
-  await expect(page).toHaveTitle(/Sol Ring — Deck Builder/);
+  await expect(page).toHaveTitle(/Sol Ring — Decklint/);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
     /Sol Ring/,

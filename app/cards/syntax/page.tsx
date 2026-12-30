@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Query syntax — Deck Builder",
+  title: "Query syntax — Decklint",
   description:
     "Exactly what card search accepts: facet tokens for Magic and Pokémon, URL parameters for deep links, and how filter persistence works.",
 };

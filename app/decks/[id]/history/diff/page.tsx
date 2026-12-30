@@ -210,7 +210,8 @@ export default async function DeckDiffPage({
           </form>
           {missing && (
             <p role="status" className="text-destructive mb-4 text-sm">
-              That version no longer exists.
+              That version no longer exists. Choose another version above, or
+              go back to history.
             </p>
           )}
           {diff && <DiffBody diff={diff} />}

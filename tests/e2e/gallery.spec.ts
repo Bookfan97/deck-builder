@@ -11,9 +11,9 @@ test("gallery renders showcase cards with metadata and JSON LD (AC-1)", async ({
     page.getByRole("heading", { name: "Pre-built decks", level: 1 }),
   ).toBeVisible();
 
-  // Six curated decks (3 Magic, 3 Pokémon) as Showcase articles with the copy CTA
+  // Nine curated decks (4 Magic, 5 Pokémon) as Showcase articles with the copy CTA
   const articles = page.locator("article");
-  await expect(articles).toHaveCount(6);
+  await expect(articles).toHaveCount(9);
   await expect(
     page.getByRole("link", { name: "Open a copy in the builder" }).first(),
   ).toBeVisible();
@@ -23,7 +23,7 @@ test("gallery renders showcase cards with metadata and JSON LD (AC-1)", async ({
   await expect(jsonLd).toHaveCount(1);
   const parsed = JSON.parse((await jsonLd.textContent()) ?? "{}");
   expect(parsed["@type"]).toBe("ItemList");
-  expect(parsed.itemListElement).toHaveLength(6);
+  expect(parsed.itemListElement).toHaveLength(9);
 
   // Sitemap entry
   const sitemap = await page.request.get("/sitemap.xml");
@@ -35,17 +35,17 @@ test("game filter narrows without reload (AC-2)", async ({ page }) => {
 
   // Both games now have decks, so no filter empties the list in E2E —
   // the empty line itself is covered by tests/gallery-index.test.ts.
-  await expect(page.locator("article")).toHaveCount(6);
+  await expect(page.locator("article")).toHaveCount(9);
 
   await page.getByRole("button", { name: "Pokémon" }).click();
-  await expect(page.locator("article")).toHaveCount(3);
+  await expect(page.locator("article")).toHaveCount(5);
   await expect(page.getByText("No decks match this filter.")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Magic" }).click();
-  await expect(page.locator("article")).toHaveCount(3);
+  await expect(page.locator("article")).toHaveCount(4);
 
   await page.getByRole("button", { name: "All" }).click();
-  await expect(page.locator("article")).toHaveCount(6);
+  await expect(page.locator("article")).toHaveCount(9);
 });
 
 test("unknown gallery slug redirects to the gallery (AC-3)", async ({
@@ -80,7 +80,7 @@ test("copy CTA prefills the builder with the exact list (AC-3)", async ({
 test("header nav works at 320px (AC-9)", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/decks/gallery");
-  await expect(page.getByRole("link", { name: "Deck Builder home" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Decklint home" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Gallery" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Cards" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Build" })).toBeVisible();
@@ -111,7 +111,7 @@ test("deck view shows the price total and as-of line (AC-5)", async ({ page }) =
   // As-of line always renders; total is either a price or the honest fallback
   await expect(page.getByText(/Prices as of [A-Z][a-z]+ \d+, \d{4}/)).toBeVisible();
   await expect(
-    page.getByText(/≈ \$\d+\.\d{2}|Price unavailable/),
+    page.getByText(/≈ \$[\d,]+\.\d{2}|Price unavailable/),
   ).toBeVisible();
   // Per-card price cell exists (price or the muted unavailable dash)
   await expect(page.getByText("×1")).toBeVisible();
@@ -154,7 +154,7 @@ test("gallery cards show a price estimate under the partial rules (AC-7)", async
   expect(count).toBeGreaterThan(0);
   for (let i = 0; i < count; i++) {
     const text = (await cards.nth(i).textContent()) ?? "";
-    expect(text).toMatch(/≈ \$[\d.]+|Price unavailable/);
+    expect(text).toMatch(/≈ \$[\d,]+\.\d{2}|Price unavailable/);
   }
   await expect(page.getByText(/Prices as of [A-Z][a-z]+ \d+, \d{4}/)).toBeVisible();
 });

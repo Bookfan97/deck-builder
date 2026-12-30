@@ -150,7 +150,7 @@ export default async function DeckPage({
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8">
       <div className="mb-6 flex items-baseline justify-between gap-4">
-        <h1 className="truncate text-2xl font-semibold" title={deck.name}>
+        <h1 className="break-words text-2xl font-semibold" title={deck.name}>
           {deck.name}
         </h1>
         <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
@@ -202,9 +202,9 @@ export default async function DeckPage({
                 <div className="aspect-[5/7] w-8 shrink-0 rounded bg-muted" />
               )}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm">{card.name}</span>
+                <span className="block break-words text-sm">{card.name}</span>
                 {card.subtitle && (
-                  <span className="block truncate text-xs text-muted-foreground">
+                  <span className="block break-words text-xs text-muted-foreground">
                     {card.subtitle}
                   </span>
                 )}

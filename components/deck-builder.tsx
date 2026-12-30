@@ -45,15 +45,17 @@ function ResultRow({
   // suggestions keep their own add button.
   onAdd?: (card: SearchResult) => void;
 }) {
-  const cls = `flex w-full items-center gap-3 rounded-md border p-2 text-left hover:bg-muted${
+  const cls = `group flex w-full items-center gap-3 rounded-md border p-2 text-left hover:bg-muted${
     active ? " bg-muted" : ""
   }`;
-  // On the active (bg-muted) row the muted text would drop to 4.34:1 —
-  // promote it to foreground there (measured pair, same as UX-10).
+  // On a muted bg (active or hover) the muted text drops to 4.34:1 —
+  // promote it to foreground (measured pair, same as UX-10).
   const sub = active
-    ? "block truncate text-xs text-foreground"
-    : "block truncate text-xs text-muted-foreground";
-  const plus = active ? "text-foreground" : "text-muted-foreground";
+    ? "block text-xs text-foreground"
+    : "block text-xs text-muted-foreground group-hover:text-foreground";
+  const plus = active
+    ? "text-foreground"
+    : "text-muted-foreground group-hover:text-foreground";
   const inner = (
     <>
       {card.image ? (
@@ -70,7 +72,7 @@ function ResultRow({
         <div className="aspect-[5/7] w-10 shrink-0 rounded bg-muted" />
       )}
       <span className="min-w-0">
-        <span className="block truncate text-sm font-medium">{card.name}</span>
+        <span className="block break-words text-sm font-medium">{card.name}</span>
         <span className={sub}>{card.subtitle}</span>
         <LegalityFlag issue={flag} promote={active} />
       </span>
@@ -265,7 +267,7 @@ export function DeckBuilder({
     if (keywords.length === 0) {
       // Never a silent no-op (NDA-391): say why nothing happened.
       setSuggestNotice(
-        "No card text to search on — suggestions need cards with rules text.",
+        "None of your cards mention the mechanics suggestions search for (flying, draw, sacrifice…).",
       );
       return;
     }
@@ -350,7 +352,7 @@ export function DeckBuilder({
             }
             aria-autocomplete="list"
             placeholder="Search cards…"
-            className="flex-1 rounded-md border px-3 py-2 text-base sm:text-sm"
+            className="w-full rounded-md border px-3 py-2 text-base sm:w-auto sm:flex-1 sm:text-sm"
           />
           <select
             value={game}
@@ -363,7 +365,7 @@ export function DeckBuilder({
               if (query.trim()) setSearching(true);
             }}
             aria-label="Game"
-            className="rounded-md border px-2 py-2 text-sm"
+            className="flex-1 rounded-md border px-2 py-2 text-base sm:flex-none sm:text-sm"
           >
             <option value="mtg">Magic</option>
             <option value="pokemon">Pokémon</option>
@@ -376,7 +378,7 @@ export function DeckBuilder({
                 setAddAlert(null);
               }}
               aria-label="Format"
-              className="rounded-md border px-2 py-2 text-sm"
+              className="flex-1 rounded-md border px-2 py-2 text-base sm:flex-none sm:text-sm"
             >
               {MTG_FORMATS.map((f) => (
                 <option key={f} value={f}>
@@ -389,7 +391,12 @@ export function DeckBuilder({
 
         <ImportDialog
           game={game}
-          onImport={(cards) => cards.forEach(addCard)}
+          onImport={(cards, g) => {
+            // Commit the detected game with the cards — a Pokémon list
+            // imported into the default Magic builder must not save as Magic.
+            setGame(g);
+            cards.forEach(addCard);
+          }}
         />
 
         {searchError && (
@@ -451,7 +458,7 @@ export function DeckBuilder({
               type="button"
               onClick={handleSuggest}
               disabled={suggesting}
-              className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50"
+              className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted active:translate-y-px disabled:opacity-50"
             >
               {suggesting ? "Finding…" : "Suggest synergy cards"}
             </button>
@@ -514,11 +521,16 @@ export function DeckBuilder({
                 maxLength={100}
                 className="min-w-0 flex-1 rounded-md border px-3 py-1.5 text-base sm:text-sm"
               />
+              {deckName.length >= 80 && (
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {deckName.length}/100
+                </span>
+              )}
               <button
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="shrink-0 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                className="shrink-0 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/80 active:translate-y-px disabled:opacity-50"
               >
                 {justSaved
                   ? "Saved ✓"
@@ -562,8 +574,8 @@ export function DeckBuilder({
                   className="flex items-center gap-3 px-4 py-2"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm">{entry.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <span className="block break-words text-sm">{entry.name}</span>
+                    <span className="block break-words text-xs text-muted-foreground">
                       {entry.subtitle}
                     </span>
                   </span>
@@ -577,7 +589,7 @@ export function DeckBuilder({
                     type="button"
                     onClick={() => removeCard(entry.id)}
                     aria-label={`Remove one ${entry.name}`}
-                    className="rounded border px-3 py-1.5 text-sm hover:bg-muted"
+                    className="rounded border px-3 py-1.5 text-sm hover:bg-muted active:translate-y-px"
                   >
                     −
                   </button>
@@ -585,7 +597,7 @@ export function DeckBuilder({
                     type="button"
                     onClick={() => addCard(entry)}
                     aria-label={`Add one ${entry.name}`}
-                    className="rounded border px-3 py-1.5 text-sm hover:bg-muted"
+                    className="rounded border px-3 py-1.5 text-sm hover:bg-muted active:translate-y-px"
                   >
                     +
                   </button>

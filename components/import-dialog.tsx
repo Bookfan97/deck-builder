@@ -24,12 +24,16 @@ export function ImportDialog({
   onImport,
 }: {
   game: Game;
-  onImport: (cards: NormalizedCard[]) => void;
+  /** The second argument is the game sniffed from the list itself. */
+  onImport: (cards: NormalizedCard[], game: Game) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [resolving, setResolving] = useState(false);
   const [resolveError, setResolveError] = useState<string | null>(null);
+  // Only transient (fetch) failures can succeed on retry; the client-side
+  // pre-check re-fails by definition, so its error renders without one.
+  const [resolveRetryable, setResolveRetryable] = useState(true);
   const [review, setReview] = useState<ReviewRow[] | null>(null);
 
   const parsed: ParseResult | null = useMemo(
@@ -39,8 +43,14 @@ export function ImportDialog({
 
   async function handleResolve() {
     if (!parsed || parsed.cards.length === 0) return;
+    if (parsed.cards.length > 200) {
+      setResolveError("Lists over 200 cards aren't supported — import in batches.");
+      setResolveRetryable(false);
+      return;
+    }
     setResolving(true);
     setResolveError(null);
+    setResolveRetryable(true);
     try {
       const res = await fetch("/api/resolve", {
         method: "POST",
@@ -81,15 +91,18 @@ export function ImportDialog({
 
   function handleImport() {
     if (!review) return;
+    // Cards were resolved as the sniffed game; tag and commit them with it
+    // so an import can't land in a deck of the wrong game.
+    const detected = parsed?.format ?? game;
     const cards: NormalizedCard[] = [];
     for (const row of review) {
       if (!row.card) continue;
-      const normalized = toResult(row.card, game);
+      const normalized = toResult(row.card, detected);
       if (row.foil) normalized.foil = true;
       for (let i = 0; i < row.count; i++) cards.push(normalized);
     }
     if (cards.length > 0) {
-      onImport(cards);
+      onImport(cards, detected);
       reset();
       setOpen(false);
     }
@@ -155,7 +168,7 @@ export function ImportDialog({
                 type="button"
                 onClick={handleResolve}
                 disabled={resolving || parsed.cards.length === 0}
-                className="mt-3 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                className="mt-3 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/80 active:translate-y-px disabled:opacity-50"
               >
                 {resolving ? "Finding cards…" : "Find cards"}
               </button>
@@ -174,7 +187,7 @@ export function ImportDialog({
             <ErrorState
               message={resolveError}
               className="mt-2"
-              onRetry={handleResolve}
+              onRetry={resolveRetryable ? handleResolve : undefined}
             />
           )}
 
@@ -203,14 +216,14 @@ export function ImportDialog({
                   type="button"
                   onClick={handleImport}
                   disabled={matchedCount === 0}
-                  className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                  className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/80 active:translate-y-px disabled:opacity-50"
                 >
                   Import {matchedCount} card{matchedCount === 1 ? "" : "s"}
                 </button>
                 <button
                   type="button"
                   onClick={reset}
-                  className="rounded-md border px-4 py-2 text-sm hover:bg-muted"
+                  className="rounded-md border px-4 py-2 text-sm hover:bg-muted active:translate-y-px"
                 >
                   Start over
                 </button>

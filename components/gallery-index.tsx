@@ -39,7 +39,7 @@ function DeckCard({
   const unavailable = price?.text === "Price unavailable";
   return (
     <article className="flex flex-col rounded-lg border p-4">
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
         <h2 className="text-base font-semibold">{deck.name}</h2>
         {price && (
           <span
@@ -57,7 +57,7 @@ function DeckCard({
       <p className="mt-3 flex-1 text-sm text-muted-foreground">{deck.blurb}</p>
       <Link
         href={`/decks/new?gallery=${encodeURIComponent(deck.slug)}`}
-        className="mt-4 inline-flex w-fit rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground"
+        className="mt-4 inline-flex w-fit rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/80 active:translate-y-px"
       >
         Open a copy in the builder
       </Link>
@@ -88,7 +88,7 @@ export function GalleryIndex({
             type="button"
             aria-pressed={filter === f.value}
             onClick={() => setFilter(f.value)}
-            className={`rounded-md border px-3 py-1.5 text-sm ${
+            className={`rounded-md border px-3 py-1.5 text-sm active:translate-y-px ${
               filter === f.value
                 ? "bg-primary text-primary-foreground"
                 : "hover:bg-muted"

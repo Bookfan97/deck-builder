@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SiteSearch } from "@/components/site-search";
+import { NavLinks } from "@/components/nav-links";
 import { ClerkGate, AuthButtonSlot } from "@/components/clerk-slots";
 import { billingConfig } from "@/lib/billing/checkout";
 import { siteUrl } from "@/lib/site-url";
@@ -55,44 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Decklint
           </Link>
           <nav aria-label="Main" className="flex gap-3 text-sm">
-            <Link
-              href="/decks/gallery"
-              className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            >
-              Gallery
-            </Link>
-            <Link
-              href="/learn"
-              className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            >
-              Learn
-            </Link>
-            <Link
-              href="/decks/community"
-              className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            >
-              Community
-            </Link>
-            <Link
-              href="/cards"
-              className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            >
-              Cards
-            </Link>
-            <Link
-              href="/decks/new"
-              className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            >
-              Build
-            </Link>
-            {billingConfig() && (
-              <Link
-                href="/collection"
-                className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                Collection
-              </Link>
-            )}
+            <NavLinks showCollection={Boolean(billingConfig())} />
           </nav>
         </div>
         <div className="flex w-full flex-wrap items-center justify-end gap-2 lg:w-auto">

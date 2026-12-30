@@ -141,7 +141,8 @@
   input,
   select,
   textarea,
-  button {
+  button,
+  a {
     border-color: var(--control-border);
   }
   body {

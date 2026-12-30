@@ -83,6 +83,7 @@ export function SiteSearch() {
         id="site-search-input"
         ref={inputRef}
         type="search"
+        required
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Search…"
@@ -90,7 +91,8 @@ export function SiteSearch() {
         className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm lg:w-40"
       />
       {/* sr-only + reveal-on-focus (skip-link pattern): a focusable control
-          must become visible when it takes focus (WCAG 2.4.7). */}
+          must become visible when it takes focus (WCAG 2.4.7). Empty submit
+          is caught by the input's `required` (native validation bubble). */}
       <button
         type="submit"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:border focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg"

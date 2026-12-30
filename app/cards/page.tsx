@@ -1,7 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FilterPersistence } from "@/components/filter-persistence";
 import { LegalityFlag } from "@/components/legality-flag";
 import { cardFormatIssue, type ValidationIssue } from "@/lib/validation";
@@ -141,80 +144,12 @@ export default async function CardsPage({
   const game = params.game === "pokemon" ? "pokemon" : "mtg";
   const facets = game === "mtg" ? parseMtgFacets(params) : { page: 1 };
   const pf = game === "pokemon" ? parsePokemonFacets(params) : null;
-  let page = facets.page;
   const anyFacet =
     game === "mtg"
       ? hasAnyFacet(facets)
       : pf !== null && hasAnyPokemonFacet(pf);
   // Facets alone search too — a filtered browse needs no typed term.
   const shouldSearch = Boolean(q) || anyFacet;
-
-  let results: SearchResult[] = [];
-  let error: string | null = null;
-  let total = 0;
-
-  if (shouldSearch) {
-    try {
-      if (game === "mtg") {
-        const query = buildScryfallQuery(q, facets);
-        const paged = await searchCardsPaged(query, page);
-        total = paged.total;
-        results = paged.cards.map((c) => ({
-          id: c.id,
-          name: c.name,
-          subtitle: c.type_line,
-          image: c.image_uris?.small,
-          flag: standardFlag(c),
-        }));
-      } else if (pf) {
-        const paged = await searchPokemonPaged(
-          buildTcgdexQuery(q, pf),
-          pf.page,
-        );
-        total = paged.total;
-        page = paged.page; // effective page after the out-of-range clamp
-        results = paged.cards.map((c) => {
-          const nc = toResult(c, "pokemon");
-          return { ...nc, flag: standardFlag(nc) };
-        });
-      }
-    } catch (err) {
-      // Never swallow silently (code-standards): context for the operator,
-      // honest state for the user.
-      console.error("[cards] search failed", err);
-      error =
-        "Card search failed — the data service may be unavailable. Try again shortly.";
-    }
-  }
-
-  const pageSize = game === "mtg" ? SCRYFALL_PAGE_SIZE : POKEMON_PAGE_SIZE;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const hasPrev = page > 1;
-  const hasNext = page < totalPages;
-  // parseMtgFacets returns typeExclude as a boolean; cardsHref reads the
-  // URL-shaped `not` param — map it across or page links drop the negation
-  // (spec-review HIGH: page 2 would show the excluded cards).
-  const base: CardsParams =
-    game === "mtg"
-      ? {
-          q,
-          game,
-          ...facets,
-          not: facets.typeExclude ? "1" : undefined,
-        }
-      : {
-          q,
-          game,
-          set: pf?.set,
-          rarity: pf?.rarity,
-          hpMin: pf?.hpMin,
-          hpMax: pf?.hpMax,
-        };
-  const emptyMessage = anyFacet
-    ? q
-      ? `No cards found for “${q}” with these filters.`
-      : "No cards match these filters."
-    : `No cards found for “${q}”.`;
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
@@ -250,7 +185,7 @@ export default async function CardsPage({
         </select>
         <button
           type="submit"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/80"
         >
           Search
         </button>
@@ -465,13 +400,117 @@ export default async function CardsPage({
         </Link>
       </p>
 
-      {error && <ErrorState message={error} />}
-
-      {!shouldSearch && !error && (
+      {!shouldSearch && (
         <p className="text-muted-foreground text-sm">
           Search for a card by name — or pick a filter — to get started.
         </p>
       )}
+
+      {/* Results stream in behind in-page Suspense (AGENTS.md's pattern for
+          segments that must not put a loading boundary above notFound()-bearing
+          siblings — app/cards/loading.tsx was removed for that reason). */}
+      <Suspense fallback={<ResultsSkeleton />}>
+        <CardResults
+          q={q}
+          game={game}
+          facets={facets}
+          pf={pf}
+          anyFacet={anyFacet}
+          shouldSearch={shouldSearch}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
+async function CardResults({
+  q,
+  game,
+  facets,
+  pf,
+  anyFacet,
+  shouldSearch,
+}: {
+  q: string;
+  game: "mtg" | "pokemon";
+  facets: ReturnType<typeof parseMtgFacets>;
+  pf: ReturnType<typeof parsePokemonFacets> | null;
+  anyFacet: boolean;
+  shouldSearch: boolean;
+}) {
+  await connection();
+
+  let page = facets.page;
+  let results: SearchResult[] = [];
+  let error: string | null = null;
+  let total = 0;
+
+  if (shouldSearch) {
+    try {
+      if (game === "mtg") {
+        const query = buildScryfallQuery(q, facets);
+        const paged = await searchCardsPaged(query, page);
+        total = paged.total;
+        results = paged.cards.map((c) => ({
+          id: c.id,
+          name: c.name,
+          subtitle: c.type_line,
+          image: c.image_uris?.small,
+          flag: standardFlag(c),
+        }));
+      } else if (pf) {
+        const paged = await searchPokemonPaged(
+          buildTcgdexQuery(q, pf),
+          pf.page,
+        );
+        total = paged.total;
+        page = paged.page; // effective page after the out-of-range clamp
+        results = paged.cards.map((c) => {
+          const nc = toResult(c, "pokemon");
+          return { ...nc, flag: standardFlag(nc) };
+        });
+      }
+    } catch (err) {
+      // Never swallow silently (code-standards): context for the operator,
+      // honest state for the user.
+      console.error("[cards] search failed", err);
+      error =
+        "Card search failed — the data service may be unavailable. Try again shortly.";
+    }
+  }
+
+  const pageSize = game === "mtg" ? SCRYFALL_PAGE_SIZE : POKEMON_PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const hasPrev = page > 1;
+  const hasNext = page < totalPages;
+  // parseMtgFacets returns typeExclude as a boolean; cardsHref reads the
+  // URL-shaped `not` param — map it across or page links drop the negation
+  // (spec-review HIGH: page 2 would show the excluded cards).
+  const base: CardsParams =
+    game === "mtg"
+      ? {
+          q,
+          game,
+          ...facets,
+          not: facets.typeExclude ? "1" : undefined,
+        }
+      : {
+          q,
+          game,
+          set: pf?.set,
+          rarity: pf?.rarity,
+          hpMin: pf?.hpMin,
+          hpMax: pf?.hpMax,
+        };
+  const emptyMessage = anyFacet
+    ? q
+      ? `No cards found for “${q}” with these filters.`
+      : "No cards match these filters."
+    : `No cards found for “${q}”.`;
+
+  return (
+    <>
+      {error && <ErrorState message={error} />}
 
       {shouldSearch && !error && (
         <p className="mb-4 text-sm text-muted-foreground">
@@ -489,13 +528,13 @@ export default async function CardsPage({
           <li key={card.id}>
             <Link
               href={`/cards/${game}/${card.id}`}
-              className="block rounded-lg border p-2 hover:bg-muted"
+              className="group block rounded-xl border p-2 hover:bg-muted"
             >
               {card.image ? (
                 <div className="relative aspect-[5/7] w-full overflow-hidden rounded">
                   <Image
                     src={card.image}
-                    alt={card.name}
+                    alt=""
                     fill
                     sizes="(max-width: 640px) 50vw, 25vw"
                     className="object-contain"
@@ -514,7 +553,10 @@ export default async function CardsPage({
               >
                 {card.name}
               </p>
-              <p className="truncate text-xs text-muted-foreground">
+              <p
+                className="truncate text-xs text-muted-foreground group-hover:text-foreground"
+                title={card.subtitle}
+              >
                 {card.subtitle}
               </p>
               <LegalityFlag issue={card.flag} />
@@ -550,6 +592,19 @@ export default async function CardsPage({
           )}
         </nav>
       )}
+    </>
+  );
+}
+
+function ResultsSkeleton() {
+  return (
+    <div aria-hidden="true">
+      <Skeleton className="mb-4 h-4 w-40" />
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+        {Array.from({ length: 8 }, (_, i) => (
+          <Skeleton key={i} className="aspect-[5/7] w-full rounded-lg" />
+        ))}
+      </div>
     </div>
   );
 }

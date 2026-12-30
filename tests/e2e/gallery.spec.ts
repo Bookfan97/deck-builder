@@ -111,7 +111,7 @@ test("deck view shows the price total and as-of line (AC-5)", async ({ page }) =
   // As-of line always renders; total is either a price or the honest fallback
   await expect(page.getByText(/Prices as of [A-Z][a-z]+ \d+, \d{4}/)).toBeVisible();
   await expect(
-    page.getByText(/≈ \$\d+\.\d{2}|Price unavailable/),
+    page.getByText(/≈ \$[\d,]+\.\d{2}|Price unavailable/),
   ).toBeVisible();
   // Per-card price cell exists (price or the muted unavailable dash)
   await expect(page.getByText("×1")).toBeVisible();
@@ -154,7 +154,7 @@ test("gallery cards show a price estimate under the partial rules (AC-7)", async
   expect(count).toBeGreaterThan(0);
   for (let i = 0; i < count; i++) {
     const text = (await cards.nth(i).textContent()) ?? "";
-    expect(text).toMatch(/≈ \$[\d.]+|Price unavailable/);
+    expect(text).toMatch(/≈ \$[\d,]+\.\d{2}|Price unavailable/);
   }
   await expect(page.getByText(/Prices as of [A-Z][a-z]+ \d+, \d{4}/)).toBeVisible();
 });

@@ -20,14 +20,33 @@ async function LocalizedPlans() {
   const token = process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN;
   const tiers = pricingTiers();
 
+  // Config causes stay in server logs; visitors get copy they can act on.
   if (environment !== "sandbox") {
-    return <ErrorState message="Pricing requires NEXT_PUBLIC_PADDLE_ENV to be set to sandbox." />;
+    console.warn("pricing: NEXT_PUBLIC_PADDLE_ENV is not sandbox", environment);
+    return (
+      <ErrorState
+        announcement="status"
+        message="Pricing isn't available right now — check back soon."
+      />
+    );
   }
   if (!token?.startsWith("test_")) {
-    return <ErrorState message="Pricing requires a Paddle sandbox client-side token." />;
+    console.warn("pricing: missing test_ Paddle client token");
+    return (
+      <ErrorState
+        announcement="status"
+        message="Pricing isn't available right now — check back soon."
+      />
+    );
   }
   if (!tiers) {
-    return <ErrorState message="Pricing requires all six Paddle price IDs." />;
+    console.warn("pricing: fewer than six Paddle price IDs configured");
+    return (
+      <ErrorState
+        announcement="status"
+        message="Pricing isn't available right now — check back soon."
+      />
+    );
   }
 
   const country = requestHeaders.get("x-vercel-ip-country")?.trim().toUpperCase();
@@ -35,14 +54,20 @@ async function LocalizedPlans() {
   const user = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? await currentUser() : null;
 
   return (
-    <PricingPlans
-      environment={environment}
-      token={token}
-      tiers={tiers}
-      countryCode={countryCode}
-      signedIn={Boolean(user)}
-      email={user?.primaryEmailAddress?.emailAddress}
-    />
+    <>
+      <p className="mb-6 text-muted-foreground">
+        Choose monthly or annual billing. Every plan starts with a 7-day free
+        trial.
+      </p>
+      <PricingPlans
+        environment={environment}
+        token={token}
+        tiers={tiers}
+        countryCode={countryCode}
+        signedIn={Boolean(user)}
+        email={user?.primaryEmailAddress?.emailAddress}
+      />
+    </>
   );
 }
 
@@ -53,7 +78,6 @@ export default function PricingPage() {
     <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
       <header className="mb-8 max-w-2xl">
         <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Decklint pricing</h1>
-        <p className="mt-3 text-muted-foreground">Choose monthly or annual billing. Every plan starts with a 7-day free trial.</p>
       </header>
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <LocalizedPlans />

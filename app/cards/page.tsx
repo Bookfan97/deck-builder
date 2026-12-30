@@ -25,7 +25,7 @@ import { toResult } from "@/lib/cards/normalize";
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export const metadata: Metadata = {
-  title: "Card Catalog — Deck Builder",
+  title: "Card Catalog — Decklint",
   description:
     "Search Magic: The Gathering and Pokémon cards — prices, card details, and instant deck validation.",
 };

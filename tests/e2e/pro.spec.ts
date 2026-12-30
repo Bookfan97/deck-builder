@@ -6,7 +6,7 @@ import { test, expect } from "@playwright/test";
 
 test("/pro renders no checkout affordance without Paddle env", async ({ page }) => {
   await page.goto("/pro");
-  await expect(page.getByRole("heading", { name: "Deck Builder Pro" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Decklint Pro" })).toBeVisible();
   await expect(page.getByText(/Pro isn't available yet/)).toBeVisible();
   await expect(page.getByRole("button", { name: /month|year|upgrade/i })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Manage subscription" })).toHaveCount(0);

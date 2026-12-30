@@ -3,7 +3,7 @@ import Link from "next/link";
 import { learnGames } from "@/content/learn";
 
 export const metadata: Metadata = {
-  title: "Learn to play — Deck Builder",
+  title: "Learn to play — Decklint",
   description:
     "Free beginner guides to Magic: The Gathering and the Pokémon TCG, with starter decks you can copy straight into the builder.",
 };

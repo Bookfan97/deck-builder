@@ -12,7 +12,7 @@ import {
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Community decks — Deck Builder",
+  title: "Community decks — Decklint",
   description:
     "Decks published by players: Standard legal Magic and Pokémon lists you can open a copy of in the builder.",
 };

@@ -46,10 +46,11 @@ export async function generateMetadata({
       : toResult(card as TcgdexCard, "pokemon").subtitle;
 
   return {
-    title: `${card.name} — Deck Builder`,
+    title: `${card.name} — Decklint`,
     description: `${subtitle} — view prices, validation, and deck synergy for ${card.name}.`,
     openGraph: {
-      title: `${card.name} — Deck Builder`,
+      siteName: "Decklint",
+      title: `${card.name} — Decklint`,
       description: subtitle,
       ...(image ? { images: [image] } : {}),
     },

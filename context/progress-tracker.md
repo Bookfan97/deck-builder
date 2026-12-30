@@ -101,7 +101,7 @@ Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`a
 ## Policy pages (2026-12-29)
 
 - `/privacy`, `/terms`, `/refund` added, linked in the footer and sitemap. Operator shown as "Decklint"; refunds 14 days.
-- **Open before merge:** contact method and governing law are placeholders in `components/legal-page.tsx`. Contact is planned through a dim feedback board (needs a dim project, a public key and a GitHub Packages token). The text has not had legal review.
+- **Stopgap (merged with placeholders, then replaced):** contact is the public GitHub issues page and the terms name no governing law. Still open in NDA-452: a private contact form (NDA-450), governing law and the owner's review. No legal review.
 
 ## Site name and link previews (2026-12-29)
 

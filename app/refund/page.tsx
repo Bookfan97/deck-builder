@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import {
-  CONTACT_PLACEHOLDER,
+  ContactLine,
   LegalPage,
   LegalSection,
 } from "@/components/legal-page";
@@ -23,7 +23,8 @@ export default function RefundPage() {
           <a href="https://paddle.net" className="underline underline-offset-4">
             paddle.net
           </a>
-          , or contact us: {CONTACT_PLACEHOLDER}.
+          . For other questions,{" "}
+          <ContactLine />
         </p>
       </LegalSection>
       <LegalSection heading="Cancelling">

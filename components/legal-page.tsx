@@ -3,10 +3,21 @@ import Link from "next/link";
 export const OPERATOR = "Decklint";
 export const LAST_UPDATED = "December 29, 2026";
 
-// ponytail: placeholders until the owner supplies these; the pages must not
-// ship with them.
-export const CONTACT_PLACEHOLDER = "[Contact method to be added]";
-export const GOVERNING_LAW_PLACEHOLDER = "[state or country to be added]";
+// ponytail: stopgap until the site has a private contact form.
+export function ContactLine() {
+  return (
+    <>
+      open an issue on our{" "}
+      <a
+        href="https://github.com/Bookfan97/deck-builder/issues"
+        className="underline underline-offset-4"
+      >
+        GitHub issues page
+      </a>
+      . Issues are public, so do not include personal details.
+    </>
+  );
+}
 
 export function LegalPage({
   title,

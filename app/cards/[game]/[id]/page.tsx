@@ -1,7 +1,8 @@
-import Image from "next/image";
+import { CardImage } from "@/components/card-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ErrorState } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
 import { getCard as getMtgCard, type ScryfallCard } from "@/lib/api/scryfall";
 import { getCard as getPokemonCard, type TcgdexCard } from "@/lib/api/tcgdex";
 import { toResult } from "@/lib/cards/normalize";
@@ -46,10 +47,11 @@ export async function generateMetadata({
       : toResult(card as TcgdexCard, "pokemon").subtitle;
 
   return {
-    title: `${card.name} — Deck Builder`,
+    title: `${card.name} — Decklint`,
     description: `${subtitle} — view prices, validation, and deck synergy for ${card.name}.`,
     openGraph: {
-      title: `${card.name} — Deck Builder`,
+      siteName: "Decklint",
+      title: `${card.name} — Decklint`,
       description: subtitle,
       ...(image ? { images: [image] } : {}),
     },
@@ -98,13 +100,11 @@ export default async function CardDetailPage({ params }: { params: Params }) {
     <div className="mx-auto max-w-3xl px-4 py-8">
       <div className="flex flex-col gap-6 sm:flex-row">
         {image && (
-          <div className="relative aspect-[5/7] w-56 shrink-0 self-start overflow-hidden rounded-lg border">
-            <Image
+          <div className="relative aspect-[5/7] w-56 shrink-0 self-start overflow-hidden rounded-lg border bg-muted">
+            <CardImage
               src={image}
               alt={card.name}
-              fill
               sizes="224px"
-              className="object-contain"
               priority
             />
           </div>
@@ -258,15 +258,12 @@ function BuyRow({
             ? `Market price: $${prices.usd}${prices.usd_foil ? ` · foil $${prices.usd_foil}` : ""}`
             : "Available from"}
         </span>
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-        >
-          Buy on TCGplayer
-          <span className="sr-only"> (opens in new tab)</span>
-        </a>
+        <Button asChild size="lg" className="px-4">
+          <a href={href} target="_blank" rel="noopener noreferrer">
+            Buy on TCGplayer
+            <span className="sr-only"> (opens in new tab)</span>
+          </a>
+        </Button>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
         {AFFILIATE_DISCLOSURE_LINE}

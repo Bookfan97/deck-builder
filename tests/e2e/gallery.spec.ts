@@ -80,7 +80,7 @@ test("copy CTA prefills the builder with the exact list (AC-3)", async ({
 test("header nav works at 320px (AC-9)", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/decks/gallery");
-  await expect(page.getByRole("link", { name: "Deck Builder home" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Decklint home" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Gallery" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Cards" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Build" })).toBeVisible();
@@ -111,7 +111,7 @@ test("deck view shows the price total and as-of line (AC-5)", async ({ page }) =
   // As-of line always renders; total is either a price or the honest fallback
   await expect(page.getByText(/Prices as of [A-Z][a-z]+ \d+, \d{4}/)).toBeVisible();
   await expect(
-    page.getByText(/≈ \$\d+\.\d{2}|Price unavailable/),
+    page.getByText(/≈ \$[\d,]+\.\d{2}|Price unavailable/),
   ).toBeVisible();
   // Per-card price cell exists (price or the muted unavailable dash)
   await expect(page.getByText("×1")).toBeVisible();
@@ -154,7 +154,7 @@ test("gallery cards show a price estimate under the partial rules (AC-7)", async
   expect(count).toBeGreaterThan(0);
   for (let i = 0; i < count; i++) {
     const text = (await cards.nth(i).textContent()) ?? "";
-    expect(text).toMatch(/≈ \$[\d.]+|Price unavailable/);
+    expect(text).toMatch(/≈ \$[\d,]+\.\d{2}|Price unavailable/);
   }
   await expect(page.getByText(/Prices as of [A-Z][a-z]+ \d+, \d{4}/)).toBeVisible();
 });

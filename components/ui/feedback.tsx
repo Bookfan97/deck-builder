@@ -7,14 +7,17 @@ export function ErrorState({
   onRetry,
   className,
   children,
+  announcement = "alert",
 }: {
   message: string;
   onRetry?: () => void;
   className?: string;
   children?: React.ReactNode;
+  /** `alert` for urgent failures; `status` for static notices. */
+  announcement?: "alert" | "status";
 }) {
   return (
-    <p role="alert" className={cn("text-sm text-destructive", className)}>
+    <p role={announcement} className={cn("text-sm text-destructive", className)}>
       {message}
       {children}
       {onRetry && (
@@ -34,13 +37,16 @@ export function ErrorState({
 export function EmptyState({
   message,
   className,
+  children,
 }: {
   message: string;
   className?: string;
+  children?: React.ReactNode;
 }) {
   return (
     <p role="status" className={cn("text-sm text-muted-foreground", className)}>
       {message}
+      {children}
     </p>
   );
 }

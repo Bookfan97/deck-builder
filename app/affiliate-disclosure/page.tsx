@@ -13,7 +13,7 @@ export default function AffiliateDisclosurePage() {
           changes what you pay.
         </p>
         <p>
-          Deck Builder participates in affiliate programs including the
+          Decklint participates in affiliate programs including the
           TCGplayer affiliate program (via Impact) and may participate in the
           eBay Partner Network. Commissions are one reason this site can stay
           free to use.

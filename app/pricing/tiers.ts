@@ -22,8 +22,8 @@ export function pricingTiers(): Tier[] | null {
   return [
     {
       name: "Starter",
-      description: "The entry plan for Deck Builder.",
-      features: [],
+      description: "The entry plan for Decklint.",
+      features: ["Everything free stays free", "Supports Decklint's development"],
       priceId: { month: starterMonth, year: starterYear },
     },
     {
@@ -34,8 +34,8 @@ export function pricingTiers(): Tier[] | null {
     },
     {
       name: "Advanced",
-      description: "The top tier of the Deck Builder catalog.",
-      features: [],
+      description: "The top tier of the Decklint catalog.",
+      features: ["Everything in Pro"],
       priceId: { month: advancedMonth, year: advancedYear },
     },
   ];

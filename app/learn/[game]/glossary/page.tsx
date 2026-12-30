@@ -16,7 +16,7 @@ export async function generateMetadata({
   const content = findLearnGame(game);
   if (!content) return {};
   return {
-    title: `${content.name} glossary and cheat sheet — Deck Builder`,
+    title: `${content.name} glossary and cheat sheet — Decklint`,
     description: `Plain-language definitions of the terms new ${content.name} players meet first. Print it for the table.`,
   };
 }

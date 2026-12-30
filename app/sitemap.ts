@@ -23,5 +23,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       })),
     ]),
     { url: `${base}/affiliate-disclosure`, priority: 0.2 },
+    { url: `${base}/privacy`, priority: 0.2 },
+    { url: `${base}/terms`, priority: 0.2 },
+    { url: `${base}/refund`, priority: 0.2 },
   ];
 }

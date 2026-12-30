@@ -56,7 +56,7 @@ export function DeckStats({
         </ul>
       ) : (
         <p className="border-b px-4 py-3 text-sm text-success">
-          ✓ Standard-legal
+          ✓ {format.charAt(0).toUpperCase() + format.slice(1)}-legal
         </p>
       )}
 

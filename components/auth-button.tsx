@@ -13,7 +13,7 @@ export function AuthButton() {
         <SignInButton mode="modal">
           <button
             type="button"
-            className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+            className="h-9 shrink-0 whitespace-nowrap rounded-md border px-3 text-sm hover:bg-muted"
           >
             Sign in
           </button>
@@ -23,7 +23,7 @@ export function AuthButton() {
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Request fresh auth instead of reusing a cached signed-out redirect. */}
         <a
           href="/decks"
-          className="text-sm text-primary underline-offset-4 hover:underline"
+          className="shrink-0 whitespace-nowrap text-sm text-primary underline-offset-4 hover:underline"
         >
           My decks
         </a>

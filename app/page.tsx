@@ -8,20 +8,20 @@ export default function Home() {
           Build a legal deck in minutes, not hours
         </h1>
         <p className="mt-4 text-lg text-muted-foreground">
-          Deck Builder searches Magic: The Gathering and Pokémon cards, keeps
+          Decklint searches Magic: The Gathering and Pokémon cards, keeps
           your list Standard-legal as you go, and shows you exactly what your
           deck is missing — then lets you share it with one link.
         </p>
         <div className="mt-6 flex gap-4">
           <Link
             href="/decks/new"
-            className="rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
+            className="rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/80 active:translate-y-px"
           >
             Build a Deck
           </Link>
           <Link
             href="/cards"
-            className="rounded-md border px-5 py-2.5 text-sm font-medium"
+            className="rounded-md border px-5 py-2.5 text-sm font-medium hover:bg-muted active:translate-y-px"
           >
             Browse Cards
           </Link>
@@ -33,7 +33,7 @@ export default function Home() {
           Not sure where to start?{" "}
           <Link
             href="/decks/gallery"
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="font-medium text-primary underline underline-offset-4"
           >
             Start from a pre-built deck
           </Link>{" "}
@@ -61,7 +61,7 @@ export default function Home() {
         sharing.{" "}
         <Link
           href="/affiliate-disclosure"
-          className="underline-offset-4 hover:underline"
+          className="underline underline-offset-4"
         >
           How the site earns
         </Link>

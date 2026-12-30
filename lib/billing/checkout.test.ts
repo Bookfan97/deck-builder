@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { billingConfig, createCheckout, parseInterval, type BillingConfig } from "./checkout";
+import { billingConfig, billingHidden, createCheckout, parseInterval, type BillingConfig } from "./checkout";
 
 const FULL = {
   PADDLE_API_KEY: "key",
@@ -21,6 +21,27 @@ describe("billingConfig (AC-4 env gating)", () => {
     expect(billingConfig(FULL)?.environment).toBe("sandbox");
     expect(billingConfig({ ...FULL, NEXT_PUBLIC_PADDLE_ENV: "production" })?.environment).toBe("production");
     expect(billingConfig({ ...FULL, NEXT_PUBLIC_PADDLE_ENV: "prod" })?.environment).toBe("sandbox");
+  });
+});
+
+describe("sandbox billing on the live site", () => {
+  const live = { ...FULL, VERCEL_ENV: "production" };
+
+  it("is hidden unless Paddle is explicitly live", () => {
+    for (const paddleEnv of [undefined, "sandbox", "prod"]) {
+      const env = { ...live, NEXT_PUBLIC_PADDLE_ENV: paddleEnv };
+      expect(billingHidden(env)).toBe(true);
+      expect(billingConfig(env)).toBeNull();
+    }
+    expect(billingConfig({ ...live, NEXT_PUBLIC_PADDLE_ENV: "production" })?.environment).toBe("production");
+  });
+
+  it("stays available in previews and local runs", () => {
+    for (const vercelEnv of ["preview", "development", undefined]) {
+      const env = { ...FULL, VERCEL_ENV: vercelEnv };
+      expect(billingHidden(env)).toBe(false);
+      expect(billingConfig(env)?.environment).toBe("sandbox");
+    }
   });
 });
 

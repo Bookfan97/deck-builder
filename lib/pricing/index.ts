@@ -101,9 +101,13 @@ export function summarizeDeckPrices(
   if (priced.length === 0) {
     return { text: "Price unavailable", pricedCount: 0, unpricedCount };
   }
-  let text = `≈ $${sum.toFixed(2)}`;
+  let text = `≈ ${new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(sum)}`;
   if (unpricedCount > 0) {
-    text += ` (${unpricedCount} card${unpricedCount === 1 ? "" : "s"} unpriced)`;
+    const noun = new Intl.PluralRules("en-US").select(unpricedCount) === "one" ? "card" : "cards";
+    text += ` (${unpricedCount} ${noun} unpriced)`;
   }
   return { text, pricedCount: priced.length, unpricedCount };
 }
@@ -111,10 +115,11 @@ export function summarizeDeckPrices(
 /** "Prices as of Dec 16, 2026" from an ISO timestamp (UTC date, no tz drift). */
 export function formatPricesAsOf(iso: string): string {
   const datePart = iso.slice(0, 10);
-  const [y, m, d] = datePart.split("-");
-  const months = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-  ];
-  return `Prices as of ${months[Number(m) - 1]} ${Number(d)}, ${y}`;
+  const formatted = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(datePart));
+  return `Prices as of ${formatted}`;
 }

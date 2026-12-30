@@ -25,7 +25,7 @@ TCG players (MTG and Pokémon) who build or tune decks — from casual players c
 - `/cards/[game]/[id]` — card detail (prices, Buy CTA, disclosure)
 - `/decks/new` — deck builder (search + add to deck)
 - `/decks/[id]` — saved/shared deck view with analysis, pricing, export
-- `/decks/gallery` — six curated pre-built decks with copy-to-builder
+- `/decks/gallery` — nine curated pre-built decks with copy-to-builder
 - `/decks/community` — published community directory with filters
 - Deck analysis panel: legality checks, curve/balance, combo suggestions
 

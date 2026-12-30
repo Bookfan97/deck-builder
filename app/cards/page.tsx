@@ -1,7 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FilterPersistence } from "@/components/filter-persistence";
 import { LegalityFlag } from "@/components/legality-flag";
 import { cardFormatIssue, type ValidationIssue } from "@/lib/validation";
@@ -25,7 +28,7 @@ import { toResult } from "@/lib/cards/normalize";
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export const metadata: Metadata = {
-  title: "Card Catalog — Deck Builder",
+  title: "Card Catalog — Decklint",
   description:
     "Search Magic: The Gathering and Pokémon cards — prices, card details, and instant deck validation.",
 };
@@ -141,7 +144,6 @@ export default async function CardsPage({
   const game = params.game === "pokemon" ? "pokemon" : "mtg";
   const facets = game === "mtg" ? parseMtgFacets(params) : { page: 1 };
   const pf = game === "pokemon" ? parsePokemonFacets(params) : null;
-  let page = facets.page;
   const anyFacet =
     game === "mtg"
       ? hasAnyFacet(facets)
@@ -149,6 +151,296 @@ export default async function CardsPage({
   // Facets alone search too — a filtered browse needs no typed term.
   const shouldSearch = Boolean(q) || anyFacet;
 
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 py-8">
+      <h1 className="mb-6 text-2xl font-semibold">Card Catalog</h1>
+
+      <form
+        action="/cards"
+        method="get"
+        // Remount on every URL change: React never re-applies defaultValue
+        // to uncontrolled inputs after client-side navigation, so restored/
+        // applied filter values would otherwise show stale selects (found by
+        // NDA-397 E2E). Order-sensitive stringify is harmless here — params
+        // come from one parse site.
+        key={JSON.stringify(params)}
+        className="mb-4 flex flex-wrap gap-2"
+      >
+        <input
+          type="search"
+          name="q"
+          defaultValue={q}
+          placeholder="Search cards…"
+          aria-label="Search cards"
+          className="flex-1 min-w-48 rounded-md border px-3 py-2 text-base sm:text-sm"
+        />
+        <select
+          name="game"
+          defaultValue={game}
+          aria-label="Game"
+          className="flex-1 rounded-md border px-2 py-2 text-base sm:flex-none sm:text-sm"
+        >
+          <option value="mtg">Magic: The Gathering</option>
+          <option value="pokemon">Pokémon</option>
+        </select>
+        <button
+          type="submit"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/80"
+        >
+          Search
+        </button>
+
+        {game === "mtg" && (
+          <fieldset className="grid w-full min-w-0 grid-cols-2 items-end gap-3 rounded-lg border p-3 sm:grid-cols-3 lg:grid-cols-5">
+            <legend className="sr-only">Filters</legend>
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex items-center justify-between gap-2">
+              <label htmlFor="f-type" className="text-sm">
+                Type
+              </label>
+              <label className="flex items-center gap-1 text-sm">
+                <input
+                  type="checkbox"
+                  name="not"
+                  value="1"
+                  defaultChecked={facets.typeExclude}
+                  aria-label="Exclude type"
+                />
+                Exclude
+              </label>
+              </div>
+              <select
+                id="f-type"
+                name="type"
+                defaultValue={facets.type ?? ""}
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
+              >
+                {TYPE_OPTIONS.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
+              <label htmlFor="f-ci" className="text-sm">
+                Color identity
+              </label>
+              <select
+                id="f-ci"
+                name="ci"
+                defaultValue={facets.ci ?? ""}
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
+              >
+                {CI_OPTIONS.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
+              <label htmlFor="f-set" className="text-sm">
+                Set
+              </label>
+              <input
+                id="f-set"
+                type="text"
+                name="set"
+                defaultValue={facets.set ?? ""}
+                placeholder="code, e.g. khm"
+                aria-label="Set code"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
+              />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
+              <label htmlFor="f-rarity" className="text-sm">
+                Rarity
+              </label>
+              <select
+                id="f-rarity"
+                name="rarity"
+                defaultValue={facets.rarity ?? ""}
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
+              >
+                {RARITY_OPTIONS.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
+              <label htmlFor="f-usd-min" className="text-sm">
+                USD
+              </label>
+              <div className="flex items-center gap-1">
+              <input
+                id="f-usd-min"
+                type="number"
+                name="usdMin"
+                min={0}
+                step={0.01}
+                defaultValue={facets.usdMin ?? ""}
+                placeholder="min"
+                aria-label="Minimum price USD"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
+              />
+              <span
+                aria-hidden="true"
+                className="text-sm text-muted-foreground"
+              >
+                –
+              </span>
+              <input
+                id="f-usd-max"
+                type="number"
+                name="usdMax"
+                min={0}
+                step={0.01}
+                defaultValue={facets.usdMax ?? ""}
+                placeholder="max"
+                aria-label="Maximum price USD"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
+              />
+              </div>
+            </div>
+          </fieldset>
+        )}
+
+        {game === "pokemon" && (
+          <fieldset className="grid w-full min-w-0 grid-cols-2 items-end gap-3 rounded-lg border p-3 sm:grid-cols-3 lg:grid-cols-5">
+            {/* Price omitted on purpose — see lib/api/tcgdex-query.ts. */}
+            <legend className="sr-only">Filters</legend>
+            <div className="flex min-w-0 flex-col gap-1">
+              <label htmlFor="f-set" className="text-sm">
+                Set
+              </label>
+              <input
+                id="f-set"
+                type="text"
+                name="set"
+                defaultValue={pf?.set ?? ""}
+                placeholder="id, e.g. sv06"
+                aria-label="Set code"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
+              />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
+              <label htmlFor="f-rarity" className="text-sm">
+                Rarity
+              </label>
+              <select
+                id="f-rarity"
+                name="rarity"
+                defaultValue={pf?.rarity ?? ""}
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
+              >
+                {POKEMON_RARITY_OPTIONS.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
+              <label htmlFor="f-hp-min" className="text-sm">
+                HP
+              </label>
+              <div className="flex items-center gap-1">
+              <input
+                id="f-hp-min"
+                type="number"
+                name="hpMin"
+                min={0}
+                defaultValue={pf?.hpMin ?? ""}
+                placeholder="min"
+                aria-label="Minimum HP"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
+              />
+              <span
+                aria-hidden="true"
+                className="text-sm text-muted-foreground"
+              >
+                –
+              </span>
+              <input
+                id="f-hp-max"
+                type="number"
+                name="hpMax"
+                min={0}
+                defaultValue={pf?.hpMax ?? ""}
+                placeholder="max"
+                aria-label="Maximum HP"
+                className="h-9 w-full min-w-0 rounded-md border px-2 text-base sm:text-sm"
+              />
+              </div>
+            </div>
+          </fieldset>
+        )}
+      </form>
+
+      {anyFacet && (
+        <p className="mb-4 text-sm">
+          <Link
+            href={cardsHref({ q, game })}
+            className="underline underline-offset-4"
+          >
+            Clear filters
+          </Link>
+        </p>
+      )}
+
+      {/* Persistence + named sets (NDA-397): client-only, localStorage. */}
+      <FilterPersistence />
+
+      <p className="mb-4 text-sm">
+        <Link href="/cards/syntax" className="underline underline-offset-4">
+          Query syntax guide
+        </Link>
+      </p>
+
+      {!shouldSearch && (
+        <p className="text-muted-foreground text-sm">
+          Search for a card by name — or pick a filter — to get started.
+        </p>
+      )}
+
+      {/* Results stream in behind in-page Suspense (AGENTS.md's pattern for
+          segments that must not put a loading boundary above notFound()-bearing
+          siblings — app/cards/loading.tsx was removed for that reason). */}
+      <Suspense fallback={<ResultsSkeleton />}>
+        <CardResults
+          q={q}
+          game={game}
+          facets={facets}
+          pf={pf}
+          anyFacet={anyFacet}
+          shouldSearch={shouldSearch}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
+async function CardResults({
+  q,
+  game,
+  facets,
+  pf,
+  anyFacet,
+  shouldSearch,
+}: {
+  q: string;
+  game: "mtg" | "pokemon";
+  facets: ReturnType<typeof parseMtgFacets>;
+  pf: ReturnType<typeof parsePokemonFacets> | null;
+  anyFacet: boolean;
+  shouldSearch: boolean;
+}) {
+  await connection();
+
+  let page = facets.page;
   let results: SearchResult[] = [];
   let error: string | null = null;
   let total = 0;
@@ -217,259 +509,8 @@ export default async function CardsPage({
     : `No cards found for “${q}”.`;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-semibold">Card Catalog</h1>
-
-      <form
-        action="/cards"
-        method="get"
-        // Remount on every URL change: React never re-applies defaultValue
-        // to uncontrolled inputs after client-side navigation, so restored/
-        // applied filter values would otherwise show stale selects (found by
-        // NDA-397 E2E). Order-sensitive stringify is harmless here — params
-        // come from one parse site.
-        key={JSON.stringify(params)}
-        className="mb-4 flex flex-wrap gap-2"
-      >
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder="Search cards…"
-          aria-label="Search cards"
-          className="flex-1 min-w-48 rounded-md border px-3 py-2 text-base sm:text-sm"
-        />
-        <select
-          name="game"
-          defaultValue={game}
-          aria-label="Game"
-          className="rounded-md border px-2 py-2 text-sm"
-        >
-          <option value="mtg">Magic: The Gathering</option>
-          <option value="pokemon">Pokémon</option>
-        </select>
-        <button
-          type="submit"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-        >
-          Search
-        </button>
-
-        {game === "mtg" && (
-          <div className="flex w-full flex-wrap items-end gap-3 rounded-lg border p-3">
-            <span className="text-sm font-medium text-muted-foreground">
-              Filters
-            </span>
-            <span className="flex items-center gap-1">
-              <label htmlFor="f-type" className="text-sm">
-                Type
-              </label>
-              <select
-                id="f-type"
-                name="type"
-                defaultValue={facets.type ?? ""}
-                className="rounded-md border px-2 py-1 text-base sm:text-sm"
-              >
-                {TYPE_OPTIONS.map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-              <label className="flex items-center gap-1 text-sm">
-                <input
-                  type="checkbox"
-                  name="not"
-                  value="1"
-                  defaultChecked={facets.typeExclude}
-                  aria-label="Exclude type"
-                />
-                Exclude
-              </label>
-            </span>
-            <span className="flex items-center gap-1">
-              <label htmlFor="f-ci" className="text-sm">
-                Color identity
-              </label>
-              <select
-                id="f-ci"
-                name="ci"
-                defaultValue={facets.ci ?? ""}
-                className="rounded-md border px-2 py-1 text-base sm:text-sm"
-              >
-                {CI_OPTIONS.map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </span>
-            <span className="flex items-center gap-1">
-              <label htmlFor="f-set" className="text-sm">
-                Set
-              </label>
-              <input
-                id="f-set"
-                type="text"
-                name="set"
-                defaultValue={facets.set ?? ""}
-                placeholder="code, e.g. khm"
-                aria-label="Set code"
-                className="w-28 rounded-md border px-2 py-1 text-base sm:text-sm"
-              />
-            </span>
-            <span className="flex items-center gap-1">
-              <label htmlFor="f-rarity" className="text-sm">
-                Rarity
-              </label>
-              <select
-                id="f-rarity"
-                name="rarity"
-                defaultValue={facets.rarity ?? ""}
-                className="rounded-md border px-2 py-1 text-base sm:text-sm"
-              >
-                {RARITY_OPTIONS.map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </span>
-            <span className="flex items-center gap-1">
-              <label htmlFor="f-usd-min" className="text-sm">
-                USD
-              </label>
-              <input
-                id="f-usd-min"
-                type="number"
-                name="usdMin"
-                min={0}
-                step={0.01}
-                defaultValue={facets.usdMin ?? ""}
-                placeholder="min"
-                aria-label="Minimum price USD"
-                className="w-20 rounded-md border px-2 py-1 text-base sm:text-sm"
-              />
-              <span
-                aria-hidden="true"
-                className="text-sm text-muted-foreground"
-              >
-                –
-              </span>
-              <input
-                id="f-usd-max"
-                type="number"
-                name="usdMax"
-                min={0}
-                step={0.01}
-                defaultValue={facets.usdMax ?? ""}
-                placeholder="max"
-                aria-label="Maximum price USD"
-                className="w-20 rounded-md border px-2 py-1 text-base sm:text-sm"
-              />
-            </span>
-          </div>
-        )}
-
-        {game === "pokemon" && (
-          <div className="flex w-full flex-wrap items-end gap-3 rounded-lg border p-3">
-            {/* Price omitted on purpose — see lib/api/tcgdex-query.ts. */}
-            <span className="text-sm font-medium text-muted-foreground">
-              Filters
-            </span>
-            <span className="flex items-center gap-1">
-              <label htmlFor="f-set" className="text-sm">
-                Set
-              </label>
-              <input
-                id="f-set"
-                type="text"
-                name="set"
-                defaultValue={pf?.set ?? ""}
-                placeholder="id, e.g. sv06"
-                aria-label="Set code"
-                className="w-28 rounded-md border px-2 py-1 text-base sm:text-sm"
-              />
-            </span>
-            <span className="flex items-center gap-1">
-              <label htmlFor="f-rarity" className="text-sm">
-                Rarity
-              </label>
-              <select
-                id="f-rarity"
-                name="rarity"
-                defaultValue={pf?.rarity ?? ""}
-                className="rounded-md border px-2 py-1 text-base sm:text-sm"
-              >
-                {POKEMON_RARITY_OPTIONS.map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </span>
-            <span className="flex items-center gap-1">
-              <label htmlFor="f-hp-min" className="text-sm">
-                HP
-              </label>
-              <input
-                id="f-hp-min"
-                type="number"
-                name="hpMin"
-                min={0}
-                defaultValue={pf?.hpMin ?? ""}
-                placeholder="min"
-                aria-label="Minimum HP"
-                className="w-20 rounded-md border px-2 py-1 text-base sm:text-sm"
-              />
-              <span
-                aria-hidden="true"
-                className="text-sm text-muted-foreground"
-              >
-                –
-              </span>
-              <input
-                id="f-hp-max"
-                type="number"
-                name="hpMax"
-                min={0}
-                defaultValue={pf?.hpMax ?? ""}
-                placeholder="max"
-                aria-label="Maximum HP"
-                className="w-20 rounded-md border px-2 py-1 text-base sm:text-sm"
-              />
-            </span>
-          </div>
-        )}
-      </form>
-
-      {anyFacet && (
-        <p className="mb-4 text-sm">
-          <Link
-            href={cardsHref({ q, game })}
-            className="underline underline-offset-4"
-          >
-            Clear filters
-          </Link>
-        </p>
-      )}
-
-      {/* Persistence + named sets (NDA-397): client-only, localStorage. */}
-      <FilterPersistence />
-
-      <p className="mb-4 text-sm">
-        <Link href="/cards/syntax" className="underline underline-offset-4">
-          Query syntax guide
-        </Link>
-      </p>
-
+    <>
       {error && <ErrorState message={error} />}
-
-      {!shouldSearch && !error && (
-        <p className="text-muted-foreground text-sm">
-          Search for a card by name — or pick a filter — to get started.
-        </p>
-      )}
 
       {shouldSearch && !error && (
         <p className="mb-4 text-sm text-muted-foreground">
@@ -487,13 +528,13 @@ export default async function CardsPage({
           <li key={card.id}>
             <Link
               href={`/cards/${game}/${card.id}`}
-              className="block rounded-lg border p-2 hover:bg-muted"
+              className="group block rounded-xl border p-2 hover:bg-muted"
             >
               {card.image ? (
                 <div className="relative aspect-[5/7] w-full overflow-hidden rounded">
                   <Image
                     src={card.image}
-                    alt={card.name}
+                    alt=""
                     fill
                     sizes="(max-width: 640px) 50vw, 25vw"
                     className="object-contain"
@@ -512,7 +553,10 @@ export default async function CardsPage({
               >
                 {card.name}
               </p>
-              <p className="truncate text-xs text-muted-foreground">
+              <p
+                className="truncate text-xs text-muted-foreground group-hover:text-foreground"
+                title={card.subtitle}
+              >
                 {card.subtitle}
               </p>
               <LegalityFlag issue={card.flag} />
@@ -548,6 +592,19 @@ export default async function CardsPage({
           )}
         </nav>
       )}
+    </>
+  );
+}
+
+function ResultsSkeleton() {
+  return (
+    <div aria-hidden="true">
+      <Skeleton className="mb-4 h-4 w-40" />
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+        {Array.from({ length: 8 }, (_, i) => (
+          <Skeleton key={i} className="aspect-[5/7] w-full rounded-lg" />
+        ))}
+      </div>
     </div>
   );
 }

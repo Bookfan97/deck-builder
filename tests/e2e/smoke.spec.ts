@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("home page renders", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle(/Deck Builder/);
+  await expect(page).toHaveTitle(/Decklint/);
 });
 
 test("theme toggle switches to dark mode", async ({ page }) => {

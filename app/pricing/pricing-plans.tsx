@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { CheckoutEventNames, initializePaddle, type Paddle } from "@paddle/paddle-js";
+import { SignInButton } from "@clerk/nextjs";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -134,7 +135,14 @@ export function PricingPlans({ environment, token, tiers, countryCode, email, si
         }} />
       )}
       {checkoutError && <ErrorState message={checkoutError} className="mb-6" />}
-      {!signedIn && <p className="mb-6 text-sm text-muted-foreground">Sign in to subscribe.</p>}
+      {!signedIn &&
+        Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) && (
+          <SignInButton mode="modal">
+            <Button variant="outline" className="mb-6">
+              Sign in to subscribe
+            </Button>
+          </SignInButton>
+        )}
       <div className="grid gap-4 md:grid-cols-3">
         {tiers.map((tier) => {
           const priceId = tier.priceId[interval];
@@ -146,7 +154,7 @@ export function PricingPlans({ environment, token, tiers, countryCode, email, si
               <div className="mt-6 min-h-10" aria-live="polite">
                 {total ? (
                   <p>
-                    <span className="text-3xl font-semibold tracking-tight">{total}</span>
+                    <span className="text-3xl font-semibold tracking-tight tabular-nums">{total}</span>
                     <span className="ml-1 text-sm text-muted-foreground">/ {interval}</span>
                   </p>
                 ) : preview.status === "loading" ? (
@@ -160,7 +168,7 @@ export function PricingPlans({ environment, token, tiers, countryCode, email, si
                 onClick={() => subscribe(priceId)}
                 className="mt-4 min-h-11 w-full"
               >
-                Subscribe
+                Subscribe to {tier.name}
               </Button>
               {tier.features.length > 0 && (
                 <ul className="mt-5 list-disc space-y-2 border-t pt-5 pl-5 text-sm">
@@ -171,6 +179,12 @@ export function PricingPlans({ environment, token, tiers, countryCode, email, si
           );
         })}
       </div>
+      <p className="mt-6 text-xs text-muted-foreground">
+        Subscriptions renew automatically at the interval you choose until you
+        cancel. The 7-day free trial converts to a paid subscription if you
+        don&apos;t cancel first. Manage or cancel anytime from your account
+        page.
+      </p>
     </>
   );
 }

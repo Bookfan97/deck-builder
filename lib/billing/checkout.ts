@@ -17,11 +17,20 @@ export interface BillingConfig {
 type Env = Record<string, string | undefined>;
 
 /**
+ * The live site must never sell through Paddle's sandbox: a test card would
+ * buy real paid access. Local dev, CI and previews keep the sandbox.
+ */
+export function billingHidden(env: Env = process.env): boolean {
+  return env.VERCEL_ENV === "production" && env.NEXT_PUBLIC_PADDLE_ENV !== "production";
+}
+
+/**
  * The billing surface is on only when every piece exists (AC-4): without all
  * of it the /pro page renders no checkout affordance and the action refuses.
  * Sandbox is the default so a half-configured prod can never charge by accident.
  */
 export function billingConfig(env: Env = process.env): BillingConfig | null {
+  if (billingHidden(env)) return null;
   const apiKey = env.PADDLE_API_KEY;
   const clientToken = env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN;
   const month = env.PADDLE_PRICE_MONTHLY;

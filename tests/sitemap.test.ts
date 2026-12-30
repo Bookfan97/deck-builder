@@ -24,9 +24,9 @@ describe("sitemap", () => {
     expect(first.url).toBe("https://deck.example");
   });
 
-  it("falls back to the Vercel URL when no site URL is set", () => {
+  it("never uses the Vercel deployment host (DEF-6777)", () => {
     process.env.VERCEL_URL = "deck-git-abc.vercel.app";
     const [first] = sitemap();
-    expect(first.url).toBe("https://deck-git-abc.vercel.app");
+    expect(first.url).not.toContain("vercel.app");
   });
 });

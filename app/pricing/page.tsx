@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { currentUser } from "@clerk/nextjs/server";
 import { ErrorState } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
+import { billingHidden } from "@/lib/billing/checkout";
 import { PricingPlans } from "./pricing-plans";
 import { pricingTiers } from "./tiers";
 
@@ -45,6 +47,8 @@ async function LocalizedPlans() {
 }
 
 export default function PricingPage() {
+  if (billingHidden()) notFound();
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
       <header className="mb-8 max-w-2xl">

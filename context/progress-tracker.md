@@ -92,3 +92,8 @@ Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`a
 - Added free `/learn` hub, `/learn/[game]`, `/learn/[game]/[lesson]` (MTG and Pokémon, 6 lessons each) from typed content in `content/learn/`; nav link and sitemap entries added.
 - Starter decks come from the gallery (`starterSlugs`): added Mono-Green Landfall, Festival Lead and Basic Box (3 new gallery decks, lists from Dec 2026 tournament results; Mono-Green swaps Fabled Passage for Forest to survive Jan 2027 rotation). Legality proven live by gallery.test.ts. Added `/learn/[game]/glossary`, a printable glossary and cheat sheet per game. Added one self-check quiz question per lesson (`components/lesson-quiz.tsx`, local state only). Added Article and BreadcrumbList JSON-LD on lesson pages and BreadcrumbList on game pages (`lib/learn-json-ld.ts`; no HowTo/FAQ markup). `next build` and a browser check are still not run. Research: `reports/Learn to play and starter decks.md`.
 - Unverified: Pokémon rulebook currency (Mega Evolution era), Wizards Fan Content Policy fit with the Pro tier (keep all learn content free). Not run: `next build`, browser check.
+
+## Sandbox billing hidden on the live site (2026-12-29)
+
+- `billingHidden()` (`lib/billing/checkout.ts`): a Vercel production deployment without `NEXT_PUBLIC_PADDLE_ENV=production` hides billing. `/pricing` 404s, `/pro` says Pro is not available yet, and `billingConfig()` is null, so Collection, deck history, deep analysis and the free deck cap go dormant too. Previews and local runs keep the sandbox. Webhook and `/account` are unchanged.
+- Before going live: `/pricing`, `/account` and `paddle-server.ts` are still sandbox-only; privacy, terms and refund pages are missing.

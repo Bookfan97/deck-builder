@@ -103,13 +103,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
-      <footer className="border-t px-4 py-4 text-center print:hidden">
-        <Link
-          href="/affiliate-disclosure"
-          className="text-xs text-muted-foreground underline-offset-4 hover:underline"
-        >
-          Affiliate disclosure
-        </Link>
+      <footer className="flex flex-wrap justify-center gap-x-4 gap-y-1 border-t px-4 py-4 print:hidden">
+        {[
+          ["/privacy", "Privacy"],
+          ["/terms", "Terms"],
+          ["/refund", "Refunds"],
+          ["/affiliate-disclosure", "Affiliate disclosure"],
+        ].map(([href, label]) => (
+          <Link
+            key={href}
+            href={href}
+            className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+          >
+            {label}
+          </Link>
+        ))}
       </footer>
     </ThemeProvider>
   );

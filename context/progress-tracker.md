@@ -97,3 +97,8 @@ Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`a
 
 - `billingHidden()` (`lib/billing/checkout.ts`): a Vercel production deployment without `NEXT_PUBLIC_PADDLE_ENV=production` hides billing. `/pricing` 404s, `/pro` says Pro is not available yet, and `billingConfig()` is null, so Collection, deck history, deep analysis and the free deck cap go dormant too. Previews and local runs keep the sandbox. Webhook and `/account` are unchanged.
 - Before going live: `/pricing`, `/account` and `paddle-server.ts` are still sandbox-only; privacy, terms and refund pages are missing.
+
+## Site name and link previews (2026-12-29)
+
+- Page titles, header and copy say "Decklint". Default Open Graph and Twitter tags plus a generated preview image (`app/opengraph-image.tsx`).
+- The policy pages branch still titles its pages "Deck Builder"; rename them when it is merged.

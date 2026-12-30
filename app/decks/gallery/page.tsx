@@ -9,7 +9,7 @@ import {
 } from "@/lib/pricing";
 
 export const metadata: Metadata = {
-  title: "Pre-built decks — Deck Builder",
+  title: "Pre-built decks — Decklint",
   description:
     "Curated, Standard legal Magic and Pokémon decks, ready to copy straight into the builder. Prices are market estimates in USD.",
 };

@@ -20,7 +20,7 @@ export async function generateMetadata({
   const content = findLearnGame(game);
   if (!content) return {};
   return {
-    title: `Learn ${content.name} — Deck Builder`,
+    title: `Learn ${content.name} — Decklint`,
     description: content.tagline,
   };
 }

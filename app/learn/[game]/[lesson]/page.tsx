@@ -22,7 +22,7 @@ export async function generateMetadata({
   const found = findLesson(game, lesson);
   if (!found) return {};
   return {
-    title: `${found.lesson.title} — ${found.content.name} — Deck Builder`,
+    title: `${found.lesson.title} — ${found.content.name} — Decklint`,
     description: found.lesson.summary,
   };
 }

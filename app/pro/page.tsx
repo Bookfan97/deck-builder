@@ -40,7 +40,7 @@ export default async function ProPage({ searchParams }: { searchParams: SearchPa
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="mb-2 text-2xl font-semibold">Deck Builder Pro</h1>
+      <h1 className="mb-2 text-2xl font-semibold">Decklint Pro</h1>
       <p className="text-muted-foreground mb-6 text-sm">
         Everything free stays free — building, searching, sharing, importing and exporting.
         Pro adds capacity and extras on top.

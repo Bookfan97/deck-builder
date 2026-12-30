@@ -27,8 +27,10 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   alternates: { canonical: "./" },
-  title: "Deck Builder",
+  title: "Decklint",
   description: "Build and validate trading card decks — MTG and Pokémon",
+  openGraph: { siteName: "Decklint", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -47,9 +49,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link
             href="/"
             className="text-sm font-semibold tracking-tight"
-            aria-label="Deck Builder home"
+            aria-label="Decklint home"
           >
-            Deck Builder
+            Decklint
           </Link>
           <nav aria-label="Main" className="flex gap-3 text-sm">
             <Link

@@ -8,7 +8,7 @@ export default function Home() {
           Build a legal deck in minutes, not hours
         </h1>
         <p className="mt-4 text-lg text-muted-foreground">
-          Deck Builder searches Magic: The Gathering and Pokémon cards, keeps
+          Decklint searches Magic: The Gathering and Pokémon cards, keeps
           your list Standard-legal as you go, and shows you exactly what your
           deck is missing — then lets you share it with one link.
         </p>

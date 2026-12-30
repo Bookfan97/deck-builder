@@ -245,6 +245,9 @@ export async function claimDeck(
   return { ok: true };
 }
 
+/** Personal deck-list cap; the list route shows a "most recent" note at this length. */
+export const DECK_LIST_LIMIT = 50;
+
 export async function listDecksByOwner(
   ownerId: string,
   q?: string,
@@ -273,7 +276,8 @@ export async function listDecksByOwner(
     })
     .from(decks)
     .where(and(...conds))
-    .orderBy(desc(decks.updatedAt));
+    .orderBy(desc(decks.updatedAt))
+    .limit(DECK_LIST_LIMIT);
   return rows.map((r) => ({ ...r, game: r.game as "mtg" | "pokemon" }));
 }
 

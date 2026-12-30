@@ -68,6 +68,12 @@ async function resolveOne(
     if (!result) return { i: -1, reason: `No match for "${card.name}"` };
     const notes: string[] = [];
     if (result.approximate) notes.push("matched approximately — verify the name");
+    const resolvedName = (result.card as { name?: string }).name;
+    if (resolvedName && resolvedName.toLowerCase() !== card.name.trim().toLowerCase()) {
+      // Set/collector lookups bypass name search — the line's name may not match.
+      const where = [card.set, card.collectorNumber].filter(Boolean).join(" ");
+      notes.push(`${where ? `${where} is` : "resolved to"} ${resolvedName}, not "${card.name}"`);
+    }
     if (card.set && !result.setHonored) {
       notes.push(`set ${card.set.toUpperCase()} not found — used the default printing`);
     }

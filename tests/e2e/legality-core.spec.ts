@@ -9,6 +9,7 @@ test("adding an off-format card surfaces the rule and the card (AC3)", async ({
   page,
 }) => {
   await page.goto("/decks/new");
+  await page.getByLabel("Legal only").uncheck();
   // Empty deck: no chip yet (matches DeckStats' empty behavior).
   await expect(page.getByText(/^✓ Legal$|^✗ \d+ issue/)).toHaveCount(0);
 
@@ -61,6 +62,7 @@ test("save accepts an illegal deck and the view chip shows the same verdict (AC4
   test.skip(!!process.env.CI, "DATABASE_URL not configured in CI");
 
   await page.goto("/decks/new");
+  await page.getByLabel("Legal only").uncheck();
   const input = page.getByRole("combobox", { name: "Search cards" });
   await input.fill("skullclamp");
   const option = page.getByRole("option", { name: /^Skullclamp/ }).first();

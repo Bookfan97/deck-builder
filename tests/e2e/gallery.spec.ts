@@ -98,6 +98,7 @@ test("deck view shows the price total and as-of line (AC-5)", async ({ page }) =
   test.skip(!!process.env.CI, "DATABASE_URL not configured in CI");
 
   await page.goto("/decks/new");
+  await page.getByLabel("Legal only").uncheck();
   await page.getByLabel("Search cards").fill("sol ring");
   const add = page.getByRole("option", { name: "Sol Ring" });
   await expect(add).toBeVisible({ timeout: 10_000 });
@@ -165,6 +166,7 @@ test("deck view keeps the disclosure immediately after the buy link (AC-11)", as
   test.skip(!!process.env.CI, "DATABASE_URL not configured in CI");
 
   await page.goto("/decks/new");
+  await page.getByLabel("Legal only").uncheck();
   await page.getByLabel("Search cards").fill("sol ring");
   const add = page.getByRole("option", { name: "Sol Ring" });
   await expect(add).toBeVisible({ timeout: 10_000 });

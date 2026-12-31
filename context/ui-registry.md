@@ -264,3 +264,9 @@ Server-rendered pages plus one client component, `components/lesson-quiz.tsx` (f
 
 ### Header (`app/layout.tsx`, `components/nav-links.tsx`)
 - Build is a `sm` primary button inside the Main nav. Phones stack logo, nav, search in DOM order.
+
+### Builder layout and card preview (`deck-builder.tsx`, `deck-pane.tsx`, `card-preview.tsx`, `curve-chart.tsx`)
+- `lg`: two panes at viewport height, each scrolling alone. Below `lg`: sticky "View deck" bar opening a Radix Dialog bottom sheet.
+- "Legal only" is on by default: Magic filters in the search query (`/api/cards?legal=`), Pokémon with `cardFormatIssue`.
+- `CardThumb`: pointer-only hover preview; `interactive` adds a tap/keyboard Enlarge button (deck rows). Never nest a button in a listbox option.
+- Mana curve is a shadcn chart (`--chart-1`) with an sr-only value list; rolling numbers are `aria-hidden` next to readable text.

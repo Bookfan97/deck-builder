@@ -1,15 +1,18 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { DeckStats } from "@/components/deck-stats";
+import { Dialog } from "radix-ui";
+import {
+  CardDialog,
+  CardThumb,
+  type PreviewableCard,
+} from "@/components/card-preview";
+import { DeckPane } from "@/components/deck-pane";
 import { ImportDialog } from "@/components/import-dialog";
-import { LegalityChip } from "@/components/legality-chip";
 import { LegalityFlag } from "@/components/legality-flag";
-import { EmptyState, ErrorState } from "@/components/ui/feedback";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { ErrorState } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
 import { saveDeckAction } from "@/app/decks/new/actions";
 import { extractKeywords } from "@/lib/suggestions";
 import {
@@ -36,8 +39,10 @@ function ResultRow({
   active = false,
   flag = null,
   onAdd,
+  onEnlarge,
 }: {
   card: SearchResult;
+  onEnlarge?: (card: PreviewableCard) => void;
   active?: boolean;
   // Pre-add legality reason from the structured contract (NDA-398).
   flag?: ValidationIssue | null;
@@ -59,19 +64,7 @@ function ResultRow({
     : "text-muted-foreground group-hover:text-foreground";
   const inner = (
     <>
-      {card.image ? (
-        <div className="relative aspect-[5/7] w-10 shrink-0 overflow-hidden rounded">
-          <Image
-            src={card.image}
-            alt=""
-            fill
-            sizes="40px"
-            className="object-contain"
-          />
-        </div>
-      ) : (
-        <div className="aspect-[5/7] w-10 shrink-0 rounded bg-muted" />
-      )}
+      <CardThumb card={card} onEnlarge={onEnlarge} />
       <span className="min-w-0">
         <span className="block break-words text-sm font-medium">{card.name}</span>
         <span className={sub}>{card.subtitle}</span>
@@ -139,6 +132,10 @@ export function DeckBuilder({
   // deck (building is not gated — publishing is) but never enters SILENTLY:
   // the shared per-card checker's issue surfaces as a role="alert".
   const [addAlert, setAddAlert] = useState<ValidationIssue | null>(null);
+  // On by default: a search should offer cards the deck can legally use.
+  const [legalOnly, setLegalOnly] = useState(true);
+  const [preview, setPreview] = useState<PreviewableCard | null>(null);
+  const [deckOpen, setDeckOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const router = useRouter();
 
@@ -154,7 +151,9 @@ export function DeckBuilder({
       setSearchError(null);
       try {
         const res = await fetch(
-          `/api/cards?q=${encodeURIComponent(query)}&game=${game}`,
+          `/api/cards?q=${encodeURIComponent(query)}&game=${game}${
+            legalOnly && game === "mtg" ? `&legal=${format}` : ""
+          }`,
           { signal: controller.signal },
         );
         if (!res.ok) throw new Error();
@@ -175,7 +174,24 @@ export function DeckBuilder({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, game, searchRetry]);
+  }, [query, game, searchRetry, legalOnly, format]);
+
+  // The search pane scrolls on its own, so keep the highlighted row in view.
+  useEffect(() => {
+    if (activeIndex < 0) return;
+    document
+      .getElementById(`card-option-${activeIndex}`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex]);
+
+  // The phone deck sheet has no place on the two-pane layout.
+  useEffect(() => {
+    if (!deckOpen) return;
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const close = () => wide.matches && setDeckOpen(false);
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, [deckOpen]);
 
   function handleQueryChange(value: string) {
     setQuery(value);
@@ -193,21 +209,27 @@ export function DeckBuilder({
     }
   }
 
+  // Magic is filtered by the search itself; Pokémon by the shared checker.
+  const shown =
+    legalOnly && game === "pokemon"
+      ? results.filter((c) => !cardFormatIssue(game, c, "standard"))
+      : results;
+
   // ARIA combobox keyboard model (NDA-392): arrows move, Enter commits the
   // highlighted (or first) result, Escape clears the query and list.
   function handleSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      if (results.length > 0) {
-        setActiveIndex((i) => (i + 1) % results.length);
+      if (shown.length > 0) {
+        setActiveIndex((i) => (i + 1) % shown.length);
       }
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      if (results.length > 0) {
-        setActiveIndex((i) => (i <= 0 ? results.length - 1 : i - 1));
+      if (shown.length > 0) {
+        setActiveIndex((i) => (i <= 0 ? shown.length - 1 : i - 1));
       }
     } else if (e.key === "Enter") {
-      const card = results[activeIndex >= 0 ? activeIndex : 0];
+      const card = shown[activeIndex >= 0 ? activeIndex : 0];
       if (card) {
         e.preventDefault();
         addCard(card);
@@ -225,9 +247,9 @@ export function DeckBuilder({
     : searching
       ? "Searching…"
       : query.trim()
-        ? results.length === 0
+        ? shown.length === 0
           ? "No cards found."
-          : `${results.length} card${results.length === 1 ? "" : "s"} found.`
+          : `${shown.length} card${shown.length === 1 ? "" : "s"} found.`
         : "";
 
   // One rules source (NDA-395/398): pre-add row flag AND add-time alert both
@@ -277,7 +299,9 @@ export function DeckBuilder({
     setSuggestError(null);
     try {
       const res = await fetch(
-        `/api/cards?mode=suggest&kw=${keywords.join(",")}`,
+        `/api/cards?mode=suggest&kw=${keywords.join(",")}${
+          legalOnly ? `&legal=${format}` : ""
+        }`,
       );
       if (!res.ok) throw new Error();
       const body = (await res.json()) as { cards: Record<string, unknown>[] };
@@ -334,11 +358,32 @@ export function DeckBuilder({
     }
   }
 
+  const deckPane = (
+    <DeckPane
+      game={game}
+      format={format}
+      deck={deck}
+      total={total}
+      deckName={deckName}
+      onDeckNameChange={setDeckName}
+      saving={saving}
+      saveLabel={
+        justSaved ? "Saved ✓" : saving ? "Saving…" : editing ? "Update" : "Save"
+      }
+      onSave={handleSave}
+      saveError={saveError}
+      saveUpgrade={saveUpgrade}
+      onAdd={addCard}
+      onRemove={removeCard}
+      onEnlarge={setPreview}
+    />
+  );
+
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div className="flex flex-col gap-6 lg:grid lg:h-[calc(100dvh-11rem)] lg:min-h-128 lg:grid-cols-2">
       {/* Card search pane */}
-      <section aria-label="Card search">
-        <div className="mb-4 flex flex-wrap gap-2">
+      <section aria-label="Card search" className="relative lg:overflow-y-auto lg:px-1 lg:pb-1">
+        <div className="z-10 mb-4 flex flex-wrap gap-2 bg-background lg:sticky lg:top-0 lg:py-1">
           <input
             type="search"
             role="combobox"
@@ -346,7 +391,7 @@ export function DeckBuilder({
             onChange={(e) => handleQueryChange(e.target.value)}
             onKeyDown={handleSearchKeyDown}
             aria-label="Search cards"
-            aria-expanded={results.length > 0 && !searchError}
+            aria-expanded={shown.length > 0 && !searchError}
             aria-controls="card-search-listbox"
             aria-activedescendant={
               activeIndex >= 0 ? `card-option-${activeIndex}` : undefined
@@ -377,6 +422,8 @@ export function DeckBuilder({
               onChange={(e) => {
                 setFormat(e.target.value);
                 setAddAlert(null);
+                setActiveIndex(-1);
+                if (legalOnly && query.trim()) setSearching(true);
               }}
               aria-label="Format"
               className="flex-1 rounded-md border px-2 py-2 text-base sm:flex-none sm:text-sm"
@@ -388,6 +435,19 @@ export function DeckBuilder({
               ))}
             </select>
           )}
+          <label className="flex w-full items-center gap-2 font-mono text-sm">
+            <input
+              type="checkbox"
+              checked={legalOnly}
+              onChange={(e) => {
+                setLegalOnly(e.target.checked);
+                setActiveIndex(-1);
+                if (query.trim()) setSearching(true);
+              }}
+              className="size-4"
+            />
+            Legal only
+          </label>
         </div>
 
         <ImportDialog
@@ -416,16 +476,22 @@ export function DeckBuilder({
           {searchStatus}
         </p>
 
+        {legalOnly && !searching && !searchError && query.trim() && shown.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            Turn off “Legal only” to include cards outside the format.
+          </p>
+        )}
+
         {addAlert && <ErrorState message={addAlert.message} className="mt-2" />}
 
-        {results.length > 0 && !searchError && (
+        {shown.length > 0 && !searchError && (
           <ul
             id="card-search-listbox"
             role="listbox"
             aria-label="Card search results"
             className="space-y-2"
           >
-            {results.map((card, i) => (
+            {shown.map((card, i) => (
               <li
                 key={card.id}
                 id={`card-option-${i}`}
@@ -437,12 +503,13 @@ export function DeckBuilder({
                   addCard(card);
                   setActiveIndex(-1);
                 }}
-                className="cursor-pointer"
+                className="cursor-pointer scroll-mt-32"
               >
                 <ResultRow
                   card={card}
                   active={i === activeIndex}
                   flag={flagFor(card)}
+                  onEnlarge={setPreview}
                 />
                 {/* Name comes from visible content (SC 2.5.3: an aria-label
                     must contain it); this hint is clipped, not hidden, so it
@@ -496,119 +563,41 @@ export function DeckBuilder({
         )}
       </section>
 
-      {/* Deck pane */}
-      <section aria-label="Deck list" className="lg:sticky lg:top-4 self-start">
-        <div className="rounded-lg border">
-          <div className="flex items-center justify-between border-b px-4 py-3">
-            <h2 className="font-medium">Deck</h2>
-            <span className="flex items-center gap-2">
-              <span
-                className={`text-sm ${total > 0 ? "" : "text-muted-foreground"}`}
-                aria-live="polite"
-              >
-                {total} card{total === 1 ? "" : "s"}
-              </span>
-              <LegalityChip game={game} cards={deck} format={format} />
-            </span>
-          </div>
-
-          {deck.length > 0 && (
-            <div className="flex gap-2 border-b px-4 py-3">
-              <input
-                type="text"
-                value={deckName}
-                onChange={(e) => setDeckName(e.target.value)}
-                placeholder="Untitled deck"
-                aria-label="Deck name"
-                maxLength={100}
-                className="min-w-0 flex-1 rounded-md border px-3 py-1.5 text-base sm:text-sm"
-              />
-              {deckName.length >= 80 && (
-                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {deckName.length}/100
-                </span>
-              )}
-              <Button
-                type="button"
-                onClick={handleSave}
-                disabled={saving}
-                className="shrink-0"
-              >
-                {justSaved
-                  ? "Saved ✓"
-                  : saving
-                    ? "Saving…"
-                    : editing
-                      ? "Update"
-                      : "Save"}
-              </Button>
-            </div>
-          )}
-          {saveError && (
-            <ErrorState
-              message={saveError}
-              className="border-b px-4 py-2"
-              onRetry={handleSave}
-            >
-              {saveUpgrade && (
-                <>
-                  {" "}
-                  <Link href="/pro" className="underline underline-offset-4">
-                    See Pro
-                  </Link>
-                </>
-              )}
-            </ErrorState>
-          )}
-
-          <DeckStats game={game} cards={deck} format={format} />
-
-          {deck.length === 0 ? (
-            <EmptyState
-              message="Your deck is empty. Search for a card and click + to add it."
-              className="p-4"
-            />
-          ) : (
-            <ul className="divide-y">
-              {deck.map((entry) => (
-                <li
-                  key={entry.id}
-                  className="flex items-center gap-3 px-4 py-2"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-words text-sm">{entry.name}</span>
-                    <span className="block break-words text-xs text-muted-foreground">
-                      {entry.subtitle}
-                    </span>
-                  </span>
-                  <span
-                    className="text-sm tabular-nums"
-                    aria-label={`count ${entry.count}`}
-                  >
-                    {entry.count}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => removeCard(entry.id)}
-                    aria-label={`Remove one ${entry.name}`}
-                    className={buttonVariants({ variant: "outline" })}
-                  >
-                    −
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => addCard(entry)}
-                    aria-label={`Add one ${entry.name}`}
-                    className={buttonVariants({ variant: "outline" })}
-                  >
-                    +
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      {/* Deck pane: beside the search on wide screens, a sheet on phones. */}
+      <section aria-label="Deck list" className="relative hidden lg:block lg:overflow-y-auto">
+        {deckPane}
       </section>
+
+      <Dialog.Root open={deckOpen} onOpenChange={setDeckOpen}>
+        <div className="sticky bottom-0 z-20 -mx-4 border-t bg-background px-4 py-3 lg:hidden">
+          <Dialog.Trigger asChild>
+            <Button type="button" size="lg" className="w-full">
+              View deck · {total} card{total === 1 ? "" : "s"}
+            </Button>
+          </Dialog.Trigger>
+        </div>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-background/80 lg:hidden" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            className="fixed inset-x-0 bottom-0 z-40 max-h-[85dvh] overflow-y-auto rounded-t-lg border-t bg-background p-3 lg:hidden"
+          >
+            <div className="mb-2 flex items-center justify-between">
+              <Dialog.Title className="font-mono text-sm font-medium">
+                Your deck
+              </Dialog.Title>
+              <Dialog.Close asChild>
+                <Button type="button" variant="outline">
+                  Close
+                </Button>
+              </Dialog.Close>
+            </div>
+            <section aria-label="Deck list">{deckPane}</section>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <CardDialog card={preview} onClose={() => setPreview(null)} />
     </div>
   );
 }

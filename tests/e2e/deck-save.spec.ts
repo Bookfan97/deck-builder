@@ -5,6 +5,7 @@ test("save a deck and open its shareable URL", async ({ page }) => {
   test.skip(!!process.env.CI, "DATABASE_URL not configured in CI");
 
   await page.goto("/decks/new");
+  await page.getByLabel("Legal only").uncheck();
 
   await page.getByLabel("Search cards").fill("sol ring");
   const addSolRing = page.getByRole("option", { name: "Sol Ring" });

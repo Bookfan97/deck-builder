@@ -7,6 +7,7 @@ test("builder search is an ARIA combobox: arrows move, Enter adds", async ({
   page,
 }) => {
   await page.goto("/decks/new");
+  await page.getByLabel("Legal only").uncheck();
   // role="combobox" (NDA-392) overrides the implicit searchbox role.
   const input = page.getByRole("combobox", { name: "Search cards" });
   await input.fill("sol ring");
@@ -51,6 +52,7 @@ test("axe passes with the listbox open (NDA-392 verify regression)", async ({
 }) => {
   const AxeBuilder = (await import("@axe-core/playwright")).default;
   await page.goto("/decks/new");
+  await page.getByLabel("Legal only").uncheck();
   await page.getByRole("combobox", { name: "Search cards" }).fill("sol ring");
   await expect(
     page.getByRole("listbox", { name: "Card search results" }),
@@ -69,6 +71,7 @@ test("search states announce through one persistent status region", async ({
   page,
 }) => {
   await page.goto("/decks/new");
+  await page.getByLabel("Legal only").uncheck();
   const status = page
     .getByRole("status")
     .filter({ hasText: /found|Searching/ });

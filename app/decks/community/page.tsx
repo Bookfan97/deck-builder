@@ -1,6 +1,8 @@
+import { buttonVariants } from "@/components/ui/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
 import { DIRECTORY_PAGE_SIZE, countPublishedDecks, listPublishedDecks } from "@/lib/decks";
 import { jsonLdHtml } from "@/lib/json-ld";
 import {
@@ -133,12 +135,9 @@ export default async function CommunityPage({
       {totalPublished === 0 ? (
         <div className="rounded-lg border p-6">
           <EmptyState message="No community decks yet — build one and publish it from its deck page." />
-          <Link
-            href="/decks/new"
-            className="mt-4 inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/80"
-          >
-            Build a deck
-          </Link>
+          <Button asChild size="lg" className="mt-4">
+            <Link href="/decks/new">Build a deck</Link>
+          </Button>
         </div>
       ) : (
         <>
@@ -210,7 +209,7 @@ export default async function CommunityPage({
               />
               <button
                 type="submit"
-                className="rounded-md border px-2 py-1 text-sm hover:bg-muted"
+                className={buttonVariants({ variant: "outline" })}
               >
                 Search
               </button>
@@ -308,12 +307,11 @@ function CommunityCard({
         </span>
         <span className={`${BADGE} tabular-nums`}>{deck.cardCount} cards</span>
       </div>
-      <Link
-        href={`/decks/new?copy=${encodeURIComponent(deck.id)}`}
-        className="mt-4 inline-flex w-fit rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/80"
-      >
-        Open a copy in the builder
-      </Link>
+      <Button asChild className="mt-4">
+        <Link href={`/decks/new?copy=${encodeURIComponent(deck.id)}`}>
+          Open a copy in the builder
+        </Link>
+      </Button>
     </article>
   );
 }

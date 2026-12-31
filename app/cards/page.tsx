@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { FilterPersistence } from "@/components/filter-persistence";
 import { LegalityFlag } from "@/components/legality-flag";
 import { cardFormatIssue, type ValidationIssue } from "@/lib/validation";
@@ -183,12 +184,9 @@ export default async function CardsPage({
           <option value="mtg">Magic: The Gathering</option>
           <option value="pokemon">Pokémon</option>
         </select>
-        <button
-          type="submit"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/80"
-        >
+        <Button type="submit" size="lg">
           Search
-        </button>
+        </Button>
 
         {game === "mtg" && (
           <fieldset className="grid w-full min-w-0 grid-cols-2 items-end gap-3 rounded-lg border p-3 sm:grid-cols-3 lg:grid-cols-5">

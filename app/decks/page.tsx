@@ -1,3 +1,4 @@
+import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { connection } from "next/server";
@@ -99,7 +100,7 @@ export default async function MyDecksPage({
         />
         <button
           type="submit"
-          className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+          className={buttonVariants({ variant: "outline" })}
         >
           Search
         </button>

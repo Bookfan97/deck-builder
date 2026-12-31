@@ -1,5 +1,7 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "cn";
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState } from "@/components/ui/feedback";
@@ -57,7 +59,7 @@ function DeckCard({
       <p className="mt-3 flex-1 text-sm text-muted-foreground">{deck.blurb}</p>
       <Link
         href={`/decks/new?gallery=${encodeURIComponent(deck.slug)}`}
-        className="mt-4 inline-flex w-fit rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/80 active:translate-y-px"
+        className={cn(buttonVariants(), "mt-4 w-fit")}
       >
         Open a copy in the builder
       </Link>
@@ -88,11 +90,9 @@ export function GalleryIndex({
             type="button"
             aria-pressed={filter === f.value}
             onClick={() => setFilter(f.value)}
-            className={`rounded-md border px-3 py-1.5 text-sm active:translate-y-px ${
-              filter === f.value
-                ? "bg-primary text-primary-foreground"
-                : "hover:bg-muted"
-            }`}
+            className={buttonVariants({
+              variant: filter === f.value ? "default" : "outline",
+            })}
           >
             {f.label}
           </button>

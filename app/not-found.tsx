@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
@@ -8,12 +9,9 @@ export default function NotFound() {
         That page doesn’t exist — the deck or card may have been removed.
       </p>
       <div className="flex flex-wrap gap-3">
-        <Link
-          href="/"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-        >
-          Back home
-        </Link>
+        <Button asChild size="lg">
+          <Link href="/">Back home</Link>
+        </Button>
         <Link href="/decks/new" className="text-sm text-primary underline-offset-4 hover:underline">
           Build a deck
         </Link>

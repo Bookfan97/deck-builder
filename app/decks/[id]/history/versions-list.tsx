@@ -1,3 +1,4 @@
+import { buttonVariants } from "@/components/ui/button";
 import { restoreVersionAction } from "./actions";
 
 // Versions list for the history page, extracted for direct unit testing.
@@ -31,7 +32,7 @@ export function VersionsList({
           <form action={restoreVersionAction}>
             <input type="hidden" name="deckId" value={deckId} />
             <input type="hidden" name="versionId" value={v.id} />
-            <button type="submit" className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted">
+            <button type="submit" className={buttonVariants({ variant: "outline" })}>
               Restore
             </button>
           </form>

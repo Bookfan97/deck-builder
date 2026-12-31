@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 
@@ -21,7 +22,7 @@ export function ThemeToggle() {
       // the suffix is the same action label the button shows. The "Toggle
       // theme" prefix keeps the name stable for callers targeting it.
       aria-label={`Toggle theme: ${resolvedTheme === "dark" ? "Light" : "Dark"}`}
-      className="h-9 shrink-0 rounded-md border px-2 text-sm"
+      className={buttonVariants({ variant: "outline", size: "lg" })}
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
       {resolvedTheme === "dark" ? "Light" : "Dark"}

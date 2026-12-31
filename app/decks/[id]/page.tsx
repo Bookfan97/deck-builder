@@ -1,3 +1,5 @@
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { buttonVariants } from "@/components/ui/button";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -149,6 +151,13 @@ export default async function DeckPage({
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8">
+      <Breadcrumbs
+        trail={[
+          isDeckOwner(deck.ownerId, userId)
+            ? { href: "/decks", label: "My decks" }
+            : { href: "/", label: "Home" },
+        ]}
+      />
       <div className="mb-6 flex items-baseline justify-between gap-4">
         <h1 className="break-words text-2xl font-semibold" title={deck.name}>
           {deck.name}
@@ -281,7 +290,7 @@ export default async function DeckPage({
           <input type="hidden" name="editToken" value={edit} />
           <button
             type="submit"
-            className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+            className={buttonVariants({ variant: "outline" })}
           >
             Save to my decks
           </button>

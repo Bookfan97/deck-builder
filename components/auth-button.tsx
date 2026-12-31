@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import { Show, SignInButton, UserButton } from "@clerk/nextjs";
 
 // Next inlines NEXT_PUBLIC_* at build time; without keys the whole auth
@@ -13,7 +14,7 @@ export function AuthButton() {
         <SignInButton mode="modal">
           <button
             type="button"
-            className="h-9 shrink-0 whitespace-nowrap rounded-md border px-3 text-sm hover:bg-muted"
+            className={buttonVariants({ variant: "outline", size: "lg" })}
           >
             Sign in
           </button>

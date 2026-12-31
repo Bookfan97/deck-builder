@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default function Home() {
   return (
@@ -13,18 +14,12 @@ export default function Home() {
           deck is missing — then lets you share it with one link.
         </p>
         <div className="mt-6 flex gap-4">
-          <Link
-            href="/decks/new"
-            className="rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/80 active:translate-y-px"
-          >
-            Build a Deck
-          </Link>
-          <Link
-            href="/cards"
-            className="rounded-md border px-5 py-2.5 text-sm font-medium hover:bg-muted active:translate-y-px"
-          >
-            Browse Cards
-          </Link>
+          <Button asChild size="lg">
+            <Link href="/decks/new">Build a Deck</Link>
+          </Button>
+          <Button asChild variant="outline" size="lg">
+            <Link href="/cards">Browse Cards</Link>
+          </Button>
         </div>
       </section>
 

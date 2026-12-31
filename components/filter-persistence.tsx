@@ -1,5 +1,7 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "cn";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -108,7 +110,7 @@ export function FilterPersistence() {
           <button
             type="button"
             onClick={save}
-            className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+            className={buttonVariants({ variant: "outline" })}
           >
             Save filters
           </button>
@@ -136,7 +138,7 @@ export function FilterPersistence() {
             type="button"
             onClick={apply}
             disabled={!selected}
-            className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50"
+            className={buttonVariants({ variant: "outline" })}
           >
             Apply
           </button>
@@ -144,7 +146,7 @@ export function FilterPersistence() {
             type="button"
             onClick={remove}
             disabled={!selected}
-            className="rounded-md border px-3 py-1.5 text-sm text-destructive hover:bg-muted disabled:opacity-50"
+            className={cn(buttonVariants({ variant: "outline" }), "text-destructive hover:text-destructive")}
           >
             Remove
           </button>

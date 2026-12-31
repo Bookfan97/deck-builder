@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CardImage } from "@/components/card-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -98,6 +99,7 @@ export default async function CardDetailPage({ params }: { params: Params }) {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
+      <Breadcrumbs trail={[{ href: "/cards", label: "Cards" }]} />
       <div className="flex flex-col gap-6 sm:flex-row">
         {image && (
           <div className="relative aspect-[5/7] w-56 shrink-0 self-start overflow-hidden rounded-lg border bg-muted">

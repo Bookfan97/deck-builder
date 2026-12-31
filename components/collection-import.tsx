@@ -1,4 +1,5 @@
 "use client";
+import { buttonVariants } from "@/components/ui/button";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { parseCollectionCsv, type CollectionParseResult } from "@/lib/collection/csv";
@@ -68,7 +69,7 @@ export function CollectionImport() {
             type="button"
             onClick={() => commit(preview.rows)}
             disabled={pending}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+            className={buttonVariants({ size: "lg" })}
           >
             {pending ? "Importing…" : `Import ${preview.rows.length} card entries`}
           </button>

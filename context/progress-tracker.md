@@ -51,6 +51,11 @@ Update this file after every completed feature. Any AI agent reading this should
 - [x] Gallery Pokémon decks — 3 entries (`dragapult-dusknoir`, `raging-bolt-ancients`, `mega-gardevoir`) authored from live pokemontcg.io data, engine + existence tests green; gallery now shows all 6 decks (ADR 0001 task 1 complete — only task 8/TCGdex Pokémon pricing remains)
 - [x] TCGdex Pokémon pricing (ADR 0001 task 8) — `lib/api/tcgdex.ts` (id mapping verified live, max 5 in flight) wired into `getDeckPrices`; all 6 gallery decks render real totals (Pokémon ≈ $20-39, energies honest-null); gallery feature now fully done — 114 unit / 37 E2E green
 
+## Card image allowlist (2026-12-31)
+- Saved decks accepted any string as a card image URL, and `images.unoptimized` means `remotePatterns` is never enforced, so a published deck could make viewers load any image. `lib/card-image-url.ts` now holds the one host list (used by `next.config.ts` too) and `safeCardImage`: https, listed host, no port or credentials.
+- A disallowed image is **dropped, not rejected** (the card keeps its placeholder), so older rows can still be re-saved and restored. Applied on write in `validateDeckInput` and on read in `getDeck`, which every stored-card renderer goes through. Read stored cards through `getDeck`, not a raw `decks` select.
+- `lib/import` and `lib/collection` store no image URLs. No schema or data migration; stored rows are cleaned on read.
+
 ## Clerk production preparation
 
 Replaced the removed Clerk Core 3 visibility components in account navigation. The production build passed with Deck Lint credentials from Doppler (`deck-builder-site/prd`). Dedicated Neon project `decklint-production` has migrations 0000–0006 applied. Its DATABASE_URL is in the same production config. Clerk’s hosted portal passed real email sign-up and a separate password sign-in with new-device email verification. Both test sessions were revoked. Vercel blocked project creation on fair-use grounds. Deployment, apex DNS and verification of the app session after redirect remain pending.

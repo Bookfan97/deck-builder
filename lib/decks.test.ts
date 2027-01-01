@@ -7,7 +7,7 @@ const validCard = {
   count: 1,
   subtitle: "Artifact",
   cmc: 1,
-  image: "https://example.com/x.jpg",
+  image: "https://cards.scryfall.io/small/front/x.jpg",
   basicLand: false,
   standardLegal: true,
   basicEnergy: false,
@@ -19,6 +19,13 @@ describe("validateDeckInput (server-action trust boundary)", () => {
   it("accepts a valid payload", () => {
     const result = validateDeckInput(valid);
     expect(result).toEqual({ ok: true, data: { ...valid, format: "standard" } });
+  });
+
+  it("drops a card image that is not on an allowed host, keeping the card", () => {
+    const card = { ...validCard, image: "https://tracker.example.com/p.gif" };
+    const result = validateDeckInput({ ...valid, cards: [card] });
+    expect(result.ok && result.data.cards[0]).toEqual({ ...validCard, image: undefined });
+    expect(card.image).toBe("https://tracker.example.com/p.gif");
   });
 
   it("trims the deck name", () => {

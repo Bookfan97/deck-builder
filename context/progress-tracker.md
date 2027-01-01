@@ -152,3 +152,7 @@ Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`a
 - Done: card-art hero that fans out with Motion (reduced motion respected); feature grid is one wide tile and two half tiles, each with a small example. Last step of `docs/specs/ui-look-and-feel.md`.
 - Not done: e2e and axe not run locally; reduced motion not checked in a browser.
 
+
+## Community authors and glob advisory (2027-01-01)
+- Done: community tiles show "by <username>" (`lib/author-names.ts`); privacy policy says so. npm override moves Sentry's `glob` to 15.0.5 or later.
+- Not done: usernames are not enabled in Clerk, so no author shows until they are.

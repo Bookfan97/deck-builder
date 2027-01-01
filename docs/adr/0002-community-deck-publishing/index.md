@@ -117,7 +117,8 @@ Tracer Bullet slices (assumed default: no build approach is recorded in `AGENTS.
 - [ ] Clerk keys (Linear NDA-332) gate activation of publishing and the already built claim flow.
 - [ ] Revalidation sweep when a format's ban list rotates: published decks are only re checked on their next save (stated in the invariants); a periodic or rule change triggered re check is post launch.
 - [ ] Moderation tooling (report flow, admin queue) only if abuse or volume appears; reopening is a destination change on the NDA-330 map, not a quiet addition.
-- [ ] Owner display name and an optional deck description were deliberately left out of v1; revisit if users ask (schema addition is small).
+- [ ] An optional deck description was deliberately left out of v1; revisit if users ask (schema addition is small).
+- [x] Author shown on tiles (2027-01-01): the Clerk username only, looked up at render (no schema change). No username, no author line.
 - [ ] ADR 0001's open tasks (Pokémon decks, TCGdex pricing) affect directory content for Pokémon and should land with that work.
 
 ## Rationale

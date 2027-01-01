@@ -6,6 +6,7 @@ import { DeckCover } from "@/components/deck-cover";
 import { fieldClass } from "@/components/ui/field";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
+import { getAuthorUsernames } from "@/lib/author-names";
 import {
   DIRECTORY_PAGE_SIZE,
   countPublishedDecks,
@@ -94,7 +95,8 @@ export default async function CommunityPage({
   ];
   const mtgIds = idsFor("mtg");
   const pokemonIds = idsFor("pokemon");
-  const [mtgPrices, pokemonPrices] = await Promise.all([
+  const [authors, mtgPrices, pokemonPrices] = await Promise.all([
+    getAuthorUsernames(decks.map((d) => d.ownerId)),
     mtgIds.length ? getDeckPrices("mtg", mtgIds) : Promise.resolve(null),
     pokemonIds.length
       ? getDeckPrices("pokemon", pokemonIds)
@@ -234,6 +236,7 @@ export default async function CommunityPage({
                   key={deck.id}
                   deck={deck}
                   price={priceByDeck.get(deck.id)}
+                  author={deck.ownerId ? authors.get(deck.ownerId) : undefined}
                 />
               ))}
             </div>
@@ -283,6 +286,7 @@ export default async function CommunityPage({
 function CommunityCard({
   deck,
   price,
+  author,
 }: {
   deck: {
     id: string;
@@ -294,6 +298,7 @@ function CommunityCard({
     cards: StoredCard[];
   };
   price?: string;
+  author?: string;
 }) {
   const gameLabel = deck.game === "mtg" ? "Magic" : "Pokémon";
   const unavailable = price === "Price unavailable";
@@ -329,6 +334,7 @@ function CommunityCard({
             timeZone: "UTC",
           })}
         </time>
+        {author && <> by {author}</>}
       </p>
       <Button asChild className="mt-4">
         <Link href={`/decks/new?copy=${encodeURIComponent(deck.id)}`}>

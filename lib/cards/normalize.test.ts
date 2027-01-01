@@ -22,7 +22,7 @@ describe("toResult (pokemon, TCGdex shape)", () => {
       "pokemon",
     );
     expect(r.subtitle).toBe("Pokémon — Stage 2 — ex");
-    expect(r.image).toBe("https://assets.tcgdex.net/en/sv/sv06/130.png");
+    expect(r.image).toBe("https://assets.tcgdex.net/en/sv/sv06/130/low.webp");
     expect(r.set).toBe("TWM");
     expect(r.collectorNumber).toBe("130");
     expect(r.regulationMark).toBe("H");

@@ -1,5 +1,6 @@
 import { and, count, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
+import { fixTcgdexImage } from "@/lib/tcgdex-image";
 import { decks } from "@/db/schema";
 import { validateDeck } from "@/lib/validation";
 import { staysPublished } from "@/lib/publish";
@@ -398,6 +399,10 @@ export async function getDeck(id: string): Promise<
     .limit(1)
     .then((rows) => rows[0]);
   if (!row) return null;
+  // Rows saved with the old TCGdex URL form still point at a 404.
+  row.cards = ((row.cards ?? []) as StoredCard[]).map((c) =>
+    c.image ? { ...c, image: fixTcgdexImage(c.image) } : c,
+  );
   return {
     id: row.id,
     editToken: row.editToken,

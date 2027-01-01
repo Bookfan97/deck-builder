@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { decks } from "@/db/schema";
 import { validateDeck } from "@/lib/validation";
 import { staysPublished } from "@/lib/publish";
+import { safeCardImage } from "@/lib/card-image-url";
 
 export interface StoredCard {
   id: string;
@@ -42,6 +43,16 @@ const MAX_ENTRIES = 200;
 const MAX_COUNT = 999;
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// A disallowed image is dropped, not rejected: older rows can hold one, and
+// their owners must still be able to re-save and restore them.
+function withSafeImages(cards: StoredCard[]): StoredCard[] {
+  return cards.map((card) =>
+    card.image === undefined
+      ? card
+      : { ...card, image: safeCardImage(card.image) },
+  );
+}
 
 function fail(error: string): ValidationResult {
   return { ok: false, error };
@@ -128,7 +139,7 @@ export function validateDeckInput(input: unknown): ValidationResult {
       name: name.trim(),
       game,
       format: typeof format === "string" ? format : "standard",
-      cards: cards as StoredCard[],
+      cards: withSafeImages(cards as StoredCard[]),
     },
   };
 }
@@ -406,7 +417,8 @@ export async function getDeck(id: string): Promise<
     name: row.name,
     game: row.game as "mtg" | "pokemon",
     format: row.format,
-    cards: (row.cards ?? []) as StoredCard[],
+    // Rows saved before the image check may hold any URL.
+    cards: withSafeImages((row.cards ?? []) as StoredCard[]),
     cardCount: row.cardCount,
     createdAt: row.createdAt,
   };

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { CARD_IMAGE_HOSTS } from "./lib/card-image-url";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -8,17 +9,10 @@ const nextConfig: NextConfig = {
     // The optimizer's upstream fetch uses Node's default User-Agent, which
     // Scryfall's image CDN rejects with 400 — serve the originals instead.
     unoptimized: true,
-    remotePatterns: [
-      { protocol: "https", hostname: "cards.scryfall.io" },
-      { protocol: "https", hostname: "api.scryfall.com" },
-      { protocol: "https", hostname: "images.pokemontcg.io" },
-      // pokemontcg.io's own data serves some printings (Judge, POR) from
-      // this host; images.pokemontcg.io 404s those set ids.
-      { protocol: "https", hostname: "images.scrydex.com" },
-      // TCGdex card images (ADR 0003 card source); stored decks keep the
-      // old hosts above as well.
-      { protocol: "https", hostname: "assets.tcgdex.net" },
-    ],
+    remotePatterns: CARD_IMAGE_HOSTS.map((hostname) => ({
+      protocol: "https" as const,
+      hostname,
+    })),
   },
   turbopack: {
     // Explicit workspace root: without it Turbopack walks up for lockfiles,

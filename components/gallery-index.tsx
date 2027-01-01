@@ -5,6 +5,7 @@ import { cn } from "cn";
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState } from "@/components/ui/feedback";
+import { DeckCover } from "@/components/deck-cover";
 import type { GalleryDeck } from "@/content/gallery/types";
 
 type Filter = "all" | "mtg" | "pokemon";
@@ -15,7 +16,8 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
   { value: "pokemon", label: "Pokémon" },
 ];
 
-const BADGE = "rounded border px-1.5 py-0.5 text-xs text-muted-foreground";
+const BADGE =
+  "rounded border px-1.5 py-0.5 font-mono text-xs text-muted-foreground";
 
 function Badges({ deck }: { deck: GalleryDeck }) {
   const gameLabel = deck.game === "mtg" ? "Magic" : "Pokémon";
@@ -40,12 +42,13 @@ function DeckCard({
 }) {
   const unavailable = price?.text === "Price unavailable";
   return (
-    <article className="flex flex-col rounded-lg border p-4">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+    <article className="flex flex-col rounded-lg border bg-card p-4">
+      <DeckCover cards={deck.cards} />
+      <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-3">
         <h2 className="text-base font-semibold">{deck.name}</h2>
         {price && (
           <span
-            className={`shrink-0 text-sm tabular-nums ${
+            className={`font-mono text-sm tabular-nums ${
               unavailable ? "text-muted-foreground" : ""
             }`}
           >

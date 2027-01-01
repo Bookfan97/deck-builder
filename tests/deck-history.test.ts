@@ -74,10 +74,12 @@ describe("restoreVersion (AC-3, AC-4)", () => {
       DECK_ID,
       TOKEN,
       expect.objectContaining({ name: "Old name", game: "mtg" }),
+      // The signed-in owner is the editor, so a restore keeps the deck published.
+      expect.any(String),
       expect.any(Function),
     );
     // The callback handed to updateDeck is the billing gate, not a stub.
-    const gate = updateDeck.mock.calls[0][3] as (id: string) => Promise<boolean>;
+    const gate = updateDeck.mock.calls[0][4] as (id: string) => Promise<boolean>;
     await gate("u1");
     expect(historyEnabledFor).toHaveBeenLastCalledWith("u1");
   });

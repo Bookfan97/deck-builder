@@ -66,7 +66,7 @@ describe("updateDeck history (AC-1, AC-5)", () => {
     selectRow.mockResolvedValue([{ publishedAt: null, ownerId: "u1" }]);
     batch.mockResolvedValue([[], [], [{ id: ID }], []]);
     const gate = vi.fn(async () => true);
-    expect(await updateDeck(ID, TOKEN, input, gate)).toEqual({ ok: true });
+    expect(await updateDeck(ID, TOKEN, input, "u1", gate)).toEqual({ ok: true });
     expect(gate).toHaveBeenCalledWith("u1");
     expect(batch).toHaveBeenCalledTimes(1);
     expect(batch.mock.calls[0][0]).toHaveLength(4);
@@ -75,7 +75,7 @@ describe("updateDeck history (AC-1, AC-5)", () => {
   it("an edit link that matches nothing reports the invalid link and records nothing useful", async () => {
     selectRow.mockResolvedValue([{ publishedAt: null, ownerId: "u1" }]);
     batch.mockResolvedValue([[], [], [], []]);
-    expect(await updateDeck(ID, TOKEN, input, async () => true)).toEqual({
+    expect(await updateDeck(ID, TOKEN, input, "u1", async () => true)).toEqual({
       error: "Edit link is invalid or the deck was removed.",
     });
   });
@@ -83,7 +83,7 @@ describe("updateDeck history (AC-1, AC-5)", () => {
   it("free / billing-off owners take the plain single update", async () => {
     selectRow.mockResolvedValue([{ publishedAt: null, ownerId: "u1" }]);
     updateResult.mockReturnValue([{ id: ID }]);
-    expect(await updateDeck(ID, TOKEN, input, async () => false)).toEqual({ ok: true });
+    expect(await updateDeck(ID, TOKEN, input, "u1", async () => false)).toEqual({ ok: true });
     expect(batch).not.toHaveBeenCalled();
   });
 
@@ -91,7 +91,7 @@ describe("updateDeck history (AC-1, AC-5)", () => {
     selectRow.mockResolvedValue([{ publishedAt: null, ownerId: null }]);
     updateResult.mockReturnValue([{ id: ID }]);
     const gate = vi.fn(async () => true);
-    expect(await updateDeck(ID, TOKEN, input, gate)).toEqual({ ok: true });
+    expect(await updateDeck(ID, TOKEN, input, "u1", gate)).toEqual({ ok: true });
     expect(gate).not.toHaveBeenCalled();
     expect(batch).not.toHaveBeenCalled();
   });
@@ -102,7 +102,7 @@ describe("updateDeck history (AC-1, AC-5)", () => {
     const gate = vi.fn(async () => {
       throw new Error("db down");
     });
-    expect(await updateDeck(ID, TOKEN, input, gate)).toEqual({ ok: true });
+    expect(await updateDeck(ID, TOKEN, input, "u1", gate)).toEqual({ ok: true });
     expect(batch).not.toHaveBeenCalled();
   });
 
@@ -112,7 +112,7 @@ describe("updateDeck history (AC-1, AC-5)", () => {
     // 5 copies breaks MTG's four-of rule → ADR 0002 unpublishes; the version
     // is still recorded first, so the restore stays undoable.
     const bad = { ...input, cards: [{ id: "c1", name: "Lightning Strike", count: 5 }] };
-    expect(await updateDeck(ID, TOKEN, bad, async () => true)).toEqual({ ok: true });
+    expect(await updateDeck(ID, TOKEN, bad, "u1", async () => true)).toEqual({ ok: true });
     expect(batch).toHaveBeenCalledTimes(1);
     expect(sets).toHaveLength(1);
     expect(sets[0].publishedAt).toBeNull();
@@ -121,7 +121,35 @@ describe("updateDeck history (AC-1, AC-5)", () => {
   it("no gate passed (existing callers) behaves exactly as before", async () => {
     selectRow.mockResolvedValue([{ publishedAt: null, ownerId: "u1" }]);
     updateResult.mockReturnValue([{ id: ID }]);
-    expect(await updateDeck(ID, TOKEN, input)).toEqual({ ok: true });
+    expect(await updateDeck(ID, TOKEN, input, "u1")).toEqual({ ok: true });
     expect(batch).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateDeck on a published deck (ADR 0002 AC-6)", () => {
+  const published = new Date("2026-01-01T00:00:00Z");
+  const publishedAfter = async (ownerId: string | null, editorId: string | null) => {
+    selectRow.mockResolvedValue([{ publishedAt: published, ownerId }]);
+    updateResult.mockReturnValue([{ id: ID }]);
+    await updateDeck(ID, TOKEN, legal, editorId);
+    return sets[0].publishedAt;
+  };
+  // 60 basic lands pass Standard validation, so only the editor decides.
+  const legal = { ...input, cards: [{ id: "m", name: "Mountain", count: 60, basicLand: true }] };
+
+  it("stays published when the signed-in owner edits", async () => {
+    expect(await publishedAfter("u1", "u1")).toBe(published);
+  });
+
+  it("is unpublished when another account edits through the link", async () => {
+    expect(await publishedAfter("u1", "u2")).toBeNull();
+  });
+
+  it("is unpublished when a signed-out visitor edits through the link", async () => {
+    expect(await publishedAfter("u1", null)).toBeNull();
+  });
+
+  it("stays published for a deck with no owner, which shows no author", async () => {
+    expect(await publishedAfter(null, null)).toBe(published);
   });
 });

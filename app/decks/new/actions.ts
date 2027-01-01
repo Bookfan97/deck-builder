@@ -66,7 +66,7 @@ export async function updateDeckAction(input: {
   if (!validated.ok) return { error: validated.error };
 
   try {
-    return await updateDeck(input.id, input.editToken, validated.data, historyEnabledFor);
+    return await updateDeck(input.id, input.editToken, validated.data, await currentUserId(), historyEnabledFor);
   } catch {
     return { error: "Saving failed — try again." };
   }

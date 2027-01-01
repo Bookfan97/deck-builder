@@ -154,5 +154,5 @@ Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`a
 
 
 ## Community authors and glob advisory (2027-01-01)
-- Done: community tiles show "by <username>" (`lib/author-names.ts`); privacy policy says so. npm override moves Sentry's `glob` to 15.0.5 or later.
+- Done: community tiles show "by <username>" (`lib/author-names.ts`); privacy policy says so. Editing a published, owned deck without being signed in as its owner unpublishes it. npm override moves Sentry's `glob` to 15.0.5 or later.
 - Not done: usernames are not enabled in Clerk, so no author shows until they are.

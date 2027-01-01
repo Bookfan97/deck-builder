@@ -21,7 +21,7 @@ Signed in users can publish their saved decks to a public directory at `/decks/c
 - **AC-3**: signed out visitors can browse and copy freely; deck views show a "Sign in to publish" affordance, which is entirely absent while Clerk keys are not configured.
 - **AC-4**: only decks that pass validation can publish; the check runs server side at publish time (the client hint is UX only), and a failing deck keeps the publish button disabled with the exact failing rules shown.
 - **AC-5**: publishing requires the deck's edit link and a signed in user; it stamps the publish time (attaching the account as owner if the deck was unclaimed) and unpublishing clears it.
-- **AC-6**: edits to a published deck appear on the public view after save; an edit that breaks validation automatically unpublishes the deck with a notice to the owner; unpublishing removes the deck from the directory immediately; deleting removes it (URL 404s, gone from the directory).
+- **AC-6**: edits to a published deck appear on the public view after save; an edit that breaks validation automatically unpublishes the deck with a notice to the owner; an edit to an owned deck by anyone other than its signed-in owner also unpublishes it, so nothing appears under the owner's username that they did not make (2027-01-01); unpublishing removes the deck from the directory immediately; deleting removes it (URL 404s, gone from the directory).
 - **AC-7**: an empty directory renders "No community decks yet — build one and publish it from its deck page." with a Build call to action.
 - **AC-8**: the header shows a Community link alongside home, Gallery, Cards, and Build on every page, usable at 320px width.
 

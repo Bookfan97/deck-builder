@@ -280,3 +280,7 @@ Server-rendered pages plus one client component, `components/lesson-quiz.tsx` (f
 - Raw inputs and selects use `fieldClass` (`border-control-border`, `rounded-lg`, ring on focus); labels use `fieldLabelClass` (mono `text-xs` muted).
 - Card detail: framed art (`rounded-xl border bg-card p-3`, 320px from `sm`, `max-w-xs` centred on phones). Mana cost, type, HP, badges and price are mono; oracle, ability and attack text stay sans.
 
+### Deck cover strip (`components/deck-cover.tsx`, `lib/deck-cover.ts`)
+- Four key cards (`grid-cols-4 gap-1.5`, `aspect-[5/7]`), `aria-hidden`; nothing renders when a deck has no usable image. Lands and Energy excluded; only known card hosts load.
+- Used on gallery and community tiles (`rounded-lg border bg-card p-4`; badges and prices mono). Loading skeletons are `h-80` to match.
+

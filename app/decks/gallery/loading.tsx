@@ -7,7 +7,7 @@ export default function GalleryLoading() {
       <Skeleton className="mb-6 h-4 w-96 max-w-full" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} className="h-40 w-full rounded-lg" />
+          <Skeleton key={i} className="h-80 w-full rounded-lg" />
         ))}
       </div>
     </div>

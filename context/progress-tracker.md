@@ -133,3 +133,9 @@ Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`a
 - Not done: Playwright e2e and axe have not run locally.
 - Next: step 5, gallery and community deck covers.
 
+## UI look-and-feel, step 5: gallery and community covers (2026-12-31)
+- Done: key-card cover strip on gallery and community tiles; community tiles show the publish date. Covers only load images from known card hosts (`lib/card-image-url.ts`, same file as the PR 37 fix).
+- Not done: author names (decks store only an owner id); community covers not seen with real images locally (seed decks have none); e2e and axe not run locally.
+- Known: many Pokémon `.png` image URLs fail upstream, leaving "Image unavailable" tiles; fix proposed separately.
+- Next: step 6, home hero and feature grid.
+

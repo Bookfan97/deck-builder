@@ -2,8 +2,16 @@ import { buttonVariants } from "@/components/ui/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/feedback";
+import { DeckCover } from "@/components/deck-cover";
+import { fieldClass } from "@/components/ui/field";
+import { cn } from "cn";
 import { Button } from "@/components/ui/button";
-import { DIRECTORY_PAGE_SIZE, countPublishedDecks, listPublishedDecks } from "@/lib/decks";
+import {
+  DIRECTORY_PAGE_SIZE,
+  countPublishedDecks,
+  listPublishedDecks,
+  type StoredCard,
+} from "@/lib/decks";
 import { jsonLdHtml } from "@/lib/json-ld";
 import {
   getDeckPrices,
@@ -26,7 +34,8 @@ type SearchParams = Promise<{
   q?: string;
 }>;
 
-const BADGE = "rounded border px-1.5 py-0.5 text-xs text-muted-foreground";
+const BADGE =
+  "rounded border px-1.5 py-0.5 font-mono text-xs text-muted-foreground";
 
 // One URL builder for every directory link — filters, page and q always
 // compose (NDA-392: the q clause had to be added twice before this).
@@ -205,7 +214,7 @@ export default async function CommunityPage({
                 name="q"
                 defaultValue={q ?? ""}
                 placeholder="Search names…"
-                className="rounded-md border px-2 py-1 text-base sm:text-sm"
+                className={cn(fieldClass, "h-8")}
               />
               <button
                 type="submit"
@@ -281,18 +290,21 @@ function CommunityCard({
     game: "mtg" | "pokemon";
     format: string;
     cardCount: number;
+    publishedAt: Date;
+    cards: StoredCard[];
   };
   price?: string;
 }) {
   const gameLabel = deck.game === "mtg" ? "Magic" : "Pokémon";
   const unavailable = price === "Price unavailable";
   return (
-    <article className="flex flex-col rounded-lg border p-4">
+    <article className="flex flex-col rounded-lg border bg-card p-4">
+      <DeckCover cards={deck.cards} />
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-base font-semibold">{deck.name}</h2>
         {price && (
           <span
-            className={`shrink-0 text-sm tabular-nums ${
+            className={`shrink-0 font-mono text-sm tabular-nums ${
               unavailable ? "text-muted-foreground" : ""
             }`}
           >
@@ -307,6 +319,17 @@ function CommunityCard({
         </span>
         <span className={`${BADGE} tabular-nums`}>{deck.cardCount} cards</span>
       </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Published{" "}
+        <time dateTime={deck.publishedAt.toISOString()}>
+          {deck.publishedAt.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+            timeZone: "UTC",
+          })}
+        </time>
+      </p>
       <Button asChild className="mt-4">
         <Link href={`/decks/new?copy=${encodeURIComponent(deck.id)}`}>
           Open a copy in the builder

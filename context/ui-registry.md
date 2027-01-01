@@ -276,3 +276,7 @@ Server-rendered pages plus one client component, `components/lesson-quiz.tsx` (f
 - Section nav: `sticky top-0 bg-background`, ghost `Button` links in mono. Nav and Actions are `print:hidden`.
 - `DeckStats` headings are h3, under the Analysis h2. Deep analysis renders inside Analysis, not after the card list.
 
+### Form fields and card pages (`components/ui/field.ts`, `app/cards/`)
+- Raw inputs and selects use `fieldClass` (`border-control-border`, `rounded-lg`, ring on focus); labels use `fieldLabelClass` (mono `text-xs` muted).
+- Card detail: framed art (`rounded-xl border bg-card p-3`, 320px from `sm`, `max-w-xs` centred on phones). Mana cost, type, HP, badges and price are mono; oracle, ability and attack text stay sans.
+

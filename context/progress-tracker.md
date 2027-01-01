@@ -127,3 +127,9 @@ Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`a
 - Done: saved deck view split into Analysis / Cards / Actions anchored sections with a sticky section nav; header stacks on phones. Curve already on shadcn Charts from step 2.
 - Not done: Playwright e2e, axe and a real print check have not run locally.
 - Next: step 4, catalog and card detail.
+
+## UI look-and-feel, step 4: catalog and card detail (2026-12-31)
+- Done: catalog inputs use the shared field class (3:1 control border, Button radius) with mono labels; Previous/Next are outline buttons; search box has its own row on phones; card detail image is larger and framed, data is mono, rules text stays sans.
+- Not done: Playwright e2e and axe have not run locally.
+- Next: step 5, gallery and community deck covers.
+

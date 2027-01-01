@@ -1,6 +1,7 @@
 "use client";
 
 import { buttonVariants } from "@/components/ui/button";
+import { fieldClass } from "@/components/ui/field";
 import { cn } from "cn";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -105,7 +106,7 @@ export function FilterPersistence() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Name this filter set…"
-            className="w-48 rounded-md border px-2 py-1 text-base sm:text-sm"
+            className={cn(fieldClass, "h-8 w-48")}
           />
           <button
             type="button"
@@ -125,7 +126,7 @@ export function FilterPersistence() {
             id="saved-filter-sets"
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
-            className="rounded-md border px-2 py-1 text-base sm:text-sm"
+            className={cn(fieldClass, "h-8")}
           >
             <option value="">Saved filter sets…</option>
             {named.map((n) => (

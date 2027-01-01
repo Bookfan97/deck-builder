@@ -1,7 +1,8 @@
 // TCGdex asset URLs are `{base}/{quality}.{extension}` (tcgdex.dev/assets):
 // the API returns only `{base}`, and most `{base}.png` URLs 404.
 
-const LEGACY_PNG = /^(https:\/\/assets\.tcgdex\.net\/.+)\.png$/;
+// Only card paths: {lang}/{series}/{set}/{localId}.
+const LEGACY_PNG = /^(https:\/\/assets\.tcgdex\.net(?:\/[^/]+){4})\.png$/;
 // Documented asset file names: these `.png` URLs are already well-formed.
 const ASSET_FILE = /\/(low|high|symbol|logo)$/;
 

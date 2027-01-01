@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import { useState } from "react";
 
 // The QR encoder (~24 KB) only matters once someone asks for the QR — keep it
@@ -42,8 +43,7 @@ export function ShareButtons({
     }
   }
 
-  const btn =
-    "rounded-md border px-3 py-1.5 text-sm hover:bg-muted";
+  const btn = buttonVariants({ variant: "outline" });
 
   return (
     <div className="mt-4">

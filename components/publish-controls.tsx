@@ -1,5 +1,7 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "cn";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -49,7 +51,7 @@ export function PublishControls({
       <SignInButton mode="modal">
         <button
           type="button"
-          className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+          className={buttonVariants({ variant: "outline" })}
         >
           Sign in to publish
         </button>
@@ -77,7 +79,7 @@ export function PublishControls({
             {hidden}
             <button
               type="submit"
-              className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+              className={buttonVariants({ variant: "outline" })}
             >
               Unpublish
             </button>
@@ -95,7 +97,7 @@ export function PublishControls({
           {hidden}
           <button
             type="submit"
-            className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+            className={buttonVariants({ variant: "outline" })}
           >
             Publish to community
           </button>
@@ -113,7 +115,7 @@ export function PublishControls({
           <button
             type="button"
             onClick={() => setArmed(false)}
-            className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+            className={buttonVariants({ variant: "outline" })}
           >
             Cancel
           </button>
@@ -121,7 +123,7 @@ export function PublishControls({
             {hidden}
             <button
               type="submit"
-              className="rounded-md border px-3 py-1.5 text-sm text-destructive hover:bg-muted"
+              className={cn(buttonVariants({ variant: "outline" }), "text-destructive hover:text-destructive")}
             >
               Confirm delete
             </button>
@@ -131,7 +133,7 @@ export function PublishControls({
         <button
           type="button"
           onClick={() => setArmed(true)}
-          className="rounded-md border px-3 py-1.5 text-sm text-destructive hover:bg-muted"
+          className={cn(buttonVariants({ variant: "outline" }), "text-destructive hover:text-destructive")}
         >
           Delete
         </button>

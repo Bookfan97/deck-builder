@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,6 +7,7 @@ import { getDeck } from "@/lib/decks";
 import { billingConfig } from "@/lib/billing/checkout";
 import { historyEnabledFor } from "@/lib/billing/history";
 import { getVersion, isDeckOwner, listVersions } from "@/lib/history";
+import { Button } from "@/components/ui/button";
 import { diffVersions, type VersionDiff } from "@/lib/diff";
 
 export const metadata: Metadata = { title: "Compare versions" };
@@ -154,13 +156,17 @@ export default async function DeckDiffPage({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
+      <Breadcrumbs
+        trail={[
+          { href: "/decks", label: "My decks" },
+          { href: `/decks/${deck.id}`, label: deck.name },
+          { href: `/decks/${deck.id}/history`, label: "History" },
+        ]}
+      />
       <div className="mb-4 flex items-baseline justify-between gap-4">
         <h1 className="truncate text-2xl font-semibold" title={deck.name}>
           Compare: {deck.name}
         </h1>
-        <Link href={`/decks/${deck.id}/history`} className="text-sm underline">
-          Back to history
-        </Link>
       </div>
       {versions.length < 2 ? (
         <p className="text-muted-foreground text-sm">
@@ -201,12 +207,9 @@ export default async function DeckDiffPage({
                 ))}
               </select>
             </label>
-            <button
-              type="submit"
-              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-            >
+            <Button type="submit" size="lg">
               Compare
-            </button>
+            </Button>
           </form>
           {missing && (
             <p role="status" className="text-destructive mb-4 text-sm">

@@ -255,3 +255,12 @@ Server-rendered pages plus one client component, `components/lesson-quiz.tsx` (f
 - Header nav current-route cue lives in `components/nav-links.tsx` (exact-match `aria-current="page"` + rest underline)
 - A `loading.tsx` may never sit above a `notFound()`-bearing route (AGENTS.md): use in-page `Suspense` + `connection()` — `/cards`' results stream behind `ResultsSkeleton`; `tests/e2e/notfound.spec.ts` guards card-detail 404s
 - Personal deck list caps at `DECK_LIST_LIMIT` (50) with a "most recent" note (`lib/decks.ts`).
+
+### Buttons (`components/ui/button.tsx`)
+- Every button and button-styled link uses `<Button>` or `buttonVariants()`; no hand-rolled control classes. Primary = default variant, secondary = `outline` (border is `--control-border`).
+
+### Breadcrumbs (`components/breadcrumbs.tsx`)
+- Ancestors only (the h1 names the current page), mono, muted. Used on deck view, edit, history, diff and card detail; Learn pages keep their own inline trail.
+
+### Header (`app/layout.tsx`, `components/nav-links.tsx`)
+- Build is a `sm` primary button inside the Main nav. Phones stack logo, nav, search in DOM order.

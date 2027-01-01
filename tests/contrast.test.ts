@@ -27,7 +27,7 @@ function tokensIn(selector: string): Record<string, string> {
     throw new Error(`color block for ${selector} missing from globals.css`);
   const body = css.slice(start, css.indexOf("}", start));
   const out: Record<string, string> = {};
-  for (const m of body.matchAll(/--([a-z-]+):\s*oklch\(([^)]+)\)/g)) {
+  for (const m of body.matchAll(/--([a-z0-9-]+):\s*oklch\(([^)]+)\)/g)) {
     out[m[1]] = m[2];
   }
   return out;
@@ -130,5 +130,21 @@ describe("token contrast (SC 1.4.11 / 1.4.3)", () => {
     expect(markup).toContain("bg-muted");
     expect(markup).toContain("text-foreground");
     expect(markup).not.toContain("text-muted-foreground");
+  });
+
+  it.each([
+    ["light", light],
+    ["dark", dark],
+  ])("text and chart tints stay legible on %s surfaces", (_, t) => {
+    for (const surface of [t.background, t.card]) {
+      for (const text of [t.foreground, t["muted-foreground"], t.success, t.destructive]) {
+        expect(ratio(text, surface)).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(ratio(t["control-border"], surface)).toBeGreaterThanOrEqual(3);
+      expect(ratio(t.ring, surface)).toBeGreaterThanOrEqual(3);
+      for (let n = 1; n <= 5; n++) {
+        expect(ratio(t[`chart-${n}`], surface)).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 });

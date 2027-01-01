@@ -46,24 +46,27 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         Skip to main content
       </a>
       <header className="border-b print:hidden">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {/* Phones stack three rows (logo, nav, search) in DOM order, so the
+            tab order always matches what is on screen. */}
+        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <Link
             href="/"
-            className="text-sm font-semibold tracking-tight"
+            className="w-full font-mono text-sm font-semibold tracking-tight lg:w-auto"
             aria-label="Decklint home"
           >
             Decklint
           </Link>
-          <nav aria-label="Main" className="flex gap-3 text-sm">
+          <nav
+            aria-label="Main"
+            className="flex w-full flex-wrap items-center gap-x-2 gap-y-2 font-mono text-xs sm:gap-x-3 sm:text-sm lg:w-auto"
+          >
             <NavLinks showCollection={Boolean(billingConfig())} />
           </nav>
-        </div>
-        <div className="flex w-full flex-wrap items-center justify-end gap-2 lg:w-auto">
-          <SiteSearch />
-          <AuthButtonSlot />
-          <ThemeToggle />
-        </div>
+          <div className="flex w-full items-center justify-end gap-2 lg:ml-auto lg:w-auto">
+            <SiteSearch />
+            <AuthButtonSlot />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <main id="main" tabIndex={-1} className="flex-1 outline-none">

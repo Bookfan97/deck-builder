@@ -1,5 +1,7 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 
 export function ExportButtons({
@@ -33,21 +35,21 @@ export function ExportButtons({
       <button
         type="button"
         onClick={() => copy("text", text)}
-        className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+        className={buttonVariants({ variant: "outline" })}
       >
         {copied === "text" ? "Copied!" : `Copy ${textLabel}`}
       </button>
       <button
         type="button"
         onClick={() => copy("json", json)}
-        className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+        className={buttonVariants({ variant: "outline" })}
       >
         {copied === "json" ? "Copied!" : "Copy JSON"}
       </button>
       <button
         type="button"
         onClick={() => window.print()}
-        className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted print:hidden"
+        className={cn(buttonVariants({ variant: "outline" }), "print:hidden")}
       >
         Print
       </button>

@@ -9,6 +9,7 @@ import { ImportDialog } from "@/components/import-dialog";
 import { LegalityChip } from "@/components/legality-chip";
 import { LegalityFlag } from "@/components/legality-flag";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { saveDeckAction } from "@/app/decks/new/actions";
 import { extractKeywords } from "@/lib/suggestions";
 import {
@@ -454,14 +455,15 @@ export function DeckBuilder({
 
         {game === "mtg" && deck.length > 0 && (
           <div className="mt-6">
-            <button
+            <Button
               type="button"
               onClick={handleSuggest}
               disabled={suggesting}
-              className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted active:translate-y-px disabled:opacity-50"
+              variant="outline"
+              size="lg"
             >
               {suggesting ? "Finding…" : "Suggest synergy cards"}
-            </button>
+            </Button>
             {suggestError && (
               <ErrorState message={suggestError} className="mt-2" />
             )}
@@ -526,11 +528,11 @@ export function DeckBuilder({
                   {deckName.length}/100
                 </span>
               )}
-              <button
+              <Button
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="shrink-0 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/80 active:translate-y-px disabled:opacity-50"
+                className="shrink-0"
               >
                 {justSaved
                   ? "Saved ✓"
@@ -539,7 +541,7 @@ export function DeckBuilder({
                     : editing
                       ? "Update"
                       : "Save"}
-              </button>
+              </Button>
             </div>
           )}
           {saveError && (
@@ -589,7 +591,7 @@ export function DeckBuilder({
                     type="button"
                     onClick={() => removeCard(entry.id)}
                     aria-label={`Remove one ${entry.name}`}
-                    className="rounded border px-3 py-1.5 text-sm hover:bg-muted active:translate-y-px"
+                    className={buttonVariants({ variant: "outline" })}
                   >
                     −
                   </button>
@@ -597,7 +599,7 @@ export function DeckBuilder({
                     type="button"
                     onClick={() => addCard(entry)}
                     aria-label={`Add one ${entry.name}`}
-                    className="rounded border px-3 py-1.5 text-sm hover:bg-muted active:translate-y-px"
+                    className={buttonVariants({ variant: "outline" })}
                   >
                     +
                   </button>

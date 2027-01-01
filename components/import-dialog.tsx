@@ -1,5 +1,7 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "cn";
 import { useMemo, useState } from "react";
 import { sniffAndParse, type ParseResult } from "@/lib/import";
 import { ErrorState } from "@/components/ui/feedback";
@@ -168,7 +170,7 @@ export function ImportDialog({
                 type="button"
                 onClick={handleResolve}
                 disabled={resolving || parsed.cards.length === 0}
-                className="mt-3 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/80 active:translate-y-px disabled:opacity-50"
+                className={cn(buttonVariants({ size: "lg" }), "mt-3")}
               >
                 {resolving ? "Finding cards…" : "Find cards"}
               </button>
@@ -216,14 +218,14 @@ export function ImportDialog({
                   type="button"
                   onClick={handleImport}
                   disabled={matchedCount === 0}
-                  className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/80 active:translate-y-px disabled:opacity-50"
+                  className={buttonVariants({ size: "lg" })}
                 >
                   Import {matchedCount} card{matchedCount === 1 ? "" : "s"}
                 </button>
                 <button
                   type="button"
                   onClick={reset}
-                  className="rounded-md border px-4 py-2 text-sm hover:bg-muted active:translate-y-px"
+                  className={buttonVariants({ variant: "outline", size: "lg" })}
                 >
                   Start over
                 </button>

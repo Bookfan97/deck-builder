@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -81,6 +82,12 @@ export default async function DeckHistoryPage({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
+      <Breadcrumbs
+        trail={[
+          { href: "/decks", label: "My decks" },
+          { href: `/decks/${deck.id}`, label: deck.name },
+        ]}
+      />
       <div className="mb-4 flex items-baseline justify-between gap-4">
         <h1 className="truncate text-2xl font-semibold" title={deck.name}>
           History: {deck.name}
@@ -91,9 +98,6 @@ export default async function DeckHistoryPage({
               Compare versions
             </Link>
           )}
-          <Link href={`/decks/${deck.id}`} className="text-sm underline">
-            Back to deck
-          </Link>
         </div>
       </div>
       <p className="text-muted-foreground mb-4 text-sm">

@@ -99,24 +99,26 @@ export default async function CardDetailPage({ params }: { params: Params }) {
         })();
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <div className="mx-auto max-w-4xl px-4 py-8">
       <Breadcrumbs trail={[{ href: "/cards", label: "Cards" }]} />
       <div className="flex flex-col gap-6 sm:flex-row">
         {image && (
-          <div className="relative aspect-[5/7] w-56 shrink-0 self-start overflow-hidden rounded-lg border bg-muted">
-            <CardImage
-              src={image}
-              alt={card.name}
-              sizes="224px"
-              priority
-            />
+          <div className="w-full max-w-xs shrink-0 self-center rounded-xl border bg-card p-3 shadow-sm sm:w-80 sm:self-start">
+            <div className="relative aspect-[5/7] overflow-hidden rounded-lg bg-muted">
+              <CardImage
+                src={image}
+                alt={card.name}
+                sizes="320px"
+                priority
+              />
+            </div>
           </div>
         )}
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold">{card.name}</h1>
 
           {badges.length > 0 && (
-            <ul className="mt-2 flex flex-wrap gap-2 text-xs">
+            <ul className="mt-2 flex flex-wrap gap-2 font-mono text-xs">
               {badges.map((b) => (
                 <li
                   key={b.format}
@@ -157,9 +159,11 @@ function MtgDetails({ card }: { card: ScryfallCard }) {
   return (
     <>
       {card.mana_cost && (
-        <p className="mt-1 text-sm text-muted-foreground">{card.mana_cost}</p>
+        <p className="mt-2 font-mono text-sm tabular-nums text-muted-foreground">
+          {card.mana_cost}
+        </p>
       )}
-      <p className="mt-2 text-sm">{card.type_line}</p>
+      <p className="mt-2 font-mono text-sm">{card.type_line}</p>
       {oracle && (
         <p className="mt-4 whitespace-pre-line rounded-md border p-3 text-sm">
           {oracle}
@@ -174,13 +178,13 @@ function PokemonDetails({ card }: { card: TcgdexCard }) {
   const hp = card.hp != null ? String(card.hp) : null;
   return (
     <>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-2 font-mono text-sm text-muted-foreground">
         {toResult(card, "pokemon").subtitle}
       </p>
       {card.types && card.types.length > 0 && (
-        <p className="mt-2 text-sm">Types: {card.types.join(", ")}</p>
+        <p className="mt-2 font-mono text-sm">Types: {card.types.join(", ")}</p>
       )}
-      {hp && <p className="mt-2 text-sm">HP: {hp}</p>}
+      {hp && <p className="mt-2 font-mono text-sm tabular-nums">HP: {hp}</p>}
 
       {/* Rules text (NDA-394): TCGdex always served these; the type never
           declared them before. */}
@@ -211,13 +215,13 @@ function PokemonDetails({ card }: { card: TcgdexCard }) {
             >
               <p className="flex flex-wrap items-baseline gap-x-2">
                 {a.cost && a.cost.length > 0 && (
-                  <span className="text-xs text-muted-foreground">
+                  <span className="font-mono text-xs text-muted-foreground">
                     {a.cost.join(" ")}
                   </span>
                 )}
                 <span className="font-medium">{a.name}</span>
                 {a.damage != null && (
-                  <span className="tabular-nums">{a.damage}</span>
+                  <span className="ml-auto font-mono tabular-nums">{a.damage}</span>
                 )}
               </p>
               {a.effect && (
@@ -256,7 +260,7 @@ function BuyRow({
   return (
     <div className="mt-4 rounded-md border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm text-muted-foreground">
+        <span className="font-mono text-sm tabular-nums text-muted-foreground">
           {game === "mtg" && prices.usd
             ? `Market price: $${prices.usd}${prices.usd_foil ? ` · foil $${prices.usd_foil}` : ""}`
             : "Available from"}

@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("MTG deck build happy path: search, add, adjust, count", async ({ page }) => {
   await page.goto("/decks/new");
+  await page.getByLabel("Legal only").uncheck();
 
   await page.getByLabel("Search cards").fill("sol ring");
 

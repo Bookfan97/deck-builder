@@ -1,3 +1,4 @@
+import { CurveChart } from "@/components/curve-chart";
 import { validateDeck, type DeckCardInput } from "@/lib/validation";
 import { analyzeDeck } from "@/lib/analysis";
 import { openingHandOdds } from "@/lib/analysis/odds";
@@ -38,7 +39,6 @@ export function DeckStats({
       supertype: game === "pokemon" ? c.subtitle?.split(" — ")[0] : undefined,
     })),
   );
-  const maxCurve = Math.max(...(analysis.curve ?? []).map((b) => b.count), 1);
   const maxBalance = Math.max(...analysis.balance.map((b) => b.count), 1);
   // Opening-hand odds model an MTG opener only; Pokémon prizes six cards
   // before the hand (walkthrough NDA-372 — variant later).
@@ -63,36 +63,14 @@ export function DeckStats({
       <div className="space-y-3 border-b px-4 py-3">
         {analysis.curve && (
           <div>
-            <H className="mb-1 text-xs font-medium text-muted-foreground">
+            <H className="mb-1 font-mono text-xs font-medium text-muted-foreground">
               Mana curve
             </H>
-            <div className="flex h-20 items-end gap-1">
-              {analysis.curve.map((bar) => (
-                <div
-                  key={bar.label}
-                  className="flex h-full flex-1 flex-col items-center justify-end gap-0.5"
-                >
-                  {bar.count > 0 && (
-                    <span className="text-xs tabular-nums">
-                      {bar.count}
-                    </span>
-                  )}
-                  <span
-                    className="w-full rounded-t-sm bg-primary"
-                    style={{
-                      height: `${Math.max((bar.count / maxCurve) * 100, bar.count > 0 ? 4 : 0)}%`,
-                    }}
-                  />
-                  <span className="text-xs text-muted-foreground">
-                    {bar.label}
-                  </span>
-                </div>
-              ))}
-            </div>
+            <CurveChart curve={analysis.curve} />
           </div>
         )}
         <div>
-          <H className="mb-1 text-xs font-medium text-muted-foreground">
+          <H className="mb-1 font-mono text-xs font-medium text-muted-foreground">
             Balance
           </H>
           <ul className="space-y-1">
@@ -103,7 +81,7 @@ export function DeckStats({
                 </span>
                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                   <span
-                    className="block h-full rounded-full bg-muted-foreground"
+                    className="block h-full rounded-full bg-chart-1"
                     style={{ width: `${(bar.count / maxBalance) * 100}%` }}
                   />
                 </span>
@@ -116,7 +94,7 @@ export function DeckStats({
         </div>
         {odds.length > 0 && (
           <div>
-            <H className="mb-1 text-xs font-medium text-muted-foreground">
+            <H className="mb-1 font-mono text-xs font-medium text-muted-foreground">
               Opening hand odds
             </H>
             <ul className="space-y-1">

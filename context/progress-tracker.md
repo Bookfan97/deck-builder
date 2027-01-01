@@ -121,3 +121,8 @@ Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`a
 - Done: button consolidation onto `buttonVariants`; warm neutrals, `--radius` 0.5rem, chart tints; mono nav/buttons; Build CTA; phone header rows; breadcrumbs on detail routes.
 - Fixed: unstyled local preview (`.claude/launch.json` forced `--webpack`; Tailwind is wired for Turbopack only).
 - Next: step 2, builder rebuild (panes, shadcn Charts, auto-animate, number-flow), plus legal-only filter, card preview and phone deck bar.
+
+## UI look-and-feel, step 2: builder (2026-12-31)
+- Done: two-pane builder, phone deck sheet, legal-only filter, card preview, shadcn Charts curve, auto-animate, number-flow.
+- Not done: Playwright e2e and axe have not run on this (dev server cannot start in the agent sandbox).
+- Next: step 3, deck view sectioning.

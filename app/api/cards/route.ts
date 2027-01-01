@@ -1,6 +1,7 @@
 import { searchCards as searchMtg } from "@/lib/api/scryfall";
 import { searchCards as searchPokemon } from "@/lib/api/tcgdex";
 import { buildSuggestQuery } from "@/lib/suggestions";
+import { MTG_FORMATS } from "@/lib/validation";
 import { aj } from "@/lib/arcjet";
 import { slidingWindow } from "@arcjet/next";
 
@@ -18,7 +19,10 @@ export async function GET(request: Request) {
   }
   if (decision.isErrored()) console.error("Arcjet:", decision.reason.message);
   const { searchParams } = new URL(request.url);
-  const q =
+  // "Legal only" filters at the source: a client-side filter would only see
+  // Scryfall's first page. Whitelisted, so it can't inject search syntax.
+  const legal = MTG_FORMATS.find((f) => f === searchParams.get("legal"));
+  let q =
     searchParams.get("mode") === "suggest"
       ? buildSuggestQuery(
           (searchParams.get("kw") ?? "").split(",").filter(Boolean),
@@ -30,6 +34,7 @@ export async function GET(request: Request) {
       : "pokemon";
 
   if (!q.trim()) return Response.json({ cards: [] });
+  if (game === "mtg" && legal) q = `(${q}) legal:${legal}`;
 
   try {
     const cards = game === "mtg" ? await searchMtg(q) : await searchPokemon(q);

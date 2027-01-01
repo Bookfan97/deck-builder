@@ -7,6 +7,7 @@ test("deck view offers share link, QR, and a real share image", async ({
 
   // Build and save a deck to reach a view page
   await page.goto("/decks/new");
+  await page.getByLabel("Legal only").uncheck();
   await page.getByLabel("Search cards").fill("sol ring");
   const addSolRing = page.getByRole("option", { name: "Sol Ring" });
   await expect(addSolRing).toBeVisible({ timeout: 10_000 });

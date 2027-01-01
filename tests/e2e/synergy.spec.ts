@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("suggests synergy cards from the deck's keywords", async ({ page }) => {
   await page.goto("/decks/new");
+  await page.getByLabel("Legal only").uncheck();
 
   // Divination's oracle text contains "draw" → drives the suggest query
   await page.getByLabel("Search cards").fill("divination");

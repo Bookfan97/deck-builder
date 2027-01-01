@@ -44,11 +44,11 @@ function DeckCard({
   return (
     <article className="flex flex-col rounded-lg border bg-card p-4">
       <DeckCover cards={deck.cards} />
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+      <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-3">
         <h2 className="text-base font-semibold">{deck.name}</h2>
         {price && (
           <span
-            className={`shrink-0 font-mono text-sm tabular-nums ${
+            className={`font-mono text-sm tabular-nums ${
               unavailable ? "text-muted-foreground" : ""
             }`}
           >

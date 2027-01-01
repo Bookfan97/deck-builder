@@ -124,6 +124,7 @@ The root layout supplies self-referencing canonicals through the shared site ori
 
 ### Community publishing (ADR 0002, `components/publish-controls.tsx`, `app/decks/community/`)
 
+- Tile date line ends with "by <username>" when the owner has a Clerk username; never a real name or email.
 - Publish row on the deck view (owner area, next to Edit): outline "Publish to community" → success `text-success` "Published ✓" + Unpublish; validation failing → `text-muted-foreground` "Fix validation to publish" (disabled semantics, no button); signed out + edit link → "Sign in to publish" (Clerk modal). Delete is a two-step armed confirm (NDA-391): idle `Delete` button arms a `role="group"` "Confirm deck deletion" strip (destructive-styled question + `Cancel` + `Confirm delete` submit); the destructive submit exists only while armed, so canceling submits nothing — native `confirm()` is gone
 - `?pub=` status messages render as `role="status"` paragraphs (`text-success` / `text-destructive`), same pattern as `?claim=`
 - Directory cards: Showcase shape minus blurb — name + price (`text-sm tabular-nums`, muted when "Price unavailable"), badges row including a `tabular-nums` count chip, CTA `mt-4 inline-flex w-fit rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground` → `/decks/new?copy=<id>`

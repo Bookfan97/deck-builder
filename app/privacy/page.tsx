@@ -31,7 +31,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Published decks:</strong> decks you publish to the community
-            list are visible to everyone.
+            list are visible to everyone, along with your username if you have set
+            one.
           </li>
           <li>
             <strong>Payments:</strong> if you buy a paid plan, we store your

@@ -58,6 +58,9 @@
   "overrides": {
     "@esbuild-kit/core-utils": {
       "esbuild": "^0.25.0"
+    },
+    "@sentry/bundler-plugins": {
+      "glob": "^15.0.5"
     }
   }
 }

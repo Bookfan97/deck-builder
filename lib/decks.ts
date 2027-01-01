@@ -451,6 +451,7 @@ export async function listPublishedDecks(filters: DirectoryFilters): Promise<
     cardCount: number;
     publishedAt: Date;
     cards: StoredCard[];
+    ownerId: string | null;
   }>
 > {
   const page = Math.max(1, filters.page ?? 1);
@@ -465,6 +466,7 @@ export async function listPublishedDecks(filters: DirectoryFilters): Promise<
       cardCount: decks.cardCount,
       publishedAt: decks.publishedAt,
       cards: decks.cards,
+      ownerId: decks.ownerId,
     })
     .from(decks)
     .where(and(...conds))

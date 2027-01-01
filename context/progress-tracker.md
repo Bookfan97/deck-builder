@@ -139,3 +139,7 @@ Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`a
 - Known: many Pokémon `.png` image URLs fail upstream, leaving "Image unavailable" tiles; fix proposed separately.
 - Next: step 6, home hero and feature grid.
 
+## UI look-and-feel, step 6: home hero and feature grid (2026-12-31)
+- Done: card-art hero that fans out with Motion (reduced motion respected); feature grid is one wide tile and two half tiles, each with a small example. Last step of `docs/specs/ui-look-and-feel.md`.
+- Not done: e2e and axe not run locally; reduced motion not checked in a browser.
+

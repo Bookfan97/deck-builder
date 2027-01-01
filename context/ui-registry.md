@@ -284,3 +284,7 @@ Server-rendered pages plus one client component, `components/lesson-quiz.tsx` (f
 - Four key cards (`grid-cols-4 gap-1.5`, `aspect-[5/7]`), `aria-hidden`; nothing renders when a deck has no usable image. Lands and Energy excluded; only known card hosts load.
 - Used on gallery and community tiles (`rounded-lg border bg-card p-4`; badges and prices mono). Loading skeletons are `h-80` to match.
 
+### Home hero and feature grid (`app/page.tsx`, `components/hero-cards.tsx`)
+- Two columns from `lg`; five gallery cards fanned with a one-time spring, decorative (`aria-hidden`).
+- Feature tiles: `rounded-xl border bg-card p-5`, mono h2, illustrative example hidden from AT; validation tile spans both columns.
+

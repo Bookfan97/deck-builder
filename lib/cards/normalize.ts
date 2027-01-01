@@ -1,3 +1,5 @@
+import { tcgdexImage } from "@/lib/tcgdex-image";
+
 // Normalized card shape shared by the search results, deck entries, and
 // the import flow — converted from raw API card objects.
 
@@ -95,7 +97,7 @@ export function toResult(card: Record<string, unknown>, game: Game): NormalizedC
     id: c.id,
     name: c.name,
     subtitle: parts.join(" — "),
-    image: c.image ? `${c.image}.png` : undefined,
+    image: c.image ? tcgdexImage(c.image) : undefined,
     // Only "Special" is special: a missing energyType must not disqualify a
     // legal 12-basic-energy deck from the 4-copy exemption.
     basicEnergy: c.category === "Energy" && c.energyType !== "Special",

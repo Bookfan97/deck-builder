@@ -12,11 +12,12 @@ import {
   tcgplayerSearchUrl,
   AFFILIATE_DISCLOSURE_LINE,
 } from "@/lib/commerce/tcgplayer";
+import { tcgdexImage } from "@/lib/tcgdex-image";
 
 type Params = Promise<{ game: string; id: string }>;
 
-// TCGdex serves one extension-less image URL; the app slots want a file.
-const pokeImage = (c: TcgdexCard) => (c.image ? `${c.image}.png` : undefined);
+const pokeImage = (c: TcgdexCard) =>
+  c.image ? tcgdexImage(c.image, "high") : undefined;
 
 // The card id decides the whole render — request-bound, no static shell.
 export const instant = false;

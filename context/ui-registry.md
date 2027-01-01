@@ -38,7 +38,7 @@ The root layout supplies self-referencing canonicals through the shared site ori
 ### Deck analysis block (inside deck pane, `lib/analysis/`)
 
 - Rendered between the validation issues and the card list, `space-y-3 border-b px-4 py-3`
-- Section heading: `text-xs font-medium text-muted-foreground` ("Mana curve" / "Balance") — element level via the `headingLevel` prop (h2 on the deck view under its h1, h3 in the builder under its h2; NDA-390)
+- Section heading: `text-xs font-medium text-muted-foreground` ("Mana curve" / "Balance") — h3 on both the deck view and the builder, each under an h2 (NDA-390)
 - Curve: `flex h-20 items-end gap-1` columns, bar `w-full rounded-t-sm bg-primary` with % height, counts `text-xs tabular-nums`
 - Balance rows: `flex items-center gap-2 text-xs`, label `w-24 shrink-0 truncate`, track `h-2 flex-1 overflow-hidden rounded-full bg-muted`, fill `bg-muted-foreground`, count `w-6 shrink-0 text-right tabular-nums`
 
@@ -192,7 +192,7 @@ The root layout supplies self-referencing canonicals through the shared site ori
 - Change list reuses the history row shape (`divide-y rounded-lg border`); `text-success` `+N` adds, `text-destructive` `−N` removes, `from → to` for quantity changes, `text-muted-foreground text-xs` unchanged count; identical versions → `role="status"` line
 
 ### Deep analysis panel (`components/deep-analysis.tsx`, NDA-308 / ADR 0007)
-- Deck view only, rendered after the card list; server component, no client JS
+- Deck view only, rendered inside the Analysis section; server component, no client JS
 - Dormant without billing (nothing renders, no upsell — same as the cap/history pattern); billing on → Pro viewers get the panel, free/signed-out get `DeepAnalysisUpsell` (`text-sm text-muted-foreground` + "See Pro" `underline underline-offset-4` link)
 - Panel shell: `mt-4 rounded-lg border px-4 py-3`; header row `flex items-baseline justify-between` — title (`text-sm font-medium`) + `Pro` chip (`rounded border px-1.5 py-0.5 text-xs text-muted-foreground`)
 - Sections (`space-y-4`): h3 `text-xs font-medium text-muted-foreground`; meta comparison is prose + `text-xs text-muted-foreground` snapshot line (`Snapshot ⟨date⟩ · ⟨source⟩` — never show a comparison without its date); upgrade rows reuse the balance-row shape (`flex items-baseline justify-between gap-3 text-sm`, name `min-w-0 truncate`, count `shrink-0 text-xs tabular-nums text-muted-foreground`)
@@ -270,3 +270,9 @@ Server-rendered pages plus one client component, `components/lesson-quiz.tsx` (f
 - "Legal only" is on by default: Magic filters in the search query (`/api/cards?legal=`), Pokémon with `cardFormatIssue`.
 - `CardThumb`: pointer-only hover preview; `interactive` adds a tap/keyboard Enlarge button (deck rows). Never nest a button in a listbox option.
 - Mana curve is a shadcn chart (`--chart-1`) with an sr-only value list; rolling numbers are `aria-hidden` next to readable text.
+
+### Deck view sections (`app/decks/[id]/page.tsx`)
+- Anchored sections, not tabs, so everything stays in the server HTML: `#analysis`, `#cards`, `#actions`, each labelled by a mono `text-sm` h2; `scroll-mt-14` clears the nav.
+- Section nav: `sticky top-0 bg-background`, ghost `Button` links in mono. Nav and Actions are `print:hidden`.
+- `DeckStats` headings are h3, under the Analysis h2. Deep analysis renders inside Analysis, not after the card list.
+

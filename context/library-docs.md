@@ -62,6 +62,11 @@ Project-specific usage patterns for every major dependency. Read the relevant se
 **Purpose:** styling and UI primitives.
 **Key patterns:** semantic tokens only (`bg-primary`, `text-destructive`, `text-success` — success added in `globals.css`, AA-contrast green); Nova preset; register new components in `context/ui-registry.md`. Inputs use `text-base sm:text-sm` (iOS focus-zoom); flex rows that can wrap on mobile need `flex-wrap`.
 
+## Motion (motion 15.x)
+
+**Purpose:** animation on showcase surfaces only (home hero; later deck covers). App routes stay restrained.
+**Key patterns:** import from `motion/react` inside a `"use client"` component; wrap in `<MotionConfig reducedMotion="user">`. Animate transforms only for above-the-fold content, so it is visible before hydration and reduced-motion visitors get the final layout without hydration mismatch. No scroll effects on app routes.
+
 ## Scryfall API (MTG)
 
 **Purpose:** MTG card search, detail, named lookup (import resolution).

@@ -126,3 +126,8 @@ Added Decklint logo SVGs in `public/brand/` and set the mark as the app icon (`a
 - Done: two-pane builder, phone deck sheet, legal-only filter, card preview, shadcn Charts curve, auto-animate, number-flow.
 - Not done: Playwright e2e and axe have not run on this (dev server cannot start in the agent sandbox).
 - Next: step 3, deck view sectioning.
+
+## UI look-and-feel, step 3: deck view sections (2026-12-31)
+- Done: saved deck view split into Analysis / Cards / Actions anchored sections with a sticky section nav; header stacks on phones. Curve already on shadcn Charts from step 2.
+- Not done: Playwright e2e, axe and a real print check have not run locally.
+- Next: step 4, catalog and card detail.

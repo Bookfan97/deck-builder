@@ -17,17 +17,12 @@ export function DeckStats({
   game,
   cards,
   format = "standard",
-  headingLevel = 3,
 }: {
   game: "mtg" | "pokemon";
   cards: StatsCard[];
   format?: string;
-  /** Deck view sits directly under an h1 (use 2); the builder sits under its h2. */
-  headingLevel?: 2 | 3;
 }) {
   if (cards.length === 0) return null;
-  const H = headingLevel === 2 ? "h2" : "h3";
-
   const issues = validateDeck(game, cards, format);
   const analysis = analyzeDeck(
     game,
@@ -63,16 +58,16 @@ export function DeckStats({
       <div className="space-y-3 border-b px-4 py-3">
         {analysis.curve && (
           <div>
-            <H className="mb-1 font-mono text-xs font-medium text-muted-foreground">
+            <h3 className="mb-1 font-mono text-xs font-medium text-muted-foreground">
               Mana curve
-            </H>
+            </h3>
             <CurveChart curve={analysis.curve} />
           </div>
         )}
         <div>
-          <H className="mb-1 font-mono text-xs font-medium text-muted-foreground">
+          <h3 className="mb-1 font-mono text-xs font-medium text-muted-foreground">
             Balance
-          </H>
+          </h3>
           <ul className="space-y-1">
             {analysis.balance.map((bar) => (
               <li key={bar.label} className="flex items-center gap-2 text-xs">
@@ -94,9 +89,9 @@ export function DeckStats({
         </div>
         {odds.length > 0 && (
           <div>
-            <H className="mb-1 font-mono text-xs font-medium text-muted-foreground">
+            <h3 className="mb-1 font-mono text-xs font-medium text-muted-foreground">
               Opening hand odds
-            </H>
+            </h3>
             <ul className="space-y-1">
               {odds.map((tier) => (
                 <li key={tier.count} className="text-xs">

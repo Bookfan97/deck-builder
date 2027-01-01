@@ -68,6 +68,14 @@ export async function generateMetadata({
   };
 }
 
+const SECTIONS = [
+  { id: "analysis", label: "Analysis" },
+  { id: "cards", label: "Cards" },
+  { id: "actions", label: "Actions" },
+];
+
+const SECTION_HEADING = "mb-2 font-mono text-sm font-medium";
+
 // Saved decks are read from the database per request.
 export const instant = false;
 
@@ -158,11 +166,11 @@ export default async function DeckPage({
             : { href: "/", label: "Home" },
         ]}
       />
-      <div className="mb-6 flex items-baseline justify-between gap-4">
+      <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
         <h1 className="break-words text-2xl font-semibold" title={deck.name}>
           {deck.name}
         </h1>
-        <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
+        <div className="flex shrink-0 flex-col items-start gap-0.5 sm:items-end sm:text-right">
           <LegalityChip
             game={deck.game}
             cards={deck.cards}
@@ -186,14 +194,51 @@ export default async function DeckPage({
         </div>
       </div>
 
-      <div className="rounded-lg border">
-        <DeckStats
-          game={deck.game}
-          cards={deck.cards}
-          format={deck.format}
-          headingLevel={2}
-        />
+      <nav
+        aria-label="Deck sections"
+        className="sticky top-0 z-10 mb-4 flex gap-1 border-b bg-background py-2 print:hidden"
+      >
+        {SECTIONS.map(({ id, label }) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            className={buttonVariants({
+              variant: "ghost",
+              size: "sm",
+              className: "font-mono",
+            })}
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
 
+      <section id="analysis" aria-labelledby="analysis-heading" className="scroll-mt-14">
+        <h2 id="analysis-heading" className={SECTION_HEADING}>
+          Analysis
+        </h2>
+        <div className="rounded-lg border [&>:last-child]:border-b-0">
+          <DeckStats
+            game={deck.game}
+            cards={deck.cards}
+            format={deck.format}
+          />
+        </div>
+        {deepEnabled && (
+          <DeepAnalysis
+            game={deck.game}
+            format={deck.format}
+            cards={deck.cards}
+          />
+        )}
+        {showDeepUpsell && <DeepAnalysisUpsell />}
+      </section>
+
+      <section id="cards" aria-labelledby="cards-heading" className="mt-8 scroll-mt-14">
+        <h2 id="cards-heading" className={SECTION_HEADING}>
+          Cards
+        </h2>
+        <div className="rounded-lg border">
         <ul className="divide-y">
           {deck.cards.map((card) => (
             <li key={card.id} className="flex items-center gap-3 px-4 py-2">
@@ -223,128 +268,129 @@ export default async function DeckPage({
             </li>
           ))}
         </ul>
-      </div>
-
-      {deepEnabled && (
-        <DeepAnalysis
-          game={deck.game}
-          format={deck.format}
-          cards={deck.cards}
-        />
-      )}
-      {showDeepUpsell && <DeepAnalysisUpsell />}
-
-      <div className="print:hidden">
-        <ShareButtons
-          shareUrl={shareUrl}
-          imageUrl={`/decks/${deck.id}/opengraph-image`}
-        />
-      </div>
-
-      {showHistory && (
-        <p className="mt-3 text-sm">
-          <Link
-            href={`/decks/${deck.id}/history`}
-            className="underline underline-offset-4"
-          >
-            Deck history
-          </Link>
-        </p>
-      )}
-
-      {claim && (
-        <p
-          role={claim === "ok" ? "status" : "alert"}
-          className={`mt-3 text-sm ${claim === "ok" ? "text-success" : "text-destructive"}`}
-        >
-          {claim === "ok"
-            ? "Saved to your decks ✓"
-            : claim === "signin"
-              ? "Sign in first, then claim this deck."
-              : claim === "cap"
-                ? "Free accounts keep 5 saved decks. Upgrade to Pro for unlimited."
-                : "This deck couldn't be claimed — invalid link or owned by another account."}
-          {claim === "cap" && (
-            <>
-              {" "}
-              <Link href="/pro" className="underline underline-offset-4">
-                See Pro
-              </Link>
-            </>
-          )}
-        </p>
-      )}
-
-      {pubMessage && (
-        <p
-          role={pubMessage.bad ? "alert" : "status"}
-          className={`mt-3 text-sm ${pubMessage.bad ? "text-destructive" : "text-success"}`}
-        >
-          {pubMessage.text}
-        </p>
-      )}
-
-      {canClaim && (
-        <form action={claimDeckAction} className="mt-3 print:hidden">
-          <input type="hidden" name="id" value={deck.id} />
-          <input type="hidden" name="editToken" value={edit} />
-          <button
-            type="submit"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Save to my decks
-          </button>
-        </form>
-      )}
-
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 print:hidden">
-        <ExportButtons
-          text={
-            deck.game === "mtg"
-              ? exportMtgText(deck.cards)
-              : exportPokemonText(deck.cards)
-          }
-          textLabel={deck.game === "mtg" ? "text" : "PTCGL text"}
-          json={exportJson(deck)}
-        />
-        <div className="flex flex-wrap items-center gap-4">
-          <PublishControlsSlot
-            deckId={deck.id}
-            editToken={edit ?? ""}
-            signedIn={signedIn}
-            canEdit={canEdit}
-            ownerOk={ownerOk}
-            published={deck.publishedAt !== null}
-            validationFails={validationFails}
-          />
-          {canEdit && (
-            <Link
-              href={`/decks/${deck.id}/edit?edit=${edit}`}
-              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Edit deck
-            </Link>
-          )}
-          <a
-            href={tcgplayerSearchUrl(deck.game)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm text-primary underline-offset-4 hover:underline"
-          >
-            Find these cards on TCGplayer
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
-          <Link
-            href="/decks/new"
-            className="text-sm text-primary underline-offset-4 hover:underline"
-          >
-            Build another deck
-          </Link>
         </div>
-      </div>
-      <p className="mt-3 text-xs text-muted-foreground">
-        {AFFILIATE_DISCLOSURE_LINE}
-      </p>
+      </section>
+
+      <section
+        id="actions"
+        aria-labelledby="actions-heading"
+        className="mt-8 scroll-mt-14 print:hidden"
+      >
+        <h2 id="actions-heading" className={SECTION_HEADING}>
+          Actions
+        </h2>
+        <div>
+          <ShareButtons
+            shareUrl={shareUrl}
+            imageUrl={`/decks/${deck.id}/opengraph-image`}
+          />
+        </div>
+
+        {showHistory && (
+          <p className="mt-3 text-sm">
+            <Link
+              href={`/decks/${deck.id}/history`}
+              className="underline underline-offset-4"
+            >
+              Deck history
+            </Link>
+          </p>
+        )}
+
+        {claim && (
+          <p
+            role={claim === "ok" ? "status" : "alert"}
+            className={`mt-3 text-sm ${claim === "ok" ? "text-success" : "text-destructive"}`}
+          >
+            {claim === "ok"
+              ? "Saved to your decks ✓"
+              : claim === "signin"
+                ? "Sign in first, then claim this deck."
+                : claim === "cap"
+                  ? "Free accounts keep 5 saved decks. Upgrade to Pro for unlimited."
+                  : "This deck couldn't be claimed — invalid link or owned by another account."}
+            {claim === "cap" && (
+              <>
+                {" "}
+                <Link href="/pro" className="underline underline-offset-4">
+                  See Pro
+                </Link>
+              </>
+            )}
+          </p>
+        )}
+
+        {pubMessage && (
+          <p
+            role={pubMessage.bad ? "alert" : "status"}
+            className={`mt-3 text-sm ${pubMessage.bad ? "text-destructive" : "text-success"}`}
+          >
+            {pubMessage.text}
+          </p>
+        )}
+
+        {canClaim && (
+          <form action={claimDeckAction} className="mt-3 print:hidden">
+            <input type="hidden" name="id" value={deck.id} />
+            <input type="hidden" name="editToken" value={edit} />
+            <button
+              type="submit"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Save to my decks
+            </button>
+          </form>
+        )}
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 print:hidden">
+          <ExportButtons
+            text={
+              deck.game === "mtg"
+                ? exportMtgText(deck.cards)
+                : exportPokemonText(deck.cards)
+            }
+            textLabel={deck.game === "mtg" ? "text" : "PTCGL text"}
+            json={exportJson(deck)}
+          />
+          <div className="flex flex-wrap items-center gap-4">
+            <PublishControlsSlot
+              deckId={deck.id}
+              editToken={edit ?? ""}
+              signedIn={signedIn}
+              canEdit={canEdit}
+              ownerOk={ownerOk}
+              published={deck.publishedAt !== null}
+              validationFails={validationFails}
+            />
+            {canEdit && (
+              <Link
+                href={`/decks/${deck.id}/edit?edit=${edit}`}
+                className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Edit deck
+              </Link>
+            )}
+            <a
+              href={tcgplayerSearchUrl(deck.game)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-primary underline-offset-4 hover:underline"
+            >
+              Find these cards on TCGplayer
+              <span className="sr-only"> (opens in new tab)</span>
+            </a>
+            <Link
+              href="/decks/new"
+              className="text-sm text-primary underline-offset-4 hover:underline"
+            >
+              Build another deck
+            </Link>
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">
+          {AFFILIATE_DISCLOSURE_LINE}
+        </p>
+      </section>
     </div>
   );
 }

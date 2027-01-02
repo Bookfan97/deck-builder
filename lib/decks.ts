@@ -317,6 +317,8 @@ export async function updateDeck(
   id: string,
   editToken: string,
   input: SaveDeckInput,
+  // The signed-in account making the edit, null when signed out.
+  editorId: string | null,
   // ADR 0005: asked once per edit of an owned deck; true = also store the
   // previous contents as a version. Billing lives with the caller, not here.
   shouldRecordHistory?: (ownerId: string) => Promise<boolean>,
@@ -334,8 +336,11 @@ export async function updateDeck(
     .limit(1);
   if (!current) return { error: "Edit link is invalid or the deck was removed." };
 
-  let publishedAt = current.publishedAt;
-  if (current.publishedAt) {
+  // A published deck carries its owner's username, so an edit by anyone else
+  // with the link also unpublishes it until the owner publishes again.
+  const outsideEdit = current.ownerId !== null && current.ownerId !== editorId;
+  let publishedAt = outsideEdit ? null : current.publishedAt;
+  if (publishedAt) {
     let issues: unknown[] | null;
     try {
       issues = validateDeck(input.game, input.cards, input.format ?? "standard");

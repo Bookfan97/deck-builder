@@ -44,7 +44,7 @@ export async function restoreVersion(deckId: string, versionId: string): Promise
   if (!validated.ok) return "error";
 
   try {
-    const res = await updateDeck(deckId, deck.editToken, validated.data, historyEnabledFor);
+    const res = await updateDeck(deckId, deck.editToken, validated.data, userId, historyEnabledFor);
     return "error" in res ? "error" : "ok";
   } catch {
     return "error";
